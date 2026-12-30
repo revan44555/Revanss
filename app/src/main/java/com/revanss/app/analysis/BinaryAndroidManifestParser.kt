@@ -16,6 +16,10 @@ class BinaryAndroidManifestParser(
     )
     class ParseException(message: String) : IllegalArgumentException(message)
 
+    init {
+        require(maxBytes > 0 && maxStringCount > 0 && maxAttributesPerElement > 0)
+    }
+
     fun parse(bytes: ByteArray): Metadata {
         if (bytes.isEmpty() || bytes.size > maxBytes) throw ParseException("Manifest size is empty or exceeds the configured limit.")
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
@@ -23,12 +27,15 @@ class BinaryAndroidManifestParser(
         if (u16(buffer, 0) != RES_XML_TYPE) throw ParseException("Not an Android binary XML document.")
         val rootHeaderSize = u16(buffer, 2)
         val rootSize = u32(buffer, 4).toIntChecked("XML document size")
-        if (rootHeaderSize < 8 || rootSize < rootHeaderSize || rootSize > bytes.size) throw ParseException("Invalid Android binary XML document bounds.")
+        if (rootHeaderSize < 8 || rootSize < rootHeaderSize || rootSize != bytes.size) throw ParseException("Invalid Android binary XML document bounds.")
 
         var strings: List<String>? = null
         val elements = mutableListOf<Element>()
         var offset = rootHeaderSize
+        var chunkCount = 0
         while (offset < rootSize) {
+            chunkCount++
+            if (chunkCount > MAX_CHUNKS) throw ParseException("XML chunk count exceeds the configured limit.")
             requireRange(offset, 8, rootSize, "XML chunk header")
             val type = u16(buffer, offset)
             val headerSize = u16(buffer, offset + 2)
@@ -41,7 +48,7 @@ class BinaryAndroidManifestParser(
                 }
                 RES_XML_START_ELEMENT_TYPE -> {
                     val pool = strings ?: throw ParseException("Element appears before the string pool.")
-                    elements += parseStartElement(buffer, offset, chunkSize, pool)
+                    elements += parseStartElement(buffer, offset, headerSize, chunkSize, pool)
                 }
             }
             offset += chunkSize
@@ -70,8 +77,8 @@ class BinaryAndroidManifestParser(
 
     private data class Element(val name: String, val attributes: Map<String, String>)
 
-    private fun parseStartElement(buffer: ByteBuffer, offset: Int, chunkSize: Int, strings: List<String>): Element {
-        if (chunkSize < 36) throw ParseException("Start-element chunk is too small.")
+    private fun parseStartElement(buffer: ByteBuffer, offset: Int, headerSize: Int, chunkSize: Int, strings: List<String>): Element {
+        if (headerSize < 16 || chunkSize < 36) throw ParseException("Start-element chunk is too small.")
         val ext = offset + 16
         requireRange(ext, 20, offset + chunkSize, "Start-element extension")
         val name = stringAt(strings, u32(buffer, ext + 4).toIntChecked("Element name index"), "element name")
@@ -79,6 +86,7 @@ class BinaryAndroidManifestParser(
         val attributeSize = u16(buffer, ext + 10)
         val count = u16(buffer, ext + 12)
         if (count > maxAttributesPerElement) throw ParseException("Element attribute count exceeds the configured limit.")
+        if (attributeStart < 20) throw ParseException("Invalid binary XML attribute offset.")
         if (attributeSize < 20) throw ParseException("Unsupported binary XML attribute size.")
         val attrsOffset = ext + attributeStart
         val bytes = count.toLong() * attributeSize.toLong()
@@ -122,7 +130,8 @@ class BinaryAndroidManifestParser(
         requireRange(offsetsStart, offsetsBytes.toInt(), offset + chunkSize, "String-pool offsets")
         val dataStart = offset + stringsStart
         val dataEnd = if (stylesStart == 0) offset + chunkSize else offset + stylesStart
-        if (stringsStart < headerSize || dataStart > dataEnd || dataEnd > offset + chunkSize) throw ParseException("Invalid string-pool data bounds.")
+        val minimumStringDataOffset = headerSize.toLong() + offsetsBytes
+        if (stringsStart.toLong() < minimumStringDataOffset || dataStart > dataEnd || dataEnd > offset + chunkSize || (stylesStart != 0 && stylesStart < stringsStart)) throw ParseException("Invalid string-pool data bounds.")
         val utf8 = (flags and UTF8_FLAG.toLong()) != 0L
         return List(stringCount) { index ->
             val relative = u32(buffer, offsetsStart + index * 4).toIntChecked("String offset")
@@ -133,12 +142,14 @@ class BinaryAndroidManifestParser(
     }
 
     private fun decodeUtf8String(buffer: ByteBuffer, start: Int, end: Int): String {
-        val afterChars = readLength8(buffer, start, end).second
+        val (utf16Length, afterChars) = readLength8(buffer, start, end)
         val (length, position) = readLength8(buffer, afterChars, end)
         if (length < 0 || length > end - position - 1) throw ParseException("UTF-8 string exceeds string-pool bounds.")
         val bytes = ByteArray(length) { buffer.get(position + it) }
         if (buffer.get(position + length).toInt() != 0) throw ParseException("UTF-8 string is not null-terminated.")
-        return bytes.toString(Charsets.UTF_8)
+        val decoded = bytes.toString(Charsets.UTF_8)
+        if (decoded.length != utf16Length) throw ParseException("UTF-8 string character length does not match its header.")
+        return decoded
     }
 
     private fun decodeUtf16String(buffer: ByteBuffer, start: Int, end: Int): String {
@@ -184,6 +195,7 @@ class BinaryAndroidManifestParser(
     }
 
     private companion object {
+        const val MAX_CHUNKS = 100_000
         const val RES_XML_TYPE = 0x0003
         const val RES_STRING_POOL_TYPE = 0x0001
         const val RES_XML_START_ELEMENT_TYPE = 0x0102
