@@ -32,12 +32,15 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
         val isDirectory: Boolean
     )
 
+    data class DexFileReport(val path: String, val report: DexStringTableInspector.Report)
+
     data class Report(
         val sha256: String,
         val entryCount: Int,
         val totalUncompressedBytes: Long,
         val entries: List<Entry>,
         val dexFiles: List<String>,
+        val dexStringReports: List<DexFileReport>,
         val nativeAbis: List<String>,
         val assetFiles: List<String>,
         val hasManifest: Boolean,
@@ -59,6 +62,10 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
         val entries = mutableListOf<Entry>()
         val seenPaths = HashSet<String>()
         val dexFiles = sortedSetOf<String>()
+        val dexStringReports = mutableListOf<DexFileReport>()
+        var totalDexScanBytes = 0L
+        var totalDexStrings = 0
+        var totalDexCharacters = 0
         val nativeAbis = sortedSetOf<String>()
         val assetFiles = mutableListOf<String>()
         val warnings = mutableListOf<String>()
@@ -82,6 +89,10 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                     throw InspectionException("APK entry count exceeds ${limits.maxEntries}")
                 }
 
+                val isDexEntry = DEX_PATTERN.matches(path)
+                var dexCapture: ByteArrayOutputStream? =
+                    if (isDexEntry && totalDexScanBytes < MAX_TOTAL_DEX_BYTES) ByteArrayOutputStream() else null
+                var dexCaptureTooLarge = isDexEntry && dexCapture == null
                 var entryBytes = 0L
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {
@@ -89,6 +100,17 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                     val read = zip.read(buffer)
                     if (read < 0) break
                     if (read == 0) continue
+                    if (isDexEntry && !dexCaptureTooLarge) {
+                        val nextEntryBytes = entryBytes + read
+                        if (nextEntryBytes > MAX_DEX_ENTRY_BYTES ||
+                            totalDexScanBytes + nextEntryBytes > MAX_TOTAL_DEX_BYTES
+                        ) {
+                            dexCaptureTooLarge = true
+                            dexCapture = null
+                        } else {
+                            dexCapture?.write(buffer, 0, read)
+                        }
+                    }
                     if (item.name == "resources.arsc" && !resourceTableCaptureTooLarge) {
                         if (resourceTableCapture.size().toLong() + read > MAX_RESOURCE_TABLE_BYTES) {
                             resourceTableCaptureTooLarge = true
@@ -135,6 +157,34 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                     }
                 }
                 zip.closeEntry()
+                if (!directory && isDexEntry) {
+                    totalDexScanBytes += entryBytes
+                    if (dexCaptureTooLarge || dexCapture == null) {
+                        warnings += "DEX entry $path exceeded the DEX scan byte budget; string extraction was skipped."
+                    } else {
+                        val remainingStrings = MAX_TOTAL_DEX_STRINGS - totalDexStrings
+                        val remainingCharacters = MAX_TOTAL_DEX_CHARACTERS - totalDexCharacters
+                        if (remainingStrings <= 0 || remainingCharacters <= 0) {
+                            warnings += "APK-wide DEX string budget reached; remaining DEX files were not decoded."
+                        } else {
+                            try {
+                                val dexReport = DexStringTableInspector(
+                                    maxDexBytes = MAX_DEX_ENTRY_BYTES.toInt(),
+                                    maxStrings = remainingStrings,
+                                    maxTotalCharacters = remainingCharacters
+                                ).inspect(dexCapture.toByteArray(), cancellationCheck)
+                                dexStringReports += DexFileReport(path, dexReport)
+                                totalDexStrings += dexReport.declaredStringCount
+                                totalDexCharacters += dexReport.decodedCharacterCount
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                warnings += "DEX strings could not be decoded from $path: " +
+                                    (error.message ?: "invalid DEX")
+                            }
+                        }
+                    }
+                }
             }
             // ZipInputStream stops at the central directory. Drain the remaining bytes
             // through the digest stream so SHA-256 covers the complete APK file.
@@ -176,6 +226,7 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
             totalUncompressedBytes = totalUncompressed,
             entries = entries,
             dexFiles = dexFiles.toList(),
+            dexStringReports = dexStringReports,
             nativeAbis = nativeAbis.toList(),
             assetFiles = assetFiles.sorted(),
             hasManifest = hasManifest,
@@ -209,6 +260,10 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
         val DEX_PATTERN = Regex("classes(?:[2-9]|[1-9][0-9]+)?\\.dex")
         const val MAX_MANIFEST_BYTES = 8 * 1024 * 1024
         const val MAX_RESOURCE_TABLE_BYTES = 64 * 1024 * 1024
+        const val MAX_DEX_ENTRY_BYTES = 32L * 1024 * 1024
+        const val MAX_TOTAL_DEX_BYTES = 64L * 1024 * 1024
+        const val MAX_TOTAL_DEX_STRINGS = 500_000
+        const val MAX_TOTAL_DEX_CHARACTERS = 4 * 1024 * 1024
         val DRIVE_PREFIX = Regex("^[A-Za-z]:")
     }
 }
