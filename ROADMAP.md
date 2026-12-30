@@ -100,6 +100,7 @@ flowchart LR
 - Added best-effort static discovery for Gradle Wrapper, AGP, Kotlin, compileSdk, minSdk, and targetSdk from wrapper properties, version catalogs, and Gradle build scripts. ZIP inventory captures these metadata files and the import summary displays detected values; dynamic Gradle expressions remain unknown rather than being evaluated. Regression tests cover direct numeric SDK values and version-catalog metadata; execution remains pending.
 - Extended AGP/Kotlin version discovery to recognize Kotlin DSL and Groovy `plugins` declarations plus the legacy AGP classpath notation. Added regression tests for both DSL forms; test execution remains pending.
 - Gradle build metadata scanning now removes line/block comments and masks triple-quoted literal bodies before extracting plugin and SDK versions, preventing commented-out examples from being reported as active configuration. Added regression coverage; test execution remains pending.
+- Locale inventory now extracts language/region/script tags from resource directories even when additional qualifiers such as `night` follow them (for example, `values-en-rUS-night` and `values-b+zh+Hans+CN-night`). Added ZIP-level regression coverage; execution remains pending.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
@@ -186,6 +187,7 @@ flowchart LR
 
 - **2026-12-30** — Hardened Gradle settings parsing against fake module declarations embedded in triple-quoted strings; regression coverage added, execution pending.
 
+- **2026-12-30** — Recognized locale qualifiers combined with night mode and added regression coverage; execution pending.
 - **2026-12-30** — Hardened Gradle metadata scanning against commented-out and triple-quoted example declarations; regression test added, execution pending.
 - **2026-12-30** — Expanded Gradle plugin version detection for Kotlin/Groovy plugin declarations and legacy classpaths; added regression tests, not yet executed.
 
