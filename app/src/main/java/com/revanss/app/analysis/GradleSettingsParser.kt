@@ -74,13 +74,13 @@ class GradleSettingsParser {
                 if (tripleQuoted && index + 2 < source.length &&
                     source[index] == quote && source[index + 1] == quote && source[index + 2] == quote
                 ) {
-                    output.append(quote).append(quote).append(quote)
+                    output.append("   ")
                     index += 3
                     quote = null
                     tripleQuoted = false
                     continue
                 }
-                output.append(current)
+                output.append(if (tripleQuoted && current != '\n') ' ' else current)
                 if (!tripleQuoted && current == quote) quote = null
                 index++
                 continue
@@ -91,7 +91,7 @@ class GradleSettingsParser {
             ) {
                 quote = current
                 tripleQuoted = true
-                output.append(current).append(current).append(current)
+                output.append("   ")
                 index += 3
                 continue
             }
