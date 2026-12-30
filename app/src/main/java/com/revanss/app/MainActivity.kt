@@ -59,6 +59,8 @@ class MainActivity : ComponentActivity() {
                         append("\n")
                         append(getString(R.string.scan_resource_entries, report.resourceEntries.size))
                         append("\n")
+                        append("Hardcoded UI string candidates: ${report.hardcodedStringCandidates.size}")
+                        append("\n")
                         append(getString(R.string.scan_locales, report.localeQualifiers.joinToString().ifBlank { "—" }))
                         if (report.warnings.isNotEmpty()) {
                             append("\n\n")
