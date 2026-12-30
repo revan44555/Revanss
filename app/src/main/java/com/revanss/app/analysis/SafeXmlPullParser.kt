@@ -28,6 +28,7 @@ internal class SafeXmlPullParser {
     private val events = mutableListOf<Event>()
     private var index = 0
     private var totalTextChars = 0
+    private var depth = 0
 
     val eventType: Int get() = events.getOrNull(index)?.type ?: START_DOCUMENT
     val name: String? get() = events[index].name
@@ -65,6 +66,8 @@ internal class SafeXmlPullParser {
             }
 
             override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
+                depth++
+                require(depth <= MAX_DEPTH) { "XML nesting exceeds the configured depth limit." }
                 val normalizedName = localName?.takeIf { it.isNotEmpty() } ?: qName.orEmpty().substringAfter(':')
                 val values = (0 until attributes.length).map { i ->
                     Attribute(
@@ -78,6 +81,7 @@ internal class SafeXmlPullParser {
             }
 
             override fun endElement(uri: String?, localName: String?, qName: String?) {
+                depth--
                 val normalizedName = localName?.takeIf { it.isNotEmpty() } ?: qName.orEmpty().substringAfter(':')
                 append(Event(END_TAG, normalizedName, uri.orEmpty()))
             }
@@ -96,6 +100,9 @@ internal class SafeXmlPullParser {
             override fun processingInstruction(target: String?, data: String?) {
                 // Processing instructions do not carry translatable content.
             }
+
+            override fun error(exception: org.xml.sax.SAXParseException) { throw exception }
+            override fun fatalError(exception: org.xml.sax.SAXParseException) { throw exception }
         }
         xmlReader.parse(InputSource(reader))
         if (events.lastOrNull()?.type != END_DOCUMENT) append(Event(END_DOCUMENT))
@@ -128,7 +135,8 @@ internal class SafeXmlPullParser {
         const val CDSECT = 5
         const val ENTITY_REF = 6
 
-        private const val MAX_EVENTS = 1_000_000
+        private const val MAX_EVENTS = 500_000
+        private const val MAX_DEPTH = 256
         private const val MAX_TEXT_CHARS = 10 * 1024 * 1024
         private const val FEATURE_DISALLOW_DOCTYPE = "http://apache.org/xml/features/disallow-doctype-decl"
         private const val FEATURE_EXTERNAL_GENERAL_ENTITIES = "http://xml.org/sax/features/external-general-entities"
