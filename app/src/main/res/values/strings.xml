@@ -7,5 +7,13 @@
     <string name="no_project_selected">No project selected yet.</string>
     <string name="project_selected">Selected project: %1$s</string>
     <string name="unknown_file">Unknown file</string>
-    <string name="next_steps">Next: safe project extraction, Gradle project detection, resource inventory, and source-language analysis.</string>
+    <string name="unknown_error">Unknown error</string>
+    <string name="scan_in_progress">Inspecting ZIP safely…</string>
+    <string name="scan_complete">Scan complete. ZIP entries: %1$d</string>
+    <string name="scan_gradle_roots">Gradle settings roots: %1$d</string>
+    <string name="scan_manifests">Android manifests: %1$d</string>
+    <string name="scan_resource_dirs">Values resource directories: %1$d</string>
+    <string name="scan_locales">Detected locale qualifiers: %1$s</string>
+    <string name="scan_failed">Scan failed: %1$s</string>
+    <string name="next_steps">The initial scan is read-only. No project files are extracted or modified.</string>
 </resources>

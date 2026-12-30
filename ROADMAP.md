@@ -63,7 +63,7 @@ Legend: [x] completed · [ ] not started. Durations are planning estimates, not 
 - [ ] Generate source-language evidence and confidence; require confirmation if ambiguous.
 - [ ] Produce a machine-readable scan manifest and human-readable report.
 
-**Exit gate:** analyzer accurately inventories a fixture project and never edits source files.
+**Progress (2026-12-30):** Added a read-only ZIP stream inspector with path validation and entry/uncompressed-size limits, plus initial JVM tests for inventory, traversal rejection, and entry-count limits. The Android import screen now invokes the inspector and displays a basic inventory summary. This is not yet the complete Phase 2 analyzer: module parsing, XML resource semantics, hardcoded-string scanning, source-locale confidence, and full fixture verification remain open.\n\n**Exit gate:** analyzer accurately inventories a fixture project and never edits source files.
 
 ## Phase 3 — Translation memory, glossary and AI localization
 
@@ -140,10 +140,10 @@ Legend: [x] completed · [ ] not started. Durations are planning estimates, not 
 
 ## Current status
 
-A first native Android/Kotlin app scaffold and ZIP project picker have been added. The Android build has not yet been executed in this environment, so Phase 1 remains in progress and its exit gate is not met. No analyzer, AI provider, build worker, or APK pipeline has been implemented yet.
+A native Android/Kotlin app scaffold and ZIP project picker are present. The picker now starts a read-only ZIP inventory scan. A first ZIP inspector and JVM tests have been added, but neither the Android build nor unit tests have been executed in this environment; Phase 1 and Phase 2 remain in progress and their exit gates are not met. No AI provider, isolated build worker, or APK pipeline has been implemented yet.
 
 ## Update log
 
 - 2026-12-30: Added mandatory roadmap execution/status integrity and cohesive batch delivery rules: related code/tests/docs are grouped into one reviewed commit/push; avoid unnecessary tiny commits and unnecessary GitHub Actions workflows.
-- 2026-12-30: Started Phase 1 with a native Kotlin Android app scaffold and ZIP project picker; build verification remains pending.
+- 2026-12-30: Started Phase 1 with a native Kotlin Android app scaffold and ZIP project picker; build verification remains pending.\n- 2026-12-30: Added a read-only ZIP inventory inspector, basic resource/locale/manifest detection, import-screen scan summary, and initial JVM tests; execution of build/tests remains pending.
 - 2026-12-30: Replaced screen OCR/overlay roadmap with source-first Android game localization, AI glossary translation, validation, and APK build pipeline.

@@ -7,31 +7,64 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.widget.Button
 import android.widget.TextView
+import com.revanss.app.analysis.ProjectZipInspector
+import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
-
     private lateinit var selectedProjectText: TextView
+    private lateinit var scanSummaryText: TextView
 
     private val projectPicker = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri == null) {
             selectedProjectText.text = getString(R.string.no_project_selected)
+            scanSummaryText.text = ""
             return@registerForActivityResult
         }
 
         persistReadPermission(uri)
-        selectedProjectText.text = getString(
-            R.string.project_selected,
-            queryDisplayName(uri) ?: uri.lastPathSegment ?: getString(R.string.unknown_file)
-        )
+        val name = queryDisplayName(uri) ?: uri.lastPathSegment ?: getString(R.string.unknown_file)
+        selectedProjectText.text = getString(R.string.project_selected, name)
+        scanSummaryText.text = getString(R.string.scan_in_progress)
+
+        thread(name = "revanss-zip-inspector") {
+            val result = runCatching {
+                contentResolver.openInputStream(uri)?.use { ProjectZipInspector().inspect(it) }
+                    ?: error("The selected document could not be opened.")
+            }
+            runOnUiThread {
+                result.onSuccess { report ->
+                    scanSummaryText.text = buildString {
+                        append(getString(R.string.scan_complete, report.entryCount))
+                        append("\n")
+                        append(getString(R.string.scan_gradle_roots, report.gradleRoots.size))
+                        append("\n")
+                        append(getString(R.string.scan_manifests, report.manifests.size))
+                        append("\n")
+                        append(getString(R.string.scan_resource_dirs, report.resourceDirectories.size))
+                        append("\n")
+                        append(getString(R.string.scan_locales, report.localeQualifiers.joinToString().ifBlank { "—" }))
+                        if (report.warnings.isNotEmpty()) {
+                            append("\n\n")
+                            append(report.warnings.joinToString("\n"))
+                        }
+                    }
+                }.onFailure { error ->
+                    scanSummaryText.text = getString(
+                        R.string.scan_failed,
+                        error.message ?: getString(R.string.unknown_error)
+                    )
+                }
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-
         selectedProjectText = findViewById(R.id.selectedProjectText)
+        scanSummaryText = findViewById(R.id.scanSummaryText)
         findViewById<Button>(R.id.importProjectButton).setOnClickListener {
             projectPicker.launch(arrayOf("application/zip", "application/x-zip-compressed"))
         }
@@ -39,29 +72,16 @@ class MainActivity : Activity() {
 
     private fun persistReadPermission(uri: Uri) {
         try {
-            contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION
-            )
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (_: SecurityException) {
             // Some document providers do not offer persistable permissions.
-            // The current URI grant remains usable for this app session.
         }
     }
 
-    private fun queryDisplayName(uri: Uri): String? {
-        return contentResolver.query(
-            uri,
-            arrayOf(OpenableColumns.DISPLAY_NAME),
-            null,
-            null,
-            null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
-            } else {
-                null
-            }
-        }
+    private fun queryDisplayName(uri: Uri): String? = contentResolver.query(
+        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+    )?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
+        else null
     }
 }
