@@ -30,7 +30,7 @@ class HardcodedStringScanner {
         val attributePattern = Regex(
             """\bandroid:(text|hint|contentDescription)\s*=\s*"([^"]*)""""
         )
-        source.lineSequence().forEachIndexed { index, line ->
+        linesWithoutCommentBodies(source, xml = true).forEachIndexed { index, line ->
             attributePattern.findAll(line).forEach { match ->
                 val value = match.groupValues[2].trim()
                 if (isLiteralCandidate(value)) {
@@ -57,7 +57,7 @@ class HardcodedStringScanner {
             "contentDescription assignment" to Regex("""\bcontentDescription\s*=\s*"((?:\\.|[^"\\])*)""""),
             "text property assignment" to Regex("""\.text\s*=\s*"((?:\\.|[^"\\])*)"""")
         )
-        source.lineSequence().forEachIndexed { index, line ->
+        linesWithoutCommentBodies(source, xml = false).forEachIndexed { index, line ->
             patterns.forEach { (label, pattern) ->
                 pattern.findAll(line).forEach { match ->
                     val value = match.groupValues[1].trim()
@@ -79,6 +79,38 @@ class HardcodedStringScanner {
             }
         }
         return result.distinctBy { Triple(it.line, it.attribute, it.value) }
+    }
+
+    /** Removes full-line XML/Kotlin/Java comment bodies while preserving line numbers. */
+    private fun linesWithoutCommentBodies(source: String, xml: Boolean): List<String> {
+        var inBlockComment = false
+        return source.lineSequence().map { line ->
+            val trimmed = line.trimStart()
+            if (xml) {
+                if (inBlockComment) {
+                    if (line.contains("-->")) inBlockComment = false
+                    ""
+                } else if (trimmed.startsWith("<!--")) {
+                    inBlockComment = !line.contains("-->")
+                    ""
+                } else {
+                    line
+                }
+            } else {
+                when {
+                    inBlockComment -> {
+                        if (line.contains("*/")) inBlockComment = false
+                        ""
+                    }
+                    trimmed.startsWith("/*") -> {
+                        inBlockComment = !line.contains("*/")
+                        ""
+                    }
+                    trimmed.startsWith("//") -> ""
+                    else -> line
+                }
+            }
+        }.toList()
     }
 
     private fun isLiteralCandidate(value: String): Boolean {
