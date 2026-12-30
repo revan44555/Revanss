@@ -45,6 +45,20 @@ class HardcodedStringScannerTest {
     }
 
     @Test
+    fun detectsPositionalComposeTextArgumentAcrossMultipleLines() {
+        val source = """
+            Text(
+                "Multiline positional"
+            )
+        """.trimIndent()
+
+        val candidates = scanner.scan("src/main/java/Screen.kt", source)
+
+        assertEquals(listOf("Multiline positional"), candidates.map { it.value })
+        assertEquals(2, candidates.single().line)
+    }
+
+    @Test
     fun detectsNamedComposeTextArgumentAcrossMultipleLines() {
         val source = """
             Text(
