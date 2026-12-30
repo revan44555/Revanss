@@ -262,3 +262,5 @@ flowchart LR
 - CI Run #17 reached Kotlin compilation and found the TMX codec was not imported by the review Activity; the import is added and the warning separator is corrected. Re-running full verification in the next batch.
 
 - CI Run #18 compiled the app but caught a missing required `status` argument in one TMX test fixture. The fixture now supplies the approval status directly; the next CI run will verify tests, lint and APK assembly.
+
+- CI Run #19 compiled but seven TMX tests failed during XML Pull parsing. Removed optional parser feature toggles (DTD declarations are rejected before parsing) and made `xml:lang` lookup robust across namespace modes. CI verification pending.

@@ -53,9 +53,9 @@ object TmxCodec {
 
         val sourceTag = canonicalLocale(sourceLocale)
         val targetTag = canonicalLocale(targetLocale)
+        // DTD declarations are rejected above. Keep parser defaults to avoid
+        // optional feature-toggle differences across Android/JVM KXmlParser builds.
         val parser = KXmlParser().apply {
-            setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
-            setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
             setInput(StringReader(xml))
         }
 
@@ -229,8 +229,8 @@ object TmxCodec {
     }
 
     private fun readVariant(parser: KXmlParser): Variant {
-        val rawLocale = parser.getAttributeValue(XML_NAMESPACE, "lang")
-            ?: parser.getAttributeValue(null, "xml:lang")
+        val rawLocale = parser.getAttributeValue(null, "xml:lang")
+            ?: parser.getAttributeValue(XML_NAMESPACE, "lang")
             ?: parser.getAttributeValue(null, "lang")
         val locale = rawLocale?.let(::canonicalLocale).orEmpty()
         var text = ""
