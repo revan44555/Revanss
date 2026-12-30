@@ -16,7 +16,7 @@ class HardcodedStringScanner {
     )
 
     enum class Confidence { HIGH, MEDIUM }
-    enum class Classification { TRANSLATABLE, PROTECTED, TECHNICAL, UNCERTAIN }
+    enum class Classification { TRANSLATABLE, PROTECTED, TECHNICAL, DUPLICATE, UNCERTAIN }
 
     fun scan(path: String, source: String): List<Candidate> {
         val extension = path.substringAfterLast('.', "").lowercase()
