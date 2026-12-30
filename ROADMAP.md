@@ -253,6 +253,7 @@ flowchart LR
 
 
 **Implementation progress · TMX interchange · 2026-12-30**
+- Moved TMX/XLIFF 1.2/2.x XML decoding/import and export serialization to `Dispatchers.Default`; document reads/writes remain on `Dispatchers.IO`. Translation Memory fuzzy matching also runs on `Dispatchers.Default` after Room retrieval. Regression coverage verifies the actual match operation's thread; CI verification pending.
 - Added a conservative TMX 1.4b Level 1 codec using XMLPull. It reads/writes the standard TMX container and selected language pair, preserves Revanss metadata in custom properties, rejects DTD declarations, and enforces document/unit/segment limits.
 - The review screen now supports system document-picker import with a preview and explicit commit, plus export of approved segments only.
 - Incoming translations always become Draft. Translation units with missing/duplicate locale variants, empty text or inline TMX markup are skipped with warnings; Level 2 markup is not flattened.

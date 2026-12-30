@@ -1,7 +1,9 @@
 package com.revanss.app.analysis
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
  * Local persistence boundary for Translation Memory.
@@ -78,7 +80,9 @@ class TranslationMemoryRepository(
             limit = MAX_CANDIDATES
         )
             .map(TranslationMemoryEntityMapper::toSegment)
-        return engine.findMatches(query, candidates, limit, minimumFuzzyScore)
+        return withContext(Dispatchers.Default) {
+            engine.findMatches(query, candidates, limit, minimumFuzzyScore)
+        }
     }
 
     private fun requireValid(segments: List<TranslationMemoryEngine.Segment>) {

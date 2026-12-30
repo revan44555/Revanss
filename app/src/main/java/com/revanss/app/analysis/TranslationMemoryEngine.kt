@@ -5,7 +5,7 @@ import java.text.Normalizer
 import java.util.Locale
 
 /** Deterministic, provider-independent Translation Memory retrieval. Never rewrites project files. */
-class TranslationMemoryEngine {
+open class TranslationMemoryEngine {
     enum class Status { DRAFT, APPROVED, REJECTED, SUPERSEDED }
     enum class MatchTier { CONTEXT_EXACT, EXACT, FUZZY }
     enum class Severity { ERROR, WARNING }
@@ -57,7 +57,7 @@ class TranslationMemoryEngine {
         val message: String
     )
 
-    fun findMatches(
+    open fun findMatches(
         query: Query,
         segments: List<Segment>,
         limit: Int = DEFAULT_LIMIT,
