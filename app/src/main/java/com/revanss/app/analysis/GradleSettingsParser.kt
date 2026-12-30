@@ -129,11 +129,11 @@ class GradleSettingsParser {
     }
 
     private companion object {
-        val KOTLIN_INCLUDE = Regex("""(?m)\\binclude\\s*\\(([^)]*)\\)""")
-        val GROOVY_INCLUDE = Regex("""(?m)\\binclude\\s+((?:['"][^'"]+['"]\\s*,?\\s*)+)""")
+        val KOTLIN_INCLUDE = Regex("""(?m)\binclude\s*\(([^)]*)\)""")
+        val GROOVY_INCLUDE = Regex("""(?m)\binclude\s+((?:['"][^'"]+['"]\s*,?\s*)+)""")
         val QUOTED_PATH = Regex("""["'](:[^"']+)["']""")
         val PROJECT_DIR = Regex(
-            """(?m)project\\s*\\(\\s*["'](:[^"']+)["']\\s*\\)\\s*\\.projectDir\\s*=\\s*file\\s*\\(\\s*["']([^"']+)["']\\s*\\)"""
+            """(?m)project\s*\(\s*["'](:[^"']+)["']\s*\)\s*\.projectDir\s*=\s*file\s*\(\s*["']([^"']+)["']\s*\)"""
         )
     }
 }
