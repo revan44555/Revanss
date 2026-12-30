@@ -257,3 +257,6 @@ flowchart LR
 - The review screen now supports system document-picker import with a preview and explicit commit, plus export of approved segments only.
 - Incoming translations always become Draft. Translation units with missing/duplicate locale variants, empty text or inline TMX markup are skipped with warnings; Level 2 markup is not flattened.
 - Added JVM tests for round-trip metadata, XML escaping, locale selection, DTD rejection, inline-code handling, duplicate variants, approved-only export, UTF-16 BOM decoding and invalid locale pairs. CI verification pending.
+
+
+- CI Run #17 reached Kotlin compilation and found the TMX codec was not imported by the review Activity; the import is added and the warning separator is corrected. Re-running full verification in the next batch.

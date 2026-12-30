@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryEngine
 import com.revanss.app.analysis.TranslationMemoryRepository
+import com.revanss.app.analysis.TmxCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -284,7 +285,7 @@ class TranslationMemoryActivity : ComponentActivity() {
             }.onSuccess { result ->
                 pendingImport = result.segments
                 confirmImportButton.visibility = if (pendingImport.isNotEmpty()) ViewGroup.VISIBLE else ViewGroup.GONE
-                val warningText = result.warnings.take(8).joinToString("\\n")
+                val warningText = result.warnings.take(8).joinToString("\n")
                 resultText.text = getString(
                     R.string.tm_tmx_preview,
                     result.segments.size,
