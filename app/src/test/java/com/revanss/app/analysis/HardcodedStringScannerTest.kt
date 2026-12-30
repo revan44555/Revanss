@@ -25,6 +25,67 @@ class HardcodedStringScannerTest {
     }
 
     @Test
+    fun findsPositionalAndNamedComposeTextArguments() {
+        val source = """
+            Text("Play")
+            Text(text = "Settings")
+            BasicText(text = "Inventory")
+            Text(modifier = Modifier.fillMaxWidth(), text = "Settings with modifier")
+            BasicText(style = TextStyle(fontSize = 16.sp), text = "Inventory with style")
+            Text(text = stringResource(R.string.title))
+        """.trimIndent()
+
+        val candidates = scanner.scan("app/src/main/java/GameScreen.kt", source)
+
+        assertEquals(
+            listOf("Play", "Settings", "Inventory", "Settings with modifier", "Inventory with style"),
+            candidates.map { it.value }
+        )
+        assertTrue(candidates.all { it.attribute == "Compose Text" })
+    }
+
+    @Test
+    fun detectsPositionalComposeTextArgumentAcrossMultipleLines() {
+        val source = """
+            Text(
+                "Multiline positional"
+            )
+        """.trimIndent()
+
+        val candidates = scanner.scan("src/main/java/Screen.kt", source)
+
+        assertEquals(listOf("Multiline positional"), candidates.map { it.value })
+        assertEquals(2, candidates.single().line)
+    }
+
+    @Test
+    fun detectsNamedComposeTextArgumentAcrossMultipleLines() {
+        val source = """
+            Text(
+                modifier = Modifier.padding(8.dp),
+                text = "Multiline settings"
+            )
+        """.trimIndent()
+
+        val candidates = scanner.scan("src/main/java/Screen.kt", source)
+
+        assertEquals(listOf("Multiline settings"), candidates.map { it.value })
+        assertEquals(3, candidates.single().line)
+    }
+
+    @Test
+    fun preservesSourceOrderAcrossNamedAndPositionalComposeCalls() {
+        val source = """
+            Text(text = "Named first")
+            Text("Positional second")
+        """.trimIndent()
+
+        val candidates = scanner.scan("src/main/java/Screen.kt", source)
+
+        assertEquals(listOf("Named first", "Positional second"), candidates.map { it.value })
+    }
+
+    @Test
     fun findsComposeAndViewTextLiteralsButSkipsTechnicalValues() {
         val source = """
             Text("Welcome")
