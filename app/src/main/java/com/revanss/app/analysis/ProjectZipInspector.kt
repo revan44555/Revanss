@@ -7,7 +7,10 @@ import java.util.Locale
 import java.util.zip.ZipInputStream
 
 /** Read-only ZIP inventory. Entries are never extracted, so paths cannot escape a destination. */
-class ProjectZipInspector(private val limits: Limits = Limits()) {
+class ProjectZipInspector(
+    private val limits: Limits = Limits(),
+    private val settingsParser: GradleSettingsParser = GradleSettingsParser()
+) {
     data class Limits(
         val maxEntries: Int = 20_000,
         val maxEntryBytes: Long = 32L * 1024 * 1024,
@@ -19,6 +22,7 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
         val totalUncompressedBytes: Long,
         val gradleRoots: List<String>,
         val modules: List<String>,
+        val moduleProjectDirectories: Map<String, String>,
         val manifests: List<String>,
         val resourceDirectories: List<String>,
         val localeQualifiers: List<String>,
@@ -30,6 +34,7 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
     fun inspect(input: InputStream): Report {
         val paths = linkedSetOf<String>()
         val resourceXml = linkedMapOf<String, ByteArray>()
+        val settingsScripts = linkedMapOf<String, ByteArray>()
         val warnings = mutableListOf<String>()
         var entries = 0
         var totalBytes = 0L
@@ -43,11 +48,14 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
                 require(isSafePath(path)) { "Unsafe ZIP entry path: $path" }
                 if (!entry.isDirectory) paths += path.trimEnd('/')
 
-                var entryBytes = 0L
                 val captureValuesXml = !entry.isDirectory &&
                     path.endsWith(".xml", ignoreCase = true) &&
                     Regex("(^|/)res/values[^/]*/").containsMatchIn(path)
-                val captured = if (captureValuesXml) ByteArrayOutputStream() else null
+                val captureSettings = !entry.isDirectory &&
+                    path.substringAfterLast('/') in setOf("settings.gradle", "settings.gradle.kts")
+                val captured = if (captureValuesXml || captureSettings) ByteArrayOutputStream() else null
+
+                var entryBytes = 0L
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {
                     val read = zip.read(buffer)
@@ -58,14 +66,15 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
                     require(totalBytes <= limits.maxTotalBytes) { "ZIP exceeds total uncompressed size limit." }
                     captured?.write(buffer, 0, read)
                 }
-                if (captured != null) resourceXml[path] = captured.toByteArray()
+                if (captured != null) {
+                    if (captureSettings) settingsScripts[path] = captured.toByteArray()
+                    else resourceXml[path] = captured.toByteArray()
+                }
                 zip.closeEntry()
             }
         }
 
-        val gradleRoots = paths.filter {
-            it.substringAfterLast('/') in setOf("settings.gradle", "settings.gradle.kts")
-        }.map { it.substringBeforeLast('/', "") }.distinct().sorted()
+        val gradleRoots = settingsScripts.keys.map { it.substringBeforeLast('/', "") }.distinct().sorted()
         val manifests = paths.filter { it.substringAfterLast('/') == "AndroidManifest.xml" }.sorted()
         val resourceDirs = paths.mapNotNull { path ->
             val parts = path.split('/')
@@ -81,20 +90,38 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
         val stringsFiles = paths.filter {
             it.substringAfterLast('/') in setOf("strings.xml", "plurals.xml") && "/res/values" in "/$it"
         }.sorted()
+
         val resourceEntries = mutableListOf<ValuesResourceParser.Entry>()
         resourceXml.forEach { (path, bytes) ->
             runCatching { ValuesResourceParser().parse(ByteArrayInputStream(bytes)) }
                 .onSuccess { resourceEntries += it }
                 .onFailure { warnings += "Could not parse values XML $path: ${it.message ?: "invalid XML"}" }
         }
-        val modules = gradleRoots.map { root -> if (root.isBlank()) ":" else ":" + root.replace('/', ':') }
+
+        val modules = linkedSetOf<String>()
+        val moduleDirectories = sortedMapOf<String, String>()
+        settingsScripts.forEach { (settingsPath, bytes) ->
+            val root = settingsPath.substringBeforeLast('/', "")
+            val parsed = runCatching { settingsParser.parse(bytes.toString(Charsets.UTF_8)) }
+                .onFailure { warnings += "Could not parse Gradle settings $settingsPath: ${it.message}" }
+                .getOrNull() ?: return@forEach
+            parsed.modules.forEach { module ->
+                modules += module
+                val relative = parsed.projectDirectories[module]
+                    ?: module.removePrefix(":").replace(':', '/')
+                moduleDirectories[module] = listOf(root, relative).filter { it.isNotBlank() }.joinToString("/")
+                    .ifBlank { "." }
+            }
+        }
 
         if (gradleRoots.isEmpty()) warnings += "No Gradle settings file found; archive may not be a project root."
         if (manifests.isEmpty()) warnings += "No AndroidManifest.xml found."
         if (entries == 0) warnings += "Archive contains no entries."
 
-        return Report(entries, totalBytes, gradleRoots, modules.distinct(), manifests,
-            resourceDirs, locales, stringsFiles, resourceEntries, warnings)
+        return Report(
+            entries, totalBytes, gradleRoots, modules.toList().sorted(), moduleDirectories,
+            manifests, resourceDirs, locales, stringsFiles, resourceEntries, warnings
+        )
     }
 
     private fun isSafePath(path: String): Boolean {

@@ -40,6 +40,8 @@ class MainActivity : Activity() {
                         append("\n")
                         append(getString(R.string.scan_gradle_roots, report.gradleRoots.size))
                         append("\n")
+                        append(getString(R.string.scan_modules, report.modules.joinToString().ifBlank { "—" }))
+                        append("\n")
                         append(getString(R.string.scan_manifests, report.manifests.size))
                         append("\n")
                         append(getString(R.string.scan_resource_dirs, report.resourceDirectories.size))

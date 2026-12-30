@@ -77,6 +77,9 @@ flowchart LR
 
 ## Phase 2 — Ingestion & deterministic analyzer
 
+**Progress · 2026-12-30**
+- Added a static Gradle settings parser for common Groovy/Kotlin include syntax and custom `projectDir = file(...)` mappings. ZIP inventory now reports included module paths and resolved project directories; the import summary displays discovered module names. Tests cover Kotlin/Groovy includes, nested module paths, custom mappings, and comment handling. Test execution and Android build verification remain pending.
+
 - [ ] Safely inspect ZIPs with path traversal, symlink, size, and decompression-bomb protections.
 - [ ] Identify Gradle root, modules, wrapper, AGP, Kotlin, compile/target SDK, and manifests.
 - [ ] Inventory resource folders and existing locale qualifiers.
@@ -91,7 +94,7 @@ flowchart LR
 - The Android import screen runs the inspector and shows inventory counts.
 - A secure values XML parser handles strings, string arrays, and plurals; records names, values, quantity, translatable/formatted flags, and markup presence; and rejects DOCTYPE/external-entity payloads.
 - Initial JVM tests cover ZIP inventory, traversal rejection, entry limits, resource parsing, and XML external-entity rejection. Tests have not been executed in this environment.
-- Gradle module parsing, hardcoded-string scanning, source-locale confidence, placeholder validation, and full fixture verification remain open.
+- Gradle wrapper/AGP/Kotlin/SDK discovery, hardcoded-string scanning, source-locale confidence, placeholder validation, and full fixture verification remain open.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 

@@ -11,6 +11,7 @@
     <string name="scan_in_progress">Inspecting ZIP safely…</string>
     <string name="scan_complete">Scan complete. ZIP entries: %1$d</string>
     <string name="scan_gradle_roots">Gradle settings roots: %1$d</string>
+    <string name="scan_modules">Detected Gradle modules: %1$s</string>
     <string name="scan_manifests">Android manifests: %1$d</string>
     <string name="scan_resource_dirs">Values resource directories: %1$d</string>
     <string name="scan_resource_entries">Parsed string/array/plural entries: %1$d</string>

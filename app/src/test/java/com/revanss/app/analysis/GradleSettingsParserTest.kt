@@ -1,0 +1,52 @@
+package com.revanss.app.analysis
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GradleSettingsParserTest {
+    private val parser = GradleSettingsParser()
+
+    @Test
+    fun parsesKotlinDslIncludesAndNestedModules() {
+        val result = parser.parse("""
+            rootProject.name = "sample"
+            include(":app", ":feature:profile")
+        """.trimIndent())
+
+        assertEquals(listOf(":", ":app", ":feature:profile"), result.modules)
+    }
+
+    @Test
+    fun parsesGroovyDslIncludes() {
+        val result = parser.parse("""
+            rootProject.name = 'sample'
+            include ':app', ':shared'
+        """.trimIndent())
+
+        assertEquals(listOf(":", ":app", ":shared"), result.modules)
+    }
+
+    @Test
+    fun mapsCustomProjectDirectoriesAndIgnoresComments() {
+        val result = parser.parse("""
+            include(":app", ":engine")
+            // project(":fake").projectDir = file("fake")
+            project(":engine").projectDir = file("modules/game-engine")
+        """.trimIndent())
+
+        assertTrue(result.modules.contains(":engine"))
+        assertEquals("modules/game-engine", result.projectDirectories[":engine"])
+        assertTrue(!result.modules.contains(":fake"))
+    }
+
+    @Test
+    fun ignoresUnsafeOrMalformedProjectDirectory() {
+        val result = parser.parse("""
+            include(":app")
+            project(":app").projectDir = file("../outside")
+        """.trimIndent())
+
+        assertTrue(result.projectDirectories.isEmpty())
+    }
+}

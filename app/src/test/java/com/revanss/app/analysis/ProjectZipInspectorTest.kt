@@ -14,7 +14,7 @@ class ProjectZipInspectorTest {
     @Test
     fun inventoriesGradleAndroidResourcesAndLocales() {
         val report = inspector.inspect(zipOf(
-            "settings.gradle.kts" to "include(\":app\")",
+            "settings.gradle.kts" to "include(\":app\", \":feature:profile\")",
             "app/src/main/AndroidManifest.xml" to "<manifest/>",
             "app/src/main/res/values/strings.xml" to "<resources/>",
             "app/src/main/res/values-tr/strings.xml" to "<resources><string name=\"hello\">Merhaba</string></resources>"
@@ -23,9 +23,19 @@ class ProjectZipInspectorTest {
         assertTrue(report.manifests.contains("app/src/main/AndroidManifest.xml"))
         assertTrue(report.localeQualifiers.contains("tr"))
         assertEquals(2, report.stringsXmlFiles.size)
-        assertTrue(report.modules.contains(":"))
+        assertEquals(listOf(":", ":app", ":feature:profile"), report.modules)
+        assertEquals("app", report.moduleProjectDirectories[":app"])
+        assertEquals("feature/profile", report.moduleProjectDirectories[":feature:profile"])
         assertEquals(1, report.resourceEntries.size)
         assertEquals("Merhaba", report.resourceEntries.single().value)
+    }
+
+    @Test
+    fun resolvesCustomModuleProjectDirectory() {
+        val report = inspector.inspect(zipOf(
+            "settings.gradle" to "include ':app', ':engine'\nproject(':engine').projectDir = file('modules/engine')"
+        ))
+        assertEquals("modules/engine", report.moduleProjectDirectories[":engine"])
     }
 
     @Test
