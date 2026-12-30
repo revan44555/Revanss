@@ -125,7 +125,7 @@ class DexStringTableInspector(
                 }
                 first in 0xe0..0xef -> {
                     val second = readContinuation(bytes, cursor, dataEnd)
-                    val third = readContinuation(bytes, cursor, fileSize)
+                    val third = readContinuation(bytes, cursor, dataEnd)
                     val codeUnit = ((first and 0x0f) shl 12) or
                         ((second and 0x3f) shl 6) or (third and 0x3f)
                     if (codeUnit < 0x800) throw ParseException("Overlong modified UTF-8 sequence.")
