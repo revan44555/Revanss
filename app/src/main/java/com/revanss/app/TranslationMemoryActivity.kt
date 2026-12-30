@@ -17,6 +17,7 @@ import com.revanss.app.analysis.TranslationMemoryRepository
 import com.revanss.app.analysis.TmxCodec
 import com.revanss.app.analysis.XliffCodec
 import com.revanss.app.analysis.Xliff2Codec
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
