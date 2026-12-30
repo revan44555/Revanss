@@ -140,6 +140,14 @@ class MainActivity : ComponentActivity() {
                     append(if (report.hasResourceTable) "found" else "missing")
                     append(" · classes.dex: ")
                     append(if (report.hasClassesDex) "found" else "missing")
+                    report.resourceTableReport?.let { table ->
+                        append("\nResource entries: ")
+                        append(table.resourceCount)
+                        append(" · string values: ")
+                        append(table.stringValueCount)
+                        append(" · complex entries: ")
+                        append(table.complexEntryCount)
+                    }
                     report.manifestMetadata?.let { metadata ->
                         append("\n\nPackage: ")
                         append(metadata.packageName ?: "unknown")
