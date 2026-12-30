@@ -115,6 +115,9 @@ flowchart LR
 ## Phase 3 — Translation memory, glossary & AI
 
 **Progress update · 2026-12-30**
+- Translation Memory Activity operations now rethrow `CancellationException` rather than converting lifecycle cancellation into a normal failure and attempting UI updates after cancellation. CI verification pending.
+
+**Progress update · 2026-12-30**
 - Repository validation of imported Translation Memory batches now runs on `Dispatchers.Default`, preventing large TMX/XLIFF imports from doing CPU-heavy validation on the UI caller thread. CI verification pending.
 
 **Progress · 2026-12-30**
