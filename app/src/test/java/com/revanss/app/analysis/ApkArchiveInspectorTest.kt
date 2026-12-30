@@ -76,6 +76,17 @@ class ApkArchiveInspectorTest {
     }
 
     @Test
+    fun rejectsCompressionRatioAboveConfiguredLimit() {
+        val compressed = zip("compressed.bin" to ByteArray(16_384) { 0 })
+        val error = runCatching {
+            ApkArchiveInspector(ApkArchiveInspector.Limits(maxCompressionRatio = 2))
+                .inspect(ByteArrayInputStream(compressed))
+        }.exceptionOrNull()
+        assertTrue(error is ApkArchiveInspector.InspectionException)
+        assertTrue(error?.message.orEmpty().contains("compression ratio"))
+    }
+
+    @Test
     fun enforcesEntryCountAndExpandedSizeLimits() {
         val tooMany = zip("a" to byteArrayOf(1), "b" to byteArrayOf(2))
         val countError = runCatching {
@@ -90,6 +101,24 @@ class ApkArchiveInspectorTest {
                 .inspect(ByteArrayInputStream(tooLarge))
         }.exceptionOrNull()
         assertTrue(sizeError is ApkArchiveInspector.InspectionException)
+    }
+
+    @Test
+    fun rejectsDirectoryAndFilePathCollision() {
+        val bytes = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("assets/"))
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("assets"))
+                zip.write(byteArrayOf(1))
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        val error = runCatching {
+            ApkArchiveInspector().inspect(ByteArrayInputStream(bytes))
+        }.exceptionOrNull()
+        assertTrue(error is ApkArchiveInspector.InspectionException)
+        assertTrue(error?.message.orEmpty().contains("Duplicate"))
     }
 
     @Test
