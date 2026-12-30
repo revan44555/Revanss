@@ -5,7 +5,7 @@ import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 import org.xml.sax.helpers.DefaultHandler
 import java.io.Reader
-import javax.xml.XMLConstants
+import java.io.StringReader
 import javax.xml.parsers.SAXParserFactory
 
 /**
@@ -29,6 +29,7 @@ internal class SafeXmlPullParser {
     private var index = 0
     private var totalTextChars = 0
     private var depth = 0
+    private var totalAttributes = 0
 
     val eventType: Int get() = events.getOrNull(index)?.type ?: START_DOCUMENT
     val name: String? get() = events[index].name
@@ -37,26 +38,23 @@ internal class SafeXmlPullParser {
 
     fun setInput(reader: Reader) {
         check(events.isEmpty() && index == 0) { "XML input can only be set once." }
+        val xml = readBoundedXml(reader)
+        require(!DOCTYPE_REGEX.containsMatchIn(xml)) { "DOCTYPE declarations are not permitted." }
         val factory = SAXParserFactory.newInstance().apply {
             isNamespaceAware = true
             isValidating = false
-            setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
-            setFeature(FEATURE_DISALLOW_DOCTYPE, true)
+            // Android's Expat SAX reader supports these entity features but not JAXP FSP or Xerces DOCTYPE toggles.
             setFeature(FEATURE_EXTERNAL_GENERAL_ENTITIES, false)
             setFeature(FEATURE_EXTERNAL_PARAMETER_ENTITIES, false)
-            setFeature(FEATURE_LOAD_EXTERNAL_DTD, false)
         }
         val xmlReader = factory.newSAXParser().xmlReader
-        xmlReader.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
-        xmlReader.setFeature(FEATURE_DISALLOW_DOCTYPE, true)
         xmlReader.setFeature(FEATURE_EXTERNAL_GENERAL_ENTITIES, false)
         xmlReader.setFeature(FEATURE_EXTERNAL_PARAMETER_ENTITIES, false)
-        xmlReader.setFeature(FEATURE_LOAD_EXTERNAL_DTD, false)
         xmlReader.entityResolver = org.xml.sax.EntityResolver { _, systemId ->
             if (systemId != null) throw SAXException("External XML entities are not permitted.")
             InputSource()
         }
-        xmlReader.contentHandler = object : DefaultHandler() {
+        val handler = object : DefaultHandler() {
             override fun startDocument() {
                 append(Event(START_DOCUMENT))
             }
@@ -69,6 +67,9 @@ internal class SafeXmlPullParser {
                 depth++
                 require(depth <= MAX_DEPTH) { "XML nesting exceeds the configured depth limit." }
                 val normalizedName = localName?.takeIf { it.isNotEmpty() } ?: qName.orEmpty().substringAfter(':')
+                require(attributes.length <= MAX_ATTRIBUTES_PER_ELEMENT) { "XML element contains too many attributes." }
+                totalAttributes += attributes.length
+                require(totalAttributes <= MAX_ATTRIBUTES) { "XML document contains too many attributes." }
                 val values = (0 until attributes.length).map { i ->
                     Attribute(
                         attributes.getURI(i).orEmpty(),
@@ -104,7 +105,9 @@ internal class SafeXmlPullParser {
             override fun error(exception: org.xml.sax.SAXParseException) { throw exception }
             override fun fatalError(exception: org.xml.sax.SAXParseException) { throw exception }
         }
-        xmlReader.parse(InputSource(reader))
+        xmlReader.contentHandler = handler
+        xmlReader.errorHandler = handler
+        xmlReader.parse(InputSource(StringReader(xml)))
         if (events.lastOrNull()?.type != END_DOCUMENT) append(Event(END_DOCUMENT))
         index = 0
     }
@@ -119,6 +122,17 @@ internal class SafeXmlPullParser {
         return events[index].attributes.firstOrNull {
             it.namespace == expectedNamespace && it.name == name
         }?.value
+    }
+
+    private fun readBoundedXml(reader: Reader): String = buildString {
+        val buffer = CharArray(8192)
+        while (true) {
+            val count = reader.read(buffer)
+            if (count < 0) break
+            if (count == 0) continue
+            require(length <= MAX_INPUT_CHARS - count) { "XML document exceeds the configured character limit." }
+            append(buffer, 0, count)
+        }
     }
 
     private fun append(event: Event) {
@@ -138,9 +152,11 @@ internal class SafeXmlPullParser {
         private const val MAX_EVENTS = 500_000
         private const val MAX_DEPTH = 256
         private const val MAX_TEXT_CHARS = 10 * 1024 * 1024
-        private const val FEATURE_DISALLOW_DOCTYPE = "http://apache.org/xml/features/disallow-doctype-decl"
+        private const val MAX_INPUT_CHARS = 10 * 1024 * 1024
+        private const val MAX_ATTRIBUTES_PER_ELEMENT = 1024
+        private const val MAX_ATTRIBUTES = 200_000
         private const val FEATURE_EXTERNAL_GENERAL_ENTITIES = "http://xml.org/sax/features/external-general-entities"
         private const val FEATURE_EXTERNAL_PARAMETER_ENTITIES = "http://xml.org/sax/features/external-parameter-entities"
-        private const val FEATURE_LOAD_EXTERNAL_DTD = "http://apache.org/xml/features/nonvalidating/load-external-dtd"
+        private val DOCTYPE_REGEX = Regex("<!\\\\s*DOCTYPE", RegexOption.IGNORE_CASE)
     }
 }
