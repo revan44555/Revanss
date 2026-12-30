@@ -240,3 +240,6 @@ flowchart LR
 - Persistence writes reject duplicate IDs rather than overwriting; batch insertion is atomic; approval checks required segment fields; source fingerprints are recomputed at the persistence boundary; candidate retrieval is capped at 500 before deterministic ranking.
 - Added JVM tests for entity/domain round-tripping, metadata preservation, fingerprint refresh and unknown status fallback.
 - The storage layer is not yet connected to the UI. TMX import/export, Room migration snapshots, interactive review and AI provider integration remain open. CI verification is pending.
+
+
+- CI Run #14 exposed a Kotlin KAPT plugin classpath/version conflict before compilation. KAPT is now applied without a second version declaration; mapper test escape fixtures were corrected. Awaiting CI verification.
