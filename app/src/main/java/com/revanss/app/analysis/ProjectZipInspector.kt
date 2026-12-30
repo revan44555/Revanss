@@ -37,7 +37,10 @@ class ProjectZipInspector(
         val warnings: List<String>
     )
 
-    fun inspect(input: InputStream): Report {
+    fun inspect(
+        input: InputStream,
+        cancellationCheck: () -> Unit = {}
+    ): Report {
         val paths = linkedSetOf<String>()
         val seenFilePaths = mutableSetOf<String>()
         val resourceXml = linkedMapOf<String, ByteArray>()
@@ -52,6 +55,7 @@ class ProjectZipInspector(
 
         ZipInputStream(input.buffered()).use { zip ->
             while (true) {
+                cancellationCheck()
                 val entry = zip.nextEntry ?: break
                 entries++
                 require(entries <= limits.maxEntries) { "ZIP entry limit exceeded." }
@@ -89,6 +93,7 @@ class ProjectZipInspector(
                 var sourceEntryCapturedBytes = 0L
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {
+                    cancellationCheck()
                     val read = zip.read(buffer)
                     if (read < 0) break
                     entryBytes += read
@@ -149,6 +154,7 @@ class ProjectZipInspector(
         val resourceEntries = mutableListOf<ValuesResourceParser.Entry>()
         val manifestResources = mutableListOf<ScanManifest.ResourceItem>()
         resourceXml.forEach { (path, bytes) ->
+            cancellationCheck()
             runCatching { ValuesResourceParser().parse(ByteArrayInputStream(bytes)) }
                 .onSuccess { entriesForFile ->
                     resourceEntries += entriesForFile
@@ -186,6 +192,7 @@ class ProjectZipInspector(
         }
 
         val scannedCandidates = sourceFiles.flatMap { (path, bytes) ->
+            cancellationCheck()
             runCatching { HardcodedStringScanner().scan(path, bytes.toString(Charsets.UTF_8)) }
                 .getOrElse {
                     warnings += "Could not scan source file $path: ${it.message ?: "invalid source"}"
@@ -216,6 +223,7 @@ class ProjectZipInspector(
         val modules = linkedSetOf<String>()
         val moduleDirectories = sortedMapOf<String, String>()
         settingsScripts.forEach { (settingsPath, bytes) ->
+            cancellationCheck()
             val root = settingsPath.substringBeforeLast('/', "")
             val parsed = runCatching { settingsParser.parse(bytes.toString(Charsets.UTF_8)) }
                 .onFailure { warnings += "Could not parse Gradle settings $settingsPath: ${it.message}" }

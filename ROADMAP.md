@@ -62,6 +62,9 @@ flowchart LR
 
 ## Phase 1 — Native Kotlin client
 
+**Progress update · 2026-12-30**
+- Replaced the raw ZIP-scanner thread with a lifecycle-owned coroutine job. A new project selection and Activity destruction cancel the previous scan; the ZIP inspector checks cancellation between entries and read chunks. Manifest JSON serialization runs on `Dispatchers.Default`. Regression test added; WorkManager/resumable job support remains open and CI verification is pending. Scan-to-TM mapping now runs on `Dispatchers.Default`, and scan-manifest output writes run on `Dispatchers.IO`; cancellation is rethrown instead of surfaced as an ordinary failure.
+
 - [ ] Create a standard Android Studio Kotlin project using XML Views.
 - [ ] Add project import with the Storage Access Framework.
 - [ ] Add workspace, scan progress, findings, translation review, and build history screens.
