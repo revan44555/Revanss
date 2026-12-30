@@ -34,7 +34,7 @@ class ApkArchiveInspectorTest {
         assertEquals(first.sha256, second.sha256)
         val expectedHash = MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it.toInt() and 0xff) }
         assertEquals(expectedHash, first.sha256)
-        assertEquals(6, first.entryCount)
+        assertEquals(7, first.entryCount)
     }
 
     @Test
