@@ -31,6 +31,17 @@ class ProjectZipInspectorTest {
     }
 
     @Test
+    fun extractsLocaleBeforeAdditionalResourceQualifiers() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/values-en-rUS-night/strings.xml" to "<resources/>",
+            "app/src/main/res/values-b+zh+Hans+CN-night/strings.xml" to "<resources/>",
+            "app/src/main/res/values-night/strings.xml" to "<resources/>"
+        ))
+
+        assertEquals(listOf("b+zh+Hans+CN", "en-rUS"), report.localeQualifiers)
+    }
+
+    @Test
     fun resolvesCustomModuleProjectDirectory() {
         val report = inspector.inspect(zipOf(
             "settings.gradle" to "include ':app', ':engine'\nproject(':engine').projectDir = file('modules/engine')"
