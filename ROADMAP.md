@@ -98,6 +98,7 @@ flowchart LR
 - A secure values XML parser handles strings, string arrays, and plurals; records names, values, quantity, translatable/formatted flags, and markup presence; and rejects DOCTYPE/external-entity payloads.
 - Initial JVM tests cover ZIP inventory, traversal rejection, entry limits, resource parsing, and XML external-entity rejection. Tests have not been executed in this environment.
 - Added best-effort static discovery for Gradle Wrapper, AGP, Kotlin, compileSdk, minSdk, and targetSdk from wrapper properties, version catalogs, and Gradle build scripts. ZIP inventory captures these metadata files and the import summary displays detected values; dynamic Gradle expressions remain unknown rather than being evaluated. Regression tests cover direct numeric SDK values and version-catalog metadata; execution remains pending.
+- Extended AGP/Kotlin version discovery to recognize Kotlin DSL and Groovy `plugins` declarations plus the legacy AGP classpath notation. Added regression tests for both DSL forms; test execution remains pending.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
@@ -181,6 +182,8 @@ flowchart LR
 **Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, and values XML parser are present. Initial JVM tests are written but have not been run in this environment. Android build verification is also pending. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
+
+- **2026-12-30** — Expanded Gradle plugin version detection for Kotlin/Groovy plugin declarations and legacy classpaths; added regression tests, not yet executed.
 
 - **2026-12-30** — Made Android CI manual-only and added Gradle/AGP/Kotlin/SDK metadata discovery; JVM tests and build have not yet been executed.\n- **2026-12-30** — Refreshed README and roadmap presentation; corrected implementation status and consolidated analyzer progress without changing completion checkboxes.
 - **2026-12-30** — Added secure values XML parsing for strings, arrays, and plurals; integrated it into ZIP inventory and expanded JVM test coverage. Execution remains pending.
