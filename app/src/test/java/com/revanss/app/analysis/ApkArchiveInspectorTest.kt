@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -17,6 +18,7 @@ class ApkArchiveInspectorTest {
             "resources.arsc" to byteArrayOf(4, 5),
             "classes.dex" to byteArrayOf(6),
             "classes2.dex" to byteArrayOf(7),
+            "classes10.dex" to byteArrayOf(9),
             "lib/arm64-v8a/libgame.so" to byteArrayOf(8),
             "assets/data.json" to "{}".toByteArray()
         )
@@ -26,10 +28,12 @@ class ApkArchiveInspectorTest {
         assertTrue(first.hasManifest)
         assertTrue(first.hasResourceTable)
         assertTrue(first.hasClassesDex)
-        assertEquals(listOf("classes.dex", "classes2.dex"), first.dexFiles)
+        assertEquals(listOf("classes.dex", "classes10.dex", "classes2.dex"), first.dexFiles)
         assertEquals(listOf("arm64-v8a"), first.nativeAbis)
         assertEquals(listOf("assets/data.json"), first.assetFiles)
         assertEquals(first.sha256, second.sha256)
+        val expectedHash = MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        assertEquals(expectedHash, first.sha256)
         assertEquals(6, first.entryCount)
     }
 
@@ -42,6 +46,14 @@ class ApkArchiveInspectorTest {
         assertFalse(report.hasManifest)
         assertFalse(report.hasResourceTable)
         assertTrue(report.warnings.isNotEmpty())
+    }
+
+    @Test
+    fun rejectsNonZipInput() {
+        val error = runCatching {
+            ApkArchiveInspector().inspect(ByteArrayInputStream("not an apk".toByteArray()))
+        }.exceptionOrNull()
+        assertTrue(error is ApkArchiveInspector.InspectionException)
     }
 
     @Test
