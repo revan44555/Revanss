@@ -133,7 +133,7 @@ class ProjectZipInspector(
 
     private fun isSafePath(path: String): Boolean {
         if (path.isBlank() || path.startsWith('/') || path.startsWith('\\')) return false
-        if (path.contains('\\') || path.contains('\\u0000') || Regex("^[A-Za-z]:").containsMatchIn(path)) return false
+        if (path.contains('\\') || path.contains('\u0000') || Regex("^[A-Za-z]:").containsMatchIn(path)) return false
         return path.split('/').none { it == ".." || it == "." }
     }
 
