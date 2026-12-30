@@ -43,7 +43,8 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
         val hasResourceTable: Boolean,
         val hasClassesDex: Boolean,
         val warnings: List<String>,
-        val manifestMetadata: BinaryAndroidManifestParser.Metadata?
+        val manifestMetadata: BinaryAndroidManifestParser.Metadata?,
+        val resourceTableReport: ArscResourceTableInspector.Report?
     ) {
         val isLikelyApk: Boolean
             get() = hasManifest && (hasResourceTable || hasClassesDex)
@@ -66,6 +67,8 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
         var hasClassesDex = false
         var manifestCapture = ByteArrayOutputStream()
         var manifestCaptureTooLarge = false
+        var resourceTableCapture = ByteArrayOutputStream()
+        var resourceTableCaptureTooLarge = false
 
         ZipInputStream(digestInput).use { zip ->
             while (true) {
@@ -85,6 +88,12 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                     val read = zip.read(buffer)
                     if (read < 0) break
                     if (read == 0) continue
+                    if (item.name == "resources.arsc" && !resourceTableCaptureTooLarge) {
+                        if (resourceTableCapture.size().toLong() + read > MAX_RESOURCE_TABLE_BYTES) {
+                            resourceTableCaptureTooLarge = true
+                            resourceTableCapture = ByteArrayOutputStream(0)
+                        } else resourceTableCapture.write(buffer, 0, read)
+                    }
                     if (item.name == "AndroidManifest.xml" && !manifestCaptureTooLarge) {
                         if (manifestCapture.size().toLong() + read > MAX_MANIFEST_BYTES) {
                             manifestCaptureTooLarge = true
@@ -138,11 +147,18 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
         if (entries.isEmpty()) throw InspectionException("Input is not a readable ZIP/APK archive.")
         if (!hasManifest) warnings += "AndroidManifest.xml is missing; this may not be a complete APK."
         if (manifestCaptureTooLarge) warnings += "AndroidManifest.xml exceeds the metadata parser size limit."
+        if (resourceTableCaptureTooLarge) warnings += "resources.arsc exceeds the resource parser size limit."
         val manifestMetadata = if (hasManifest && !manifestCaptureTooLarge) {
             runCatching { BinaryAndroidManifestParser().parse(manifestCapture.toByteArray()) }
                 .onFailure { warnings += "Manifest metadata could not be decoded: " + (it.message ?: "invalid binary XML") }
                 .getOrNull()
         } else null
+        val resourceTableReport = if (hasResourceTable && !resourceTableCaptureTooLarge) {
+            runCatching { ArscResourceTableInspector().inspect(resourceTableCapture.toByteArray()) }
+                .onFailure { warnings += "Resource table could not be decoded: " + (it.message ?: "invalid resources.arsc") }
+                .getOrNull()
+        } else null
+        if (resourceTableReport != null) warnings += resourceTableReport.warnings
         if (!hasResourceTable) warnings += "resources.arsc is missing; resource localization may be unavailable."
         if (!hasClassesDex) warnings += "classes.dex is missing; this may be a split or resource-only APK."
         if (dexFiles.size > 1) warnings += "Multiple DEX files detected."
@@ -160,7 +176,8 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
             hasResourceTable = hasResourceTable,
             hasClassesDex = hasClassesDex,
             warnings = warnings,
-            manifestMetadata = manifestMetadata
+            manifestMetadata = manifestMetadata,
+            resourceTableReport = resourceTableReport
         )
     }
 
@@ -185,6 +202,7 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
     private companion object {
         val DEX_PATTERN = Regex("classes(?:[2-9]|[1-9][0-9]+)?\\.dex")
         const val MAX_MANIFEST_BYTES = 8 * 1024 * 1024
+        const val MAX_RESOURCE_TABLE_BYTES = 64 * 1024 * 1024
         val DRIVE_PREFIX = Regex("^[A-Za-z]:")
     }
 }
