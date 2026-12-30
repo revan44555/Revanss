@@ -194,7 +194,7 @@ flowchart LR
 
 ## Current status
 
-**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Earlier CI runs #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Run #5 later exposed a malformed ZIP integration-test fixture at compile time; the fixture is repaired in the current batch and the new CI result must be checked. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
+**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Earlier CI runs #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Run #6 exposed a Kotlin compile error in the plural-category constant and a malformed analyzer regression-test fixture; both are rewritten in the current correction batch and the new CI result must be checked. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
 

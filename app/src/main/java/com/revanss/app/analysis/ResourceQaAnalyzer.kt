@@ -1,5 +1,7 @@
 package com.revanss.app.analysis
 
+private val androidPluralQuantities = setOf("zero", "one", "two", "few", "many", "other")
+
 /** Deterministic first-pass QA for Android values resources across discovered locales. */
 class ResourceQaAnalyzer {
     enum class Severity { ERROR, WARNING }
@@ -22,11 +24,11 @@ class ResourceQaAnalyzer {
             findings += finding("EMPTY_RESOURCE", Severity.ERROR, item, "Translatable resource is empty.")
         }
 
-        translatable.filter { it.kind == "PLURAL" && it.quantity !in PLURAL_QUANTITIES }
+        translatable.filter { it.kind == "PLURAL" && it.quantity !in androidPluralQuantities }
             .forEach { item ->
                 findings += finding(
                     "PLURAL_INVALID_QUANTITY", Severity.ERROR, item,
-                    "Plural quantity '${item.quantity}' is not a supported Android quantity category."
+                    "Plural quantity '${'$'}{item.quantity}' is not a supported Android quantity category."
                 )
             }
         translatable.filter { it.kind == "PLURAL" }
@@ -59,7 +61,7 @@ class ResourceQaAnalyzer {
                 if (targetItems.isEmpty()) {
                     findings += finding(
                         "MISSING_LOCALE_RESOURCE", Severity.WARNING, source,
-                        "Resource is missing from locale '$locale'.", locale
+                        "Resource is missing from locale '${'$'}locale'.", locale
                     )
                 } else if (sourceItems.size == 1 && targetItems.size == 1) {
                     val target = targetItems.single()
@@ -68,13 +70,13 @@ class ResourceQaAnalyzer {
                     ) {
                         findings += finding(
                             "PLACEHOLDER_MISMATCH", Severity.ERROR, target,
-                            "Formatting placeholders differ from the default resource '$locale'."
+                            "Formatting placeholders differ from the default resource '${'$'}locale'."
                         )
                     }
                     if (source.markupTags != target.markupTags) {
                         findings += finding(
                             "MARKUP_MISMATCH", Severity.ERROR, target,
-                            "Inline markup tags differ from the default resource '$locale'."
+                            "Inline markup tags differ from the default resource '${'$'}locale'."
                         )
                     }
                 }
@@ -94,11 +96,15 @@ class ResourceQaAnalyzer {
     }
 
     private fun formatTokens(value: String): List<String> {
-        val printf = Regex("""%(?:\\d+\\$)?[-#+ 0,(<]*\\d*(?:\\.\\d+)?[tT]?[a-zA-Z]""")
+        val printf = Regex("""%(?:\d+\$)?[-#+ 0,(<]*\d*(?:\.\d+)?[tT]?[a-zA-Z]""")
             .findAll(value).map { it.value }.toList()
-        val named = Regex("""\\{[A-Za-z_][\\w.]*}""")
-            .findAll(value).map { it.value }.toList()
-        return (printf + named).sorted()
+        val messageFormat = Regex("""\{([A-Za-z_][\w.]*)\s*(?:,\s*(plural|select|selectordinal)\b)?""")
+            .findAll(value).map { match ->
+                val name = match.groupValues[1]
+                val type = match.groupValues[2]
+                if (type.isEmpty()) "{${'$'}name}" else "{${'$'}name,${'$'}type}"
+            }.toList()
+        return (printf + messageFormat).sorted()
     }
 
     private fun finding(

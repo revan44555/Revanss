@@ -10,15 +10,13 @@ class ResourceQaAnalyzerTest {
     @Test
     fun detectsPlaceholderMarkupMissingExtraAndEmptyResources() {
         val resources = listOf(
-            item("title", null, "Welcome %1${'$'}s <b>player</b>", listOf("b")),
+            item("title", null, "Welcome %1\u0024s <b>player</b>", listOf("b")),
             item("title", "tr", "Hoş geldin %s <i>oyuncu</i>", listOf("i")),
             item("empty", null, "   "),
             item("only_default", null, "Default only"),
             item("only_tr", "tr", "Sadece Türkçe")
         )
-
         val findings = analyzer.analyze(resources)
-
         assertTrue(findings.any { it.code == "PLACEHOLDER_MISMATCH" })
         assertTrue(findings.any { it.code == "MARKUP_MISMATCH" })
         assertTrue(findings.any { it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == "res-only_default" })
@@ -33,7 +31,6 @@ class ResourceQaAnalyzerTest {
             item("same", null, "Default two"),
             item("same", "tr", "Türkçe")
         ))
-
         assertEquals(1, findings.count { it.code == "DUPLICATE_RESOURCE_KEY" })
     }
 
@@ -43,7 +40,6 @@ class ResourceQaAnalyzerTest {
             item("literal", null, "100%", formatted = false),
             item("literal", "tr", "%100", formatted = false)
         ))
-
         assertTrue(findings.none { it.code == "PLACEHOLDER_MISMATCH" })
     }
 
@@ -55,9 +51,7 @@ class ResourceQaAnalyzerTest {
             pluralItem("gems", "tr", "other", "%d mücevher"),
             pluralItem("tokens", "tr", "many", "%d jeton")
         )
-
         val findings = analyzer.analyze(resources)
-
         assertTrue(findings.none { it.code == "PLURAL_MISSING_OTHER" && it.resourceId.startsWith("res-gems") })
         assertTrue(findings.any { it.code == "PLURAL_MISSING_OTHER" && it.resourceId.startsWith("res-tokens") })
         assertTrue(findings.any { it.code == "PLURAL_INVALID_QUANTITY" && it.resourceId.startsWith("res-tokens") })
@@ -66,42 +60,18 @@ class ResourceQaAnalyzerTest {
     @Test
     fun comparesPrintfAndIcuMessageFormatArgumentSignatures() {
         val findings = analyzer.analyze(listOf(
-            item("formatted", null, "Hello %1${'        name: String,
-        locale: String?,
-        value: String,
-        markupTags: List<String> = emptyList(),
-        formatted: Boolean? = null
-    ) = ScanManifest.ResourceItem(
-        id = "res-$name",
-        path = "app/src/main/res/values${locale?.let { "-$it" }.orEmpty()}/strings.xml",
-        locale = locale,
-        name = name,
-        kind = "STRING",
-        value = value,
-        translatable = true,
-        formatted = formatted,
-        quantity = null,
-        hasMarkup = markupTags.isNotEmpty(),
-        markupTags = markupTags
-    )
-}
-}s, {count, plural, one {# coin} other {# coins}}"),
+            item("formatted", null, "Hello %1\u0024s, {count, plural, one {# coin} other {# coins}}"),
             item("formatted", "tr", "Merhaba %s, {amount, plural, one {# jeton} other {# jeton}}")
         ))
-
         assertTrue(findings.any { it.code == "PLACEHOLDER_MISMATCH" })
     }
 
-    private fun pluralItem(
-        name: String,
-        locale: String?,
-        quantity: String,
-        value: String
-    ) = item(name, locale, value).copy(
-        id = "res-$name-${locale ?: "default"}-$quantity",
-        kind = "PLURAL",
-        quantity = quantity
-    )
+    private fun pluralItem(name: String, locale: String?, quantity: String, value: String) =
+        item(name, locale, value).copy(
+            id = "res-${'$'}name-${'$'}{locale ?: "default"}-${'$'}quantity",
+            kind = "PLURAL",
+            quantity = quantity
+        )
 
     private fun item(
         name: String,
@@ -110,8 +80,8 @@ class ResourceQaAnalyzerTest {
         markupTags: List<String> = emptyList(),
         formatted: Boolean? = null
     ) = ScanManifest.ResourceItem(
-        id = "res-$name",
-        path = "app/src/main/res/values${locale?.let { "-$it" }.orEmpty()}/strings.xml",
+        id = "res-${'$'}name",
+        path = "app/src/main/res/values${'$'}{locale?.let { "-${'$'}it" }.orEmpty()}/strings.xml",
         locale = locale,
         name = name,
         kind = "STRING",
