@@ -1,6 +1,8 @@
 package com.revanss.app.analysis
 
 import com.reandroid.arsc.chunk.TableBlock
+import com.reandroid.arsc.value.AttributeType
+import com.reandroid.arsc.value.ResValueMap
 import com.reandroid.arsc.value.ValueType
 import java.io.ByteArrayInputStream
 import java.util.concurrent.CancellationException
@@ -12,12 +14,13 @@ class ArscResourceTableInspector(
     private val maxValues: Int = 500_000,
     private val maxDecodedCharacters: Int = 4 * 1024 * 1024
 ) {
-    data class ComplexItem(val mapKeyId: Int, val valueType: String, val text: String?)
+    data class ComplexItem(val mapKeyId: Int, val valueType: String, val text: String?, val mapKeyName: String? = null)
     data class ResourceVariant(
         val configuration: String,
         val valueType: String,
         val text: String?,
-        val mapKeyId: Int? = null
+        val mapKeyId: Int? = null,
+        val mapKeyName: String? = null
     )
     data class Resource(
         val resourceId: String,
@@ -138,9 +141,10 @@ class ArscResourceTableInspector(
                             warnings += "A resource string exceeded the decoded-character budget and was skipped."
                         }
                         val retainedText = text.takeIf { fitsCharacterBudget }
-                        val candidate = ResourceVariant(config, valueType?.name ?: "unknown", retainedText, map.nameId)
+                        val mapKeyName = arscMapKeyName(resource.type, map.nameId)
+                        val candidate = ResourceVariant(config, valueType?.name ?: "unknown", retainedText, map.nameId, mapKeyName)
                         variants += candidate
-                        complexItems += ComplexItem(map.nameId, candidate.valueType, retainedText)
+                        complexItems += ComplexItem(map.nameId, candidate.valueType, retainedText, mapKeyName)
                         totalValues++
                         if (retainedText != null) {
                             totalCharacters += retainedText.length
@@ -172,4 +176,17 @@ class ArscResourceTableInspector(
                 if (value?.valueType == ValueType.STRING) value.getValueAsString() else null
             }
         }.getOrNull()
+}
+
+
+/** Converts ARSCLib complex-map keys into stable localization metadata where semantics are known. */
+internal fun arscMapKeyName(resourceType: String?, mapKeyId: Int): String? {
+    return when (resourceType) {
+        "plurals" -> AttributeType.valueOf(mapKeyId)?.takeIf { it.isPlural() }?.getName()
+        "array" -> {
+            val map = ResValueMap().apply { setNameId(mapKeyId) }
+            map.getArrayIndex().takeIf { it > 0 }?.let { "item_" + (it - 1) }
+        }
+        else -> null
+    }
 }
