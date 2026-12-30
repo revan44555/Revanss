@@ -38,6 +38,47 @@ class AndroidBuildConfigParserTest {
     }
 
     @Test
+    fun detectsPluginVersionsInGroovyAndKotlinDsl() {
+        val result = parser.parse(
+            mapOf(
+                "build.gradle.kts" to """
+                    plugins {
+                        id("com.android.application") version "8.8.1" apply false
+                        id("org.jetbrains.kotlin.android") version "2.1.0" apply false
+                    }
+                """.trimIndent(),
+                "legacy.gradle" to """
+                    buildscript {
+                        dependencies {
+                            classpath "com.android.tools.build:gradle:8.8.1"
+                        }
+                    }
+                """.trimIndent()
+            )
+        )
+
+        assertEquals("8.8.1", result.androidGradlePluginVersion)
+        assertEquals("2.1.0", result.kotlinVersion)
+    }
+
+    @Test
+    fun detectsGroovyPluginDslVersions() {
+        val result = parser.parse(
+            mapOf(
+                "app/build.gradle" to """
+                    plugins {
+                        id 'com.android.application' version '8.6.0'
+                        id 'org.jetbrains.kotlin.android' version '2.0.20'
+                    }
+                """.trimIndent()
+            )
+        )
+
+        assertEquals("8.6.0", result.androidGradlePluginVersion)
+        assertEquals("2.0.20", result.kotlinVersion)
+    }
+
+    @Test
     fun returnsUnknownForDynamicOrMissingValues() {
         val result = parser.parse(
             mapOf("app/build.gradle" to "android { compileSdk = libs.versions.compileSdk.get().toInt() }")
