@@ -27,8 +27,13 @@ object ScanToTranslationMemoryMapper {
             val placeholders = if (item.formatted == false) "" else {
                 PLACEHOLDER_REGEX.findAll(item.value).joinToString("|") { it.value }
             }
+            val segmentKey = if (item.kind == "PLURAL") {
+                item.id + ":" + item.quantity.orEmpty()
+            } else {
+                item.id
+            }
             TranslationMemoryEngine.Segment(
-                id = stableId("resource", sourceTag, targetTag, item.id),
+                id = stableId("resource", sourceTag, targetTag, segmentKey),
                 sourceLocale = sourceTag,
                 targetLocale = targetTag,
                 sourceText = item.value,
@@ -83,7 +88,9 @@ object ScanToTranslationMemoryMapper {
         sourceLocale: String
     ): List<ScanManifest.ResourceItem> {
         val languageOnly = sourceLocale.substringBefore('-')
-        return resources.groupBy { it.id }.values.mapNotNull { variants ->
+        return resources.groupBy { item ->
+            if (item.kind == "PLURAL") item.id + ":" + item.quantity.orEmpty() else item.id
+        }.values.mapNotNull { variants ->
             variants.mapNotNull { item ->
                 val locale = item.locale?.let(::canonicalLocale)
                 val priority = when {

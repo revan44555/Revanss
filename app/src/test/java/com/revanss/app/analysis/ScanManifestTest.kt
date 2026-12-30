@@ -61,7 +61,7 @@ class ScanManifestTest {
 
         val json = manifest.toJson()
 
-        assertTrue(json.startsWith("{\"schemaVersion\":1,"))
+        assertTrue(json.startsWith("{\"schemaVersion\":2,"))
         assertTrue(json.contains("\"locale\":null"))
         assertTrue(json.contains("\"formatted\":null"))
         assertTrue(json.contains("\"markupTags\":[\"b\",\"i\"]"))

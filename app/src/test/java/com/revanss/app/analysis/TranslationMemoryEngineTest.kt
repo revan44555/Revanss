@@ -19,6 +19,36 @@ class TranslationMemoryEngineTest {
         assertTrue(matches.all { it.requiresHumanReview })
     }
 
+    @Test
+    fun pluralMatchesNeverCrossQuantityCategories() {
+        val one = segment(
+            id = "plural-one",
+            sourceText = "You have many gem",
+            targetText = "Çok mücevherin var",
+            resourceId = "res-gems",
+            contextKey = "PLURAL:gems:one",
+            resourceKind = "PLURAL"
+        )
+        val other = segment(
+            id = "plural-other",
+            sourceText = "You have many gems",
+            targetText = "Çok sayıda mücevherin var",
+            resourceId = "res-gems",
+            contextKey = "PLURAL:gems:other",
+            resourceKind = "PLURAL"
+        )
+        val query = TranslationMemoryEngine.Query(
+            sourceLocale = "en",
+            targetLocale = "tr",
+            sourceText = "You have many gems",
+            resourceId = "res-gems",
+            contextKey = "PLURAL:gems:other",
+            resourceKind = "PLURAL"
+        )
+        val matches = engine.findMatches(query, listOf(one, other))
+        assertEquals(listOf("plural-other"), matches.map { it.segment.id })
+    }
+
     @Test fun exactTextFromDifferentContextIsSuggestionOnly() {
         val match = engine.findMatches(query(), listOf(segment(resourceId = "screen-b", contextKey = "screen-b"))).single()
         assertEquals(TranslationMemoryEngine.MatchTier.EXACT, match.tier)

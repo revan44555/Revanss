@@ -101,6 +101,27 @@ class ScanToTranslationMemoryMapperTest {
     }
 
     @Test
+    fun pluralQuantitySegmentsRemainUniqueWithSharedResourceId() {
+        val manifest = ScanManifest(
+            resources = listOf(
+                resource("res-coins", null, "%d coin").copy(kind = "PLURAL", quantity = "one"),
+                resource("res-coins", null, "%d coins").copy(kind = "PLURAL", quantity = "other")
+            ),
+            sourceStrings = emptyList()
+        )
+
+        val result = ScanToTranslationMemoryMapper.map(manifest, "en", "tr")
+
+        assertEquals(2, result.resourceSegments)
+        assertEquals(1, result.segments.map { it.resourceId }.distinct().size)
+        assertEquals(2, result.segments.map { it.id }.distinct().size)
+        assertEquals(
+            setOf("one", "other"),
+            result.segments.map { it.contextKey.substringAfterLast(":") }.toSet()
+        )
+    }
+
+    @Test
     fun rejectsSameLocalePair() {
         val manifest = ScanManifest(resources = emptyList(), sourceStrings = emptyList())
 

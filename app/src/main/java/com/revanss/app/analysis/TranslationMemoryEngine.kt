@@ -81,6 +81,14 @@ open class TranslationMemoryEngine {
             .filter { canonicalLocale(it.targetLocale) == targetLocale }
             .filter { it.targetText.isNotBlank() && it.sourceText.isNotEmpty() }
             .filter { it.resourceKind.equals(query.resourceKind, ignoreCase = true) }
+            .filter {
+                if (!query.resourceKind.equals("PLURAL", ignoreCase = true)) {
+                    true
+                } else {
+                    val queryQuantity = pluralQuantity(query.contextKey)
+                    queryQuantity != null && pluralQuantity(it.contextKey) == queryQuantity
+                }
+            }
             .filter { it.placeholderSignature == query.placeholderSignature }
             .filter { it.markupSignature == query.markupSignature }
             .filter { query.glossaryVersion == null || it.glossaryVersion == query.glossaryVersion }
@@ -178,6 +186,12 @@ open class TranslationMemoryEngine {
 
     private fun tokens(value: String): Set<String> =
         TOKEN_REGEX.findAll(value.lowercase(Locale.ROOT)).map { it.value }.toSet()
+
+    /** Plural quantity is a semantic dimension: never reuse a different category. */
+    private fun pluralQuantity(contextKey: String): String? {
+        val parts = contextKey.split(':')
+        return parts.lastOrNull()?.takeIf { parts.size >= 3 && it.isNotBlank() }
+    }
 
     private fun canonicalText(value: String): String = Normalizer.normalize(
         value.replace("\r\n", "\n").replace('\r', '\n'), Normalizer.Form.NFC

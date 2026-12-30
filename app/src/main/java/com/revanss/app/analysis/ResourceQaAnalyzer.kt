@@ -32,7 +32,7 @@ class ResourceQaAnalyzer {
                 )
             }
         translatable.filter { it.kind == "PLURAL" }
-            .groupBy { (it.locale ?: "") to it.name }
+            .groupBy { (it.locale ?: "") to it.id }
             .values.forEach { pluralItems ->
                 if (pluralItems.none { it.quantity == "other" }) {
                     val item = pluralItems.first()
@@ -43,7 +43,9 @@ class ResourceQaAnalyzer {
                 }
             }
 
-        translatable.groupBy { (it.locale ?: "") to it.id }.filterValues { it.size > 1 }
+        translatable.groupBy {
+            Triple(it.locale ?: "", it.id, if (it.kind == "PLURAL") it.quantity.orEmpty() else "")
+        }.filterValues { it.size > 1 }
             .values.flatten().forEach { item ->
                 findings += finding(
                     "DUPLICATE_RESOURCE_KEY", Severity.ERROR, item,
@@ -63,21 +65,34 @@ class ResourceQaAnalyzer {
                         "MISSING_LOCALE_RESOURCE", Severity.WARNING, source,
                         "Resource is missing from locale '${'$'}locale'.", locale
                     )
-                } else if (sourceItems.size == 1 && targetItems.size == 1) {
-                    val target = targetItems.single()
-                    if (source.formatted != false && target.formatted != false &&
-                        formatTokens(source.value) != formatTokens(target.value)
-                    ) {
-                        findings += finding(
-                            "PLACEHOLDER_MISMATCH", Severity.ERROR, target,
-                            "Formatting placeholders differ from the default resource '${'$'}locale'."
-                        )
+                } else {
+                    val comparablePairs = if (sourceItems.any { it.kind == "PLURAL" }) {
+                        sourceItems.filter { it.kind == "PLURAL" }.mapNotNull { sourceItem ->
+                            val matchingTargets = targetItems.filter {
+                                it.kind == "PLURAL" && it.quantity == sourceItem.quantity
+                            }
+                            if (matchingTargets.size == 1) sourceItem to matchingTargets.single() else null
+                        }
+                    } else if (sourceItems.size == 1 && targetItems.size == 1) {
+                        listOf(sourceItems.single() to targetItems.single())
+                    } else {
+                        emptyList()
                     }
-                    if (source.markupTags != target.markupTags) {
-                        findings += finding(
-                            "MARKUP_MISMATCH", Severity.ERROR, target,
-                            "Inline markup tags differ from the default resource '${'$'}locale'."
-                        )
+                    comparablePairs.forEach { (sourceItem, targetItem) ->
+                        if (sourceItem.formatted != false && targetItem.formatted != false &&
+                            formatTokens(sourceItem.value) != formatTokens(targetItem.value)
+                        ) {
+                            findings += finding(
+                                "PLACEHOLDER_MISMATCH", Severity.ERROR, targetItem,
+                                "Formatting placeholders differ from the default resource '${'$'}locale'."
+                            )
+                        }
+                        if (sourceItem.markupTags != targetItem.markupTags) {
+                            findings += finding(
+                                "MARKUP_MISMATCH", Severity.ERROR, targetItem,
+                                "Inline markup tags differ from the default resource '${'$'}locale'."
+                            )
+                        }
                     }
                 }
             }

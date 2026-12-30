@@ -81,6 +81,12 @@ flowchart LR
 
 ## Phase 2 — Ingestion & deterministic analyzer
 
+**Compatibility note · 2026-12-30**
+- Bumped the exported scan-manifest schema version to 2 because plural resource IDs now identify the logical plural resource rather than individual quantity forms. The JSON shape is unchanged, but downstream consumers can distinguish the revised ID semantics.
+
+**Progress update · 2026-12-30**
+- Plural quantity variants now share one locale-independent manifest resource ID. Locale QA compares only quantity categories present in both locales, while retaining duplicate checks for repeated declarations of the same quantity. Regression coverage added; CI verification pending.
+
 **Progress update · 2026-12-30**
 - Gradle settings parsing now ignores `include`/`projectDir` look-alikes inside ordinary quoted strings and rejects absolute POSIX/Windows project-directory paths before normalizing relative paths. Added regression tests; CI verification pending.
 
@@ -122,6 +128,12 @@ flowchart LR
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
 ## Phase 3 — Translation memory, glossary & AI
+
+**Progress update · 2026-12-30**
+- Plural Translation Memory retrieval now requires a matching quantity category, preventing exact/fuzzy candidates from crossing `one`, `other`, `few`, etc. Regression test added; CI verification pending.
+
+**Progress update · 2026-12-30**
+- Translation Memory segment IDs retain plural quantity even when quantity variants share a parent resource ID, preventing collisions while preserving stable logical resource identity. Regression coverage added; CI verification pending.
 
 **Progress update · 2026-12-30**
 - Glossary locale-pair validation, conflict grouping and matching now canonicalize BCP-47 tags, so underscore/hyphen and case variants resolve to the same locale pair. Regression coverage added; CI verification pending.

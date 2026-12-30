@@ -52,9 +52,47 @@ class ResourceQaAnalyzerTest {
             pluralItem("tokens", "tr", "invalid", "%d jeton")
         )
         val findings = analyzer.analyze(resources)
+        assertTrue(findings.none { it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == "res-gems" })
         assertTrue(findings.none { it.code == "PLURAL_MISSING_OTHER" && it.resourceId.startsWith("res-gems") })
         assertTrue(findings.any { it.code == "PLURAL_MISSING_OTHER" && it.resourceId.startsWith("res-tokens") })
         assertTrue(findings.any { it.code == "PLURAL_INVALID_QUANTITY" && it.resourceId.startsWith("res-tokens") })
+    }
+
+    @Test
+    fun comparesPluralPlaceholdersOnlyForSharedQuantityCategories() {
+        val compatible = analyzer.analyze(listOf(
+            pluralItem("gems", null, "one", "%d gem"),
+            pluralItem("gems", null, "other", "%d gems"),
+            pluralItem("gems", "tr", "other", "%d mücevher")
+        ))
+        assertTrue(compatible.none {
+            it.code == "PLACEHOLDER_MISMATCH" && it.resourceId == "res-gems"
+        })
+        assertTrue(compatible.none {
+            it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == "res-gems"
+        })
+
+        val incompatible = analyzer.analyze(listOf(
+            pluralItem("gems", null, "one", "%d gem"),
+            pluralItem("gems", null, "other", "%d gems"),
+            pluralItem("gems", "tr", "other", "%s mücevher")
+        ))
+        assertTrue(incompatible.any {
+            it.code == "PLACEHOLDER_MISMATCH" && it.resourceId == "res-gems"
+        })
+    }
+
+    @Test
+    fun detectsDuplicatePluralQuantityWithinOneLocale() {
+        val findings = analyzer.analyze(listOf(
+            pluralItem("coins", null, "one", "%d coin"),
+            pluralItem("coins", null, "one", "%d piece"),
+            pluralItem("coins", null, "other", "%d coins")
+        ))
+
+        assertTrue(findings.any {
+            it.code == "DUPLICATE_RESOURCE_KEY" && it.resourceId == "res-coins"
+        })
     }
 
     @Test
@@ -85,7 +123,7 @@ class ResourceQaAnalyzerTest {
 
     private fun pluralItem(name: String, locale: String?, quantity: String, value: String) =
         item(name, locale, value).copy(
-            id = "res-$name-${locale ?: "default"}-$quantity",
+            id = "res-$name",
             kind = "PLURAL",
             quantity = quantity
         )
