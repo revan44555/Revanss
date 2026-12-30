@@ -281,3 +281,5 @@ Implementation progress - Project scan to Translation Memory - 2026-12-30
 - Follow-up CI inspection: the first mapper patch had escaped Kotlin interpolation markers in generated provenance/context strings. Replaced them with explicit string concatenation and corrected the placeholder regex to match Android format tokens and named placeholders. The test fixture now uses named ScanManifest arguments.
 
 - CI Run #24 passed Kotlin compilation and all mapper tests; one existing ProjectZipInspector test still expected raw Android qualifier strings. Updated it to expect canonical BCP 47 tags and extended the locale parser to strip trailing resource qualifiers such as -night from BCP 47 folder names.
+
+- Run #25 still exposed that the locale helper's BCP 47 branch had not been updated by the previous text replacement. Replaced the helper explicitly so trailing Android qualifiers (for example -night) are removed before canonicalizing BCP 47 tags; added a direct regression test.
