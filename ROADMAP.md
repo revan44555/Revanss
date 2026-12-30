@@ -106,7 +106,7 @@ flowchart LR
 - Scanner follow-up: fixed a regex-list syntax error found during source review and added filtering for full-line XML comments plus full-line Kotlin/Java line and block comments, preserving reported line numbers. Regression tests cover commented-out UI examples. These latest commits have not yet been run through Android CI; inline comments and complex lexical constructs remain outside the scanner's regex-based guarantees.
 - Added conservative candidate classification for likely translatable text, standalone protected placeholders, technical values, repeated values across scanned files, and uncertain short/all-uppercase values. The import summary now shows per-classification counts. These are heuristics for review, not automatic translation decisions; classification and duplicate-detection tests are committed but await CI execution.
 - Scan manifest foundation: resource records retain source file and locale, and receive deterministic IDs based on the logical resource key so locale variants share identity. Hardcoded source candidates receive location-based IDs. The report exposes a versioned manifest model and JSON serializer; the import summary displays manifest counts, and the Android client exports JSON through the system document picker. Added unit and ZIP integration tests; CI verification is pending.
-- Android CI Run #20 passed both `testDebugUnitTest` and `assembleDebug` for commit `fbfd0b15c0289fb7627942ca552d9465fe82855a`. The current analyzer and scan-manifest changes are covered by a successful CI run.
+- Android CI Run #20 passed both `testDebugUnitTest` and `assembleDebug` for commit `fbfd0b15c0289fb7627942ca552d9465fe82855a`. The renamed workflow's first run (#1) also passed both stages for commit `118c3fbeea9c0de98937e40e567f8d8e25bd99ba`.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
@@ -187,9 +187,11 @@ flowchart LR
 
 ## Current status
 
-**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Android CI Run #20 passed JVM unit tests and debug APK assembly for commit `fbfd0b15`. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
+**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Android CI Run #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
+
+- **2026-12-30** — Renamed Android verification workflow Run #1 passed JVM unit tests and debug APK assembly. Added protected-token extraction to source-string candidates and JSON manifest, with regression tests for positional printf, Kotlin interpolation, and named placeholders.
 
 - **2026-12-30** — Replaced the old `android.yml` workflow with `revanss-android-verification.yml` to create a new GitHub Actions run-number sequence. Historical runs remain in Actions. Fixed manifest export to write the exact snapshot selected when the save dialog opens.
 

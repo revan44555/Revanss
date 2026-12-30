@@ -32,7 +32,8 @@ data class ScanManifest(
         val value: String,
         val confidence: String,
         val classification: String,
-        val reason: String
+        val reason: String,
+        val protectedTokens: List<String> = emptyList()
     )
 
     /** Emits UTF-8-safe JSON without requiring a runtime serialization dependency. */
@@ -66,7 +67,13 @@ data class ScanManifest(
             field("value", item.value); append(",")
             field("confidence", item.confidence); append(",")
             field("classification", item.classification); append(",")
-            field("reason", item.reason)
+            field("reason", item.reason); append(",")
+            append("\"protectedTokens\":[")
+            item.protectedTokens.forEachIndexed { tokenIndex, token ->
+                if (tokenIndex > 0) append(",")
+                append(quote(token))
+            }
+            append("]")
             append("}")
         }
         append("]}")

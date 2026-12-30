@@ -239,7 +239,8 @@ class ProjectZipInspector(
                 value = candidate.value,
                 confidence = candidate.confidence.name,
                 classification = candidate.classification.name,
-                reason = candidate.reason
+                reason = candidate.reason,
+                protectedTokens = candidate.protectedTokens
             )
         }
         val scanManifest = ScanManifest(

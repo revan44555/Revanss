@@ -43,7 +43,19 @@ class ScanManifestTest {
                     hasMarkup = false
                 )
             ),
-            sourceStrings = emptyList()
+            sourceStrings = listOf(
+                ScanManifest.SourceStringItem(
+                    id = "src-example",
+                    path = "app/src/main/java/Screen.kt",
+                    line = 8,
+                    attribute = "Compose Text",
+                    value = "Hello %1${'$'}s",
+                    confidence = "HIGH",
+                    classification = "TRANSLATABLE",
+                    reason = "String literal passed to a common UI text sink",
+                    protectedTokens = listOf("%1${'$'}s")
+                )
+            )
         )
 
         val json = manifest.toJson()
@@ -52,6 +64,6 @@ class ScanManifestTest {
         assertTrue(json.contains("\"locale\":null"))
         assertTrue(json.contains("\"formatted\":null"))
         assertTrue(json.contains("Say \\\"hello\\\"\\\\nagain"))
-        assertTrue(json.endsWith("\"sourceStrings\":[]}"))
+        assertTrue(json.contains("\"protectedTokens\":[\"%1" + '$' + "s\"]))
     }
 }

@@ -12,7 +12,8 @@ class HardcodedStringScanner {
         val value: String,
         val confidence: Confidence,
         val classification: Classification,
-        val reason: String
+        val reason: String,
+        val protectedTokens: List<String> = emptyList()
     )
 
     enum class Confidence { HIGH, MEDIUM }
@@ -43,7 +44,8 @@ class HardcodedStringScanner {
                         value = value,
                         confidence = Confidence.HIGH,
                         classification = classify(value),
-                        reason = "Literal Android UI attribute"
+                        reason = "Literal Android UI attribute",
+                        protectedTokens = extractProtectedTokens(value)
                     )
                 }
             }
@@ -76,7 +78,8 @@ class HardcodedStringScanner {
                                 Confidence.MEDIUM
                             },
                             classification = classify(value),
-                            reason = "String literal passed to a common UI text sink"
+                            reason = "String literal passed to a common UI text sink",
+                            protectedTokens = extractProtectedTokens(value)
                         )
                     }
                 }
@@ -116,6 +119,11 @@ class HardcodedStringScanner {
             }
         }.toList()
     }
+
+    /** Extracts formatting and interpolation markers that translation must preserve verbatim. */
+    private fun extractProtectedTokens(value: String): List<String> = Regex(
+        """%(?:\d+\$)?[a-zA-Z]|\$\{[^}]+}|\{[A-Za-z_][\w.]*}"""
+    ).findAll(value).map { it.value }.toList()
 
     private fun classify(value: String): Classification {
         val trimmed = value.trim()
