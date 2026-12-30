@@ -122,6 +122,15 @@ class ResourceQaAnalyzerTest {
     }
 
     @Test
+    fun detectsDollarBraceTemplatePlaceholderChanges() {
+        val findings = analyzer.analyze(listOf(
+            item("template", null, "Hello ${user.name}"),
+            item("template", "tr", "Merhaba ${account.name}")
+        ))
+        assertTrue(findings.any { it.code == "PLACEHOLDER_MISMATCH" })
+    }
+
+    @Test
     fun detectsDifferentNumericMessageFormatArguments() {
         val findings = analyzer.analyze(listOf(
             item("numbered", null, "You have {0, number} coins."),
