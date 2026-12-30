@@ -91,6 +91,16 @@ class GlossaryEngineTest {
         ))
         assertTrue(sameLocale.any { it.code == "GLOSSARY_IDENTICAL_LOCALES" })
 
+        val localeAliasConflict = engine.validate(listOf(
+            entry(id = "potion-a", sourceTerm = "Potion", targetTerm = "İksir").copy(
+                sourceLocale = "en_US", targetLocale = "tr_TR"
+            ),
+            entry(id = "potion-b", sourceTerm = "Potion", targetTerm = "İlaç").copy(
+                sourceLocale = "en-US", targetLocale = "tr-TR"
+            )
+        ))
+        assertTrue(localeAliasConflict.any { it.code == "GLOSSARY_CONFLICT" })
+
         val approved = entry(sourceTerm = "Sword", targetTerm = "Kılıç").copy(
             sourceLocale = "en_US",
             targetLocale = "tr_TR"
