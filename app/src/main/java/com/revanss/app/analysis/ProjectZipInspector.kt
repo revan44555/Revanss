@@ -155,9 +155,25 @@ class ProjectZipInspector(
         return path.split('/').none { it == ".." || it == "." }
     }
 
-    private fun looksLikeLocale(value: String): Boolean {
+    private fun extractLocaleQualifier(value: String): String? {
         val normalized = value.replace('_', '-')
-        return Regex("^(b\\+[A-Za-z0-9+-]+|[a-zA-Z]{2,3}(-r[A-Z]{2}|-[A-Za-z]{4}|-[A-Za-z]{2})?)$")
-            .matches(normalized) && normalized.lowercase(Locale.ROOT) != "night"
+        if (normalized.startsWith("b+", ignoreCase = true)) {
+            val languageTag = normalized.substringBefore('-')
+            return languageTag.takeIf {
+                Regex("(?i)^b\\+[a-z]{2,3}(?:\\+[a-z]{4})?(?:\\+[a-z]{2}|\\+[0-9]{3})?$")
+                    .matches(it)
+            }
+        }
+
+        val parts = normalized.split('-')
+        val language = parts.firstOrNull()?.takeIf { it.matches(Regex("(?i)^[a-z]{2,3}$")) }
+            ?: return null
+        val region = when {
+            parts.size >= 2 && parts[1].matches(Regex("(?i)^r[A-Z]{2}$")) -> "-${parts[1]}"
+            parts.size >= 2 && parts[1].matches(Regex("(?i)^[A-Z]{4}$")) -> "-${parts[1]}"
+            parts.size >= 2 && parts[1].matches(Regex("(?i)^[A-Z]{2}$")) -> "-${parts[1]}"
+            else -> ""
+        }
+        return language + region
     }
 }
