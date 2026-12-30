@@ -63,6 +63,7 @@ class ArscResourceTableInspector(
         val resources = mutableListOf<Resource>()
         val warnings = mutableListOf<String>()
         var totalValues = 0
+        var totalStringValues = 0
         var totalCharacters = 0
         var complexCount = 0
         var budgetReached = false
@@ -108,6 +109,7 @@ class ArscResourceTableInspector(
                             totalValues++
                             if (retainedText != null) {
                                 totalCharacters += retainedText.length
+                                totalStringValues++
                                 if (retainedText !in scalarValues) scalarValues += retainedText
                             }
                         }
@@ -140,7 +142,10 @@ class ArscResourceTableInspector(
                         variants += candidate
                         complexItems += ComplexItem(map.nameId, candidate.valueType, retainedText)
                         totalValues++
-                        if (retainedText != null) totalCharacters += retainedText.length
+                        if (retainedText != null) {
+                            totalCharacters += retainedText.length
+                            totalStringValues++
+                        }
                     }
                 }
             }
@@ -157,28 +162,7 @@ class ArscResourceTableInspector(
         }
 
         if (table.size() == 0) warnings += "Resource table contains no package blocks."
-        return Report(resources, resources.size, totalValues, complexCount, warnings.distinct())
-    }
-
-    private fun recordVariant(
-        variant: ResourceVariant,
-        destination: MutableList<ResourceVariant>,
-        warnings: MutableList<String>,
-        totalValues: Int,
-        totalCharacters: Int
-    ): Boolean {
-        if (totalValues >= maxValues) {
-            warnings += "Decoded value budget reached; resource inventory is partial."
-            return false
-        }
-        val text = variant.text
-        if (text != null && text.length > maxDecodedCharacters - totalCharacters) {
-            warnings += "A resource string exceeded the decoded-character budget and was skipped."
-            destination += variant.copy(text = null)
-            return true
-        }
-        destination += variant
-        return true
+        return Report(resources, resources.size, totalStringValues, complexCount, warnings.distinct())
     }
 
     private fun resolveStringReference(table: TableBlock, resourceId: Int): String? =
