@@ -89,18 +89,27 @@ class ArscResourceTableInspector(
                 if (value != null) {
                     val valueType = value.valueType
                     if (valueType == ValueType.STRING || valueType?.isReference() == true) {
-                        val text = if (valueType == ValueType.STRING) {
-                            value.getValueAsString()
-                        } else {
-                            resolveStringReference(table, value.data)
-                        }
-                        if (!recordVariant(
-                                ResourceVariant(config, valueType?.name ?: "unknown", text),
-                                variants, warnings, totalValues, totalCharacters
-                            ).also { if (it) { totalValues++; if (text != null) totalCharacters += text.length } }) {
+                        if (totalValues >= maxValues) {
+                            warnings += "Decoded value budget reached; resource inventory is partial."
                             budgetReached = true
-                        } else if (text != null && text !in scalarValues) {
-                            scalarValues += text
+                        } else {
+                            val text = if (valueType == ValueType.STRING) {
+                                value.getValueAsString()
+                            } else {
+                                resolveStringReference(table, value.data)
+                            }
+                            val fitsCharacterBudget = text == null ||
+                                text.length <= maxDecodedCharacters - totalCharacters
+                            if (!fitsCharacterBudget) {
+                                warnings += "A resource string exceeded the decoded-character budget and was skipped."
+                            }
+                            val retainedText = text.takeIf { fitsCharacterBudget }
+                            variants += ResourceVariant(config, valueType?.name ?: "unknown", retainedText)
+                            totalValues++
+                            if (retainedText != null) {
+                                totalCharacters += retainedText.length
+                                if (retainedText !in scalarValues) scalarValues += retainedText
+                            }
                         }
                     }
                 }
@@ -110,7 +119,7 @@ class ArscResourceTableInspector(
                     complexCount++
                     for (map in maps) {
                         cancellationCheck()
-                        if (totalValues >= maxValues || totalCharacters >= maxDecodedCharacters) {
+                        if (totalValues >= maxValues) {
                             warnings += "Decoded value budget reached; resource inventory is partial."
                             budgetReached = true
                             break
@@ -121,17 +130,17 @@ class ArscResourceTableInspector(
                             valueType?.isReference() == true -> resolveStringReference(table, map.data)
                             else -> null
                         }
-                        val candidate = ResourceVariant(config, valueType?.name ?: "unknown", text, map.nameId)
-                        if (text != null && text.length > maxDecodedCharacters - totalCharacters) {
+                        val fitsCharacterBudget = text == null ||
+                            text.length <= maxDecodedCharacters - totalCharacters
+                        if (!fitsCharacterBudget) {
                             warnings += "A resource string exceeded the decoded-character budget and was skipped."
-                            variants += candidate.copy(text = null)
-                            complexItems += ComplexItem(map.nameId, candidate.valueType, null)
-                            continue
                         }
+                        val retainedText = text.takeIf { fitsCharacterBudget }
+                        val candidate = ResourceVariant(config, valueType?.name ?: "unknown", retainedText, map.nameId)
                         variants += candidate
-                        complexItems += ComplexItem(map.nameId, candidate.valueType, text)
+                        complexItems += ComplexItem(map.nameId, candidate.valueType, retainedText)
                         totalValues++
-                        if (text != null) totalCharacters += text.length
+                        if (retainedText != null) totalCharacters += retainedText.length
                     }
                 }
             }
