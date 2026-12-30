@@ -82,6 +82,35 @@ class ProjectZipInspectorTest {
         }
     }
 
+    @Test
+    fun inventoriesAndroidBuildConfigurationFromZip() {
+        val report = inspector.inspect(zipOf(
+            "gradle/wrapper/gradle-wrapper.properties" to
+                "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.9-bin.zip",
+            "gradle/libs.versions.toml" to """
+                [versions]
+                agp = "8.7.3"
+                kotlin = "2.0.21"
+            """.trimIndent(),
+            "app/build.gradle.kts" to """
+                android {
+                    compileSdk = 35
+                    defaultConfig {
+                        minSdk = 24
+                        targetSdk = 35
+                    }
+                }
+            """.trimIndent()
+        ))
+
+        assertEquals("8.9", report.buildConfig.gradleVersion)
+        assertEquals("8.7.3", report.buildConfig.androidGradlePluginVersion)
+        assertEquals("2.0.21", report.buildConfig.kotlinVersion)
+        assertEquals("35", report.buildConfig.compileSdk)
+        assertEquals("24", report.buildConfig.minSdk)
+        assertEquals("35", report.buildConfig.targetSdk)
+    }
+
     private fun zipOf(vararg files: Pair<String, String>): ByteArrayInputStream {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
