@@ -1,6 +1,7 @@
 package com.revanss.app.analysis
 
 import java.io.BufferedInputStream
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
@@ -41,7 +42,8 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
         val hasManifest: Boolean,
         val hasResourceTable: Boolean,
         val hasClassesDex: Boolean,
-        val warnings: List<String>
+        val warnings: List<String>,
+        val manifestMetadata: BinaryAndroidManifestParser.Metadata?
     ) {
         val isLikelyApk: Boolean
             get() = hasManifest && (hasResourceTable || hasClassesDex)
@@ -62,6 +64,8 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
         var hasManifest = false
         var hasResourceTable = false
         var hasClassesDex = false
+        var manifestCapture = ByteArrayOutputStream()
+        var manifestCaptureTooLarge = false
 
         ZipInputStream(digestInput).use { zip ->
             while (true) {
@@ -81,6 +85,12 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                     val read = zip.read(buffer)
                     if (read < 0) break
                     if (read == 0) continue
+                    if (item.name == "AndroidManifest.xml" && !manifestCaptureTooLarge) {
+                        if (manifestCapture.size().toLong() + read > MAX_MANIFEST_BYTES) {
+                            manifestCaptureTooLarge = true
+                            manifestCapture = ByteArrayOutputStream(0)
+                        } else manifestCapture.write(buffer, 0, read)
+                    }
                     entryBytes += read
                     totalUncompressed += read
                     if (entryBytes > limits.maxEntryUncompressedBytes) {
@@ -127,6 +137,12 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
 
         if (entries.isEmpty()) throw InspectionException("Input is not a readable ZIP/APK archive.")
         if (!hasManifest) warnings += "AndroidManifest.xml is missing; this may not be a complete APK."
+        if (manifestCaptureTooLarge) warnings += "AndroidManifest.xml exceeds the metadata parser size limit."
+        val manifestMetadata = if (hasManifest && !manifestCaptureTooLarge) {
+            runCatching { BinaryAndroidManifestParser().parse(manifestCapture.toByteArray()) }
+                .onFailure { warnings += "Manifest metadata could not be decoded: " + (it.message ?: "invalid binary XML") }
+                .getOrNull()
+        } else null
         if (!hasResourceTable) warnings += "resources.arsc is missing; resource localization may be unavailable."
         if (!hasClassesDex) warnings += "classes.dex is missing; this may be a split or resource-only APK."
         if (dexFiles.size > 1) warnings += "Multiple DEX files detected."
@@ -143,7 +159,8 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
             hasManifest = hasManifest,
             hasResourceTable = hasResourceTable,
             hasClassesDex = hasClassesDex,
-            warnings = warnings
+            warnings = warnings,
+            manifestMetadata = manifestMetadata
         )
     }
 
@@ -167,6 +184,7 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
 
     private companion object {
         val DEX_PATTERN = Regex("classes(?:[2-9]|[1-9][0-9]+)?\\.dex")
+        const val MAX_MANIFEST_BYTES = 8 * 1024 * 1024
         val DRIVE_PREFIX = Regex("^[A-Za-z]:")
     }
 }
