@@ -30,6 +30,25 @@ class ArscResourceTableInspectorTest {
     }
 
     @Test
+    fun resolvesScalarStringReferences() {
+        val table = TableBlock()
+        val packageBlock = table.newPackage(0x7f, "com.example.game")
+        val target = packageBlock.getOrCreate("", "string", "source_text")
+        target.setValueAsString("Referenced text")
+        table.refreshFull()
+        val alias = packageBlock.getOrCreate("", "string", "alias_text")
+        alias.setValueAsReference(target.resourceId)
+        table.refreshFull()
+        val output = ByteArrayOutputStream()
+        table.writeBytes(output)
+
+        val report = ArscResourceTableInspector().inspect(output.toByteArray())
+        val resource = report.resources.single { it.type == "string" && it.name == "alias_text" }
+        assertEquals("Referenced text", resource.variants.single().text)
+        assertEquals("REFERENCE", resource.variants.single().valueType)
+    }
+
+    @Test
     fun namesPluralQuantitiesAndArrayIndices() {
         assertEquals("other", arscMapKeyName("plurals", 0x01000004))
         assertEquals("zero", arscMapKeyName("plurals", 0x01000005))
