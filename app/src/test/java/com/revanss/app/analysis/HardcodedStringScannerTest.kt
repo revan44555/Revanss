@@ -46,6 +46,32 @@ class HardcodedStringScannerTest {
     }
 
     @Test
+    fun ignoresFullLineXmlAndCodeComments() {
+        val xml = """
+            <!--
+            <TextView android:text="Commented XML" />
+            -->
+            <TextView android:text="Visible XML" />
+        """.trimIndent()
+        val code = """
+            // Text("Commented Kotlin")
+            /*
+            Text("Commented block")
+            */
+            Text("Visible Kotlin")
+        """.trimIndent()
+
+        assertEquals(
+            listOf("Visible XML"),
+            scanner.scan("res/layout/screen.xml", xml).map { it.value }
+        )
+        assertEquals(
+            listOf("Visible Kotlin"),
+            scanner.scan("src/main/java/Screen.kt", code).map { it.value }
+        )
+    }
+
+    @Test
     fun ignoresUnsupportedFileTypes() {
         assertTrue(scanner.scan("assets/data.json", """{"text":"Hello"}""").isEmpty())
     }
