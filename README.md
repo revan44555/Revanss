@@ -44,7 +44,7 @@ flowchart LR
 - **Resource QA:** first-pass checks for locale key coverage, duplicate and empty resources, printf/ICU placeholders, markup parity, and plural quantity categories; findings appear in the scan summary.
 - **Hardcoded text discovery:** first-pass scanner for common XML/Kotlin/Java UI text sinks, with bounded source scanning, confidence labels, and heuristic translatable/protected/technical/duplicate/uncertain classifications.
 - **Scan manifest:** deterministic resource/source-string IDs and a versioned JSON manifest are generated from each inspection; locale variants of the same logical resource share an ID. The Android client can export the manifest through the system document picker.
-- **Verification:** Android CI runs on every push to `main` and remains manually dispatchable. The latest workflow result is available in GitHub Actions; CI includes unit tests and debug APK assembly.
+- **Verification:** Android CI runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. CI includes JVM unit tests, Android Lint, and debug APK assembly.
 
 <sub>Phase 1 and Phase 2 are in progress. Their exit gates have not been met.</sub>
 
