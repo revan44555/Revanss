@@ -33,6 +33,15 @@
     <string name="tm_approval_revoked">Approval revoked.</string>
     <string name="tm_status_failed">Could not change status: %1$s</string>
     <string name="tm_delete_failed">Could not delete segment: %1$s</string>
+    <string name="tm_import_tmx">Import TMX 1.4b</string>
+    <string name="tm_export_tmx">Export approved TMX</string>
+    <string name="tm_confirm_import">Import previewed segments as drafts</string>
+    <string name="tm_tmx_preview">TMX preview: %1$d ready, %2$d skipped.\\n%3$s</string>
+    <string name="tm_tmx_imported">Imported %1$d segments as drafts. Review and approve them individually.</string>
+    <string name="tm_tmx_import_failed">TMX import failed: %1$s</string>
+    <string name="tm_tmx_no_approved">There are no approved segments to export.</string>
+    <string name="tm_tmx_export_failed">TMX export failed: %1$s</string>
+    <string name="tm_tmx_exported">Approved segments exported to TMX.</string>
     <string name="export_scan_manifest">Export scan manifest (JSON)</string>
     <string name="manifest_exported">Scan manifest exported.</string>
     <string name="manifest_export_failed">Could not export scan manifest: %1$s</string>

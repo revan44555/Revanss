@@ -508,3 +508,18 @@ The Android client now exposes the Room-backed repository through a dedicated sc
 Locale tags are canonicalized when mapping domain segments to Room entities. This is important because the database uses equality filters for indexed locale-pair queries; values such as `en_us` and `en-US` must not end up in separate buckets. Candidate SQL prioritizes exact resource/context matches and source fingerprints before recency, then the pure engine applies compatibility gates and deterministic scoring.
 
 The current review screen is a first operational slice, not a full translation editor: it has no bulk import/export, no editing of an existing segment, no project scan-to-TM handoff, and no AI provider integration. It is local-only.
+
+
+### 15.16 TMX 1.4b import/export adapter
+
+The first interchange adapter implements a conservative TMX 1.4b Level 1 subset. The document uses the standard `tmx/header/body/tu/tuv/seg` structure, explicit `xml:lang` values, UTF-8 output, and Unicode input with UTF-8/UTF-16 BOM decoding. Only the user-selected source/target language pair is imported.
+
+Security and data-integrity constraints:
+- Reject DTD declarations and cap document size at 10 MiB, translation units at 100,000, segment text at 100,000 characters, and property text at 16,384 characters.
+- Skip translation units with missing/duplicate selected language variants, empty segments, or nested inline TMX markup. The importer does not flatten inline codes because doing so could damage placeholder/markup semantics.
+- Preserve Revanss-specific context, resource, placeholder, markup, glossary and provenance metadata in namespaced `x-revanss-*` TMX properties.
+- Imported segments are always Draft, regardless of any incoming approval metadata. A preview is shown before the user commits the import; Room's transactional insert rejects duplicate IDs rather than overwriting local reviewed entries.
+- Export includes approved segments for the selected locale pair only. Draft/rejected entries are not exported by the UI.
+- The adapter is plain-text Level 1; TMX Level 2 inline code preservation, DTD validation and SRX segmentation are not implemented.
+
+The standard defines translation units (`tu`), language variants (`tuv`) and segments (`seg`), and distinguishes plain-text Level 1 from inline-code-aware Level 2. [TMX 1.4b specification](https://www.ttt.org/oscarStandards/tmx/tmx14b.html). The selected subset is deliberate: unsupported inline markup is reported and skipped instead of being silently damaged.

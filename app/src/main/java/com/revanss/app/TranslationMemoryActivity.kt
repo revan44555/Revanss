@@ -9,14 +9,31 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryEngine
 import com.revanss.app.analysis.TranslationMemoryRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.util.UUID
 
 class TranslationMemoryActivity : ComponentActivity() {
+    private var pendingImport: List<TranslationMemoryEngine.Segment> = emptyList()
+    private var pendingExportXml: String? = null
+    private lateinit var confirmImportButton: Button
+
+    private val importTmxLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) previewTmxImport(uri)
+    }
+    private val exportTmxLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/x-tmx+xml")
+    ) { uri ->
+        if (uri != null) writeTmxExport(uri)
+    }
     private lateinit var repository: TranslationMemoryRepository
     private lateinit var sourceLocale: EditText
     private lateinit var targetLocale: EditText
@@ -74,6 +91,22 @@ class TranslationMemoryActivity : ComponentActivity() {
             text = getString(R.string.tm_refresh)
             setOnClickListener { refreshSegments() }
         })
+        root.addView(Button(this).apply {
+            text = getString(R.string.tm_import_tmx)
+            setOnClickListener {
+                importTmxLauncher.launch(arrayOf("application/xml", "text/xml", "application/x-tmx+xml", "application/octet-stream"))
+            }
+        })
+        root.addView(Button(this).apply {
+            text = getString(R.string.tm_export_tmx)
+            setOnClickListener { prepareTmxExport() }
+        })
+        confirmImportButton = Button(this).apply {
+            text = getString(R.string.tm_confirm_import)
+            visibility = ViewGroup.GONE
+            setOnClickListener { confirmTmxImport() }
+        }
+        root.addView(confirmImportButton)
 
         resultText = TextView(this).apply {
             textSize = 14f
@@ -234,6 +267,100 @@ class TranslationMemoryActivity : ComponentActivity() {
                 .onSuccess { refreshSegments() }
                 .onFailure { message(getString(R.string.tm_delete_failed, it.message ?: "")) }
         }
+    }
+
+    private fun previewTmxImport(uri: android.net.Uri) {
+        lifecycleScope.launch {
+            runCatching {
+                val xml = withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)?.use(::readBoundedTmx)
+                        ?: error("Could not open selected TMX document.")
+                }.let(TmxCodec::decode)
+                TmxCodec.import(
+                    xml,
+                    sourceLocale.text.toString().trim(),
+                    targetLocale.text.toString().trim()
+                )
+            }.onSuccess { result ->
+                pendingImport = result.segments
+                confirmImportButton.visibility = if (pendingImport.isNotEmpty()) ViewGroup.VISIBLE else ViewGroup.GONE
+                val warningText = result.warnings.take(8).joinToString("\\n")
+                resultText.text = getString(
+                    R.string.tm_tmx_preview,
+                    result.segments.size,
+                    result.skippedUnits,
+                    warningText
+                )
+            }.onFailure { error ->
+                pendingImport = emptyList()
+                confirmImportButton.visibility = ViewGroup.GONE
+                message(getString(R.string.tm_tmx_import_failed, error.message ?: ""))
+            }
+        }
+    }
+
+    private fun confirmTmxImport() {
+        val batch = pendingImport
+        if (batch.isEmpty()) return
+        lifecycleScope.launch {
+            runCatching { repository.addAll(batch) }
+                .onSuccess { count ->
+                    pendingImport = emptyList()
+                    confirmImportButton.visibility = ViewGroup.GONE
+                    message(getString(R.string.tm_tmx_imported, count))
+                    refreshSegments()
+                }
+                .onFailure { message(getString(R.string.tm_tmx_import_failed, it.message ?: "")) }
+        }
+    }
+
+    private fun prepareTmxExport() {
+        lifecycleScope.launch {
+            runCatching {
+                val segments = repository.list(
+                    sourceLocale.text.toString().trim(),
+                    targetLocale.text.toString().trim()
+                )
+                val approvedCount = segments.count { it.status == TranslationMemoryEngine.Status.APPROVED }
+                require(approvedCount > 0) { getString(R.string.tm_tmx_no_approved) }
+                pendingExportXml = TmxCodec.export(
+                    segments,
+                    sourceLocale.text.toString().trim(),
+                    targetLocale.text.toString().trim()
+                )
+                exportTmxLauncher.launch("revanss-translation-memory.tmx")
+            }.onFailure { message(getString(R.string.tm_tmx_export_failed, it.message ?: "")) }
+        }
+    }
+
+    private fun writeTmxExport(uri: android.net.Uri) {
+        val xml = pendingExportXml ?: return
+        lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    contentResolver.openOutputStream(uri)?.use { output ->
+                        output.write(xml.toByteArray(Charsets.UTF_8))
+                    } ?: error("Could not create selected TMX document.")
+                }
+            }.onSuccess {
+                pendingExportXml = null
+                message(getString(R.string.tm_tmx_exported))
+            }.onFailure { message(getString(R.string.tm_tmx_export_failed, it.message ?: "")) }
+        }
+    }
+
+    private fun readBoundedTmx(input: InputStream): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            require(total <= 10 * 1024 * 1024) { "TMX document exceeds the 10 MiB limit." }
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray()
     }
 
     private fun message(value: String) {

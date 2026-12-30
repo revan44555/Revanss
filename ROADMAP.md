@@ -250,3 +250,10 @@ flowchart LR
 - The screen labels all results as requiring human review and never inserts a match automatically. Data remains on-device in the Room database.
 - Canonicalized locale tags at the Room mapping boundary so database equality queries align with the retrieval engine; candidate SQL prioritizes matching resource context and source fingerprint before recency.
 - Added regression coverage for locale canonicalization. CI verification is pending.
+
+
+**Implementation progress · TMX interchange · 2026-12-30**
+- Added a conservative TMX 1.4b Level 1 codec using XMLPull. It reads/writes the standard TMX container and selected language pair, preserves Revanss metadata in custom properties, rejects DTD declarations, and enforces document/unit/segment limits.
+- The review screen now supports system document-picker import with a preview and explicit commit, plus export of approved segments only.
+- Incoming translations always become Draft. Translation units with missing/duplicate locale variants, empty text or inline TMX markup are skipped with warnings; Level 2 markup is not flattened.
+- Added JVM tests for round-trip metadata, XML escaping, locale selection, DTD rejection, inline-code handling, duplicate variants, approved-only export, UTF-16 BOM decoding and invalid locale pairs. CI verification pending.
