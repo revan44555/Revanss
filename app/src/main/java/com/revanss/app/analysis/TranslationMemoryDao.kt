@@ -16,6 +16,10 @@ interface TranslationMemoryDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAll(segments: List<TranslationMemoryEntity>)
 
+    /** Repeated scans skip existing IDs and never overwrite reviewed entries. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllIfAbsent(segments: List<TranslationMemoryEntity>): List<Long>
+
     @Update
     suspend fun update(segment: TranslationMemoryEntity): Int
 

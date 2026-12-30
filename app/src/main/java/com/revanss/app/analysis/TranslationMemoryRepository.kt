@@ -26,6 +26,17 @@ class TranslationMemoryRepository(
         return segments.size
     }
 
+    data class BatchInsertResult(val inserted: Int, val skipped: Int)
+
+    suspend fun addAllIfAbsent(segments: List<TranslationMemoryEngine.Segment>): BatchInsertResult {
+        requireValid(segments)
+        require(segments.map { it.id }.distinct().size == segments.size) { "Import contains duplicate segment IDs." }
+        if (segments.isEmpty()) return BatchInsertResult(0, 0)
+        val rowIds = dao.insertAllIfAbsent(segments.map(TranslationMemoryEntityMapper::fromSegment))
+        val inserted = rowIds.count { it != -1L }
+        return BatchInsertResult(inserted, rowIds.size - inserted)
+    }
+
     suspend fun update(segment: TranslationMemoryEngine.Segment): Boolean {
         requireValid(listOf(segment))
         return dao.update(TranslationMemoryEntityMapper.fromSegment(segment)) == 1

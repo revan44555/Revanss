@@ -266,3 +266,12 @@ flowchart LR
 - CI Run #19 compiled but seven TMX tests failed during XML Pull parsing. Removed optional parser feature toggles (DTD declarations are rejected before parsing) and made `xml:lang` lookup robust across namespace modes. CI verification pending.
 
 - CI Run #20 confirmed the XML parser fix: 74 of 76 tests passed; the two remaining failures were incorrect test expectations. BCP 47 `en` and `en-US` are distinct locale tags, so duplicate-variant coverage now uses two exact `en` variants; the invalid-pair test now uses identical `en`/`en` tags.
+
+
+Implementation progress - Project scan to Translation Memory - 2026-12-30
+- Added deterministic mapping of scan resources and translatable hardcoded UI candidates into empty-target Draft segments.
+- Source resource selection prefers exact locale, then language-only, then default values. Non-translatable resources and non-TRANSLATABLE hardcoded candidates are excluded.
+- Added Android locale qualifier conversion for legacy values-en-rUS and BCP 47 values-b+zh+Hans+CN.
+- Added main-screen locale selection, preview and confirmation. Import runs off the UI thread and never writes to project files.
+- Scan imports use Room INSERT IGNORE by stable ID; repeated scans skip existing entries and never overwrite reviewed translations. TMX imports remain strict.
+- Added mapper and locale qualifier tests. CI verification pending.

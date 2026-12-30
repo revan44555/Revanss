@@ -523,3 +523,10 @@ Security and data-integrity constraints:
 - The adapter is plain-text Level 1; TMX Level 2 inline code preservation, DTD validation and SRX segmentation are not implemented.
 
 The standard defines translation units (`tu`), language variants (`tuv`) and segments (`seg`), and distinguishes plain-text Level 1 from inline-code-aware Level 2. [TMX 1.4b specification](https://www.ttt.org/oscarStandards/tmx/tmx14b.html). The selected subset is deliberate: unsupported inline markup is reported and skipped instead of being silently damaged.
+
+
+### 15.17 Project scan ingestion into Translation Memory
+
+The scan result can be staged into local Translation Memory after the user chooses a source/target locale pair and confirms a preview. Android resources are selected by locale preference (exact locale, language-only fallback, then default values folder); translatable=false resources are excluded. Hardcoded candidates are included only when classified as TRANSLATABLE; protected, technical, uncertain and duplicate candidates are excluded.
+
+Every imported candidate is an empty-target Draft, never approved. Placeholder and markup signatures are retained for retrieval compatibility checks. IDs are deterministic and namespaced by locale pair. Repeated scan imports use Room INSERT IGNORE so existing entries are skipped rather than overwriting reviewed data. The project archive remains read-only.

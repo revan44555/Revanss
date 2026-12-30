@@ -1,20 +1,34 @@
 package com.revanss.app
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.text.InputType
 import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
 import com.revanss.app.analysis.ProjectZipInspector
+import com.revanss.app.analysis.ScanToTranslationMemoryMapper
+import com.revanss.app.analysis.TranslationMemoryDatabase
+import com.revanss.app.analysis.TranslationMemoryRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
     private lateinit var selectedProjectText: TextView
     private lateinit var scanSummaryText: TextView
     private lateinit var exportManifestButton: Button
+    private lateinit var scanToMemoryButton: Button
+    private var latestScanReport: ProjectZipInspector.Report? = null
     private var latestManifestJson: String? = null
     private var pendingManifestJson: String? = null
     private var scanGeneration = 0
@@ -47,14 +61,18 @@ class MainActivity : ComponentActivity() {
         val currentGeneration = ++scanGeneration
         if (uri == null) {
             latestManifestJson = null
+            latestScanReport = null
             exportManifestButton.isEnabled = false
+            scanToMemoryButton.isEnabled = false
             selectedProjectText.text = getString(R.string.no_project_selected)
             scanSummaryText.text = ""
             return@registerForActivityResult
         }
 
         latestManifestJson = null
+        latestScanReport = null
         exportManifestButton.isEnabled = false
+        scanToMemoryButton.isEnabled = false
         persistReadPermission(uri)
         val name = queryDisplayName(uri) ?: uri.lastPathSegment ?: getString(R.string.unknown_file)
         selectedProjectText.text = getString(R.string.project_selected, name)
@@ -68,8 +86,10 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed || currentGeneration != scanGeneration) return@runOnUiThread
                 result.onSuccess { report ->
+                    latestScanReport = report
                     latestManifestJson = report.scanManifest.toJson()
                     exportManifestButton.isEnabled = true
+                    scanToMemoryButton.isEnabled = true
                     val config = report.buildConfig
                     scanSummaryText.text = buildString {
                         append(getString(R.string.scan_complete, report.entryCount))
@@ -112,7 +132,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }.onFailure { error ->
                     latestManifestJson = null
+                    latestScanReport = null
                     exportManifestButton.isEnabled = false
+                    scanToMemoryButton.isEnabled = false
                     scanSummaryText.text = getString(
                         R.string.scan_failed,
                         error.message ?: getString(R.string.unknown_error)
@@ -128,6 +150,8 @@ class MainActivity : ComponentActivity() {
         selectedProjectText = findViewById(R.id.selectedProjectText)
         scanSummaryText = findViewById(R.id.scanSummaryText)
         exportManifestButton = findViewById(R.id.exportManifestButton)
+        scanToMemoryButton = findViewById(R.id.scanToMemoryButton)
+        scanToMemoryButton.setOnClickListener { promptScanToMemoryImport() }
         exportManifestButton.setOnClickListener {
             latestManifestJson?.let { snapshot ->
                 pendingManifestJson = snapshot
@@ -140,6 +164,49 @@ class MainActivity : ComponentActivity() {
         findViewById<Button>(R.id.importProjectButton).setOnClickListener {
             projectPicker.launch(arrayOf("application/zip", "application/x-zip-compressed"))
         }
+    }
+
+
+    private fun promptScanToMemoryImport() {
+        val report = latestScanReport ?: return
+        val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(48, 12, 48, 0) }
+        val sourceInput = EditText(this).apply {
+            hint = getString(R.string.tm_source_locale); setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT; setText(report.localeQualifiers.firstOrNull() ?: "en")
+        }
+        val targetInput = EditText(this).apply {
+            hint = getString(R.string.tm_target_locale); setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT; setText("tr")
+        }
+        container.addView(sourceInput); container.addView(targetInput)
+        AlertDialog.Builder(this).setTitle(R.string.scan_to_tm_title).setMessage(R.string.scan_to_tm_description)
+            .setView(container).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.scan_to_tm_preview) { _, _ ->
+                runCatching {
+                    ScanToTranslationMemoryMapper.map(report.scanManifest, sourceInput.text.toString(), targetInput.text.toString())
+                }.onSuccess { mapped ->
+                    if (mapped.segments.isEmpty()) Toast.makeText(this, R.string.scan_to_tm_empty, Toast.LENGTH_LONG).show()
+                    else AlertDialog.Builder(this).setTitle(R.string.scan_to_tm_confirm_title)
+                        .setMessage(getString(R.string.scan_to_tm_confirm_message, mapped.resourceSegments, mapped.hardcodedSegments, mapped.segments.size))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.scan_to_tm_import) { _, _ ->
+                            lifecycleScope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        val repository = TranslationMemoryRepository(TranslationMemoryDatabase.getInstance(applicationContext).translationMemoryDao())
+                                        repository.addAllIfAbsent(mapped.segments)
+                                    }
+                                }.onSuccess { inserted ->
+                                    Toast.makeText(this@MainActivity, getString(R.string.scan_to_tm_imported, inserted.inserted, inserted.skipped), Toast.LENGTH_LONG).show()
+                                }.onFailure { error ->
+                                    Toast.makeText(this@MainActivity, getString(R.string.scan_to_tm_failed, error.message ?: ""), Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }.show()
+                }.onFailure { error ->
+                    Toast.makeText(this, getString(R.string.scan_to_tm_failed, error.message ?: ""), Toast.LENGTH_LONG).show()
+                }
+            }.show()
     }
 
     override fun onDestroy() {

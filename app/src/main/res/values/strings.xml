@@ -42,6 +42,16 @@
     <string name="tm_tmx_no_approved">There are no approved segments to export.</string>
     <string name="tm_tmx_export_failed">TMX export failed: %1$s</string>
     <string name="tm_tmx_exported">Approved segments exported to TMX.</string>
+    <string name="scan_to_tm_button">Send scan results to Translation Memory</string>
+    <string name="scan_to_tm_title">Prepare Translation Memory import</string>
+    <string name="scan_to_tm_description">Select source and target locales. Only translatable resources and hardcoded UI candidates classified as translatable are included. All entries remain drafts.</string>
+    <string name="scan_to_tm_preview">Preview import</string>
+    <string name="scan_to_tm_confirm_title">Confirm scan import</string>
+    <string name="scan_to_tm_confirm_message">Resources: %1$d\nHardcoded UI candidates: %2$d\nTotal draft candidates: %3$d\nExisting entries will be skipped, never overwritten.</string>
+    <string name="scan_to_tm_import">Import as drafts</string>
+    <string name="scan_to_tm_empty">No eligible translatable strings were found for this locale pair.</string>
+    <string name="scan_to_tm_imported">Added %1$d drafts; skipped %2$d existing entries.</string>
+    <string name="scan_to_tm_failed">Could not import scan results: %1$s</string>
     <string name="export_scan_manifest">Export scan manifest (JSON)</string>
     <string name="manifest_exported">Scan manifest exported.</string>
     <string name="manifest_export_failed">Could not export scan manifest: %1$s</string>

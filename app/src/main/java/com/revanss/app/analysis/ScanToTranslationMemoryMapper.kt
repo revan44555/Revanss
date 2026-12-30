@@ -1,0 +1,49 @@
+package com.revanss.app.analysis
+import java.security.MessageDigest
+import java.util.Locale
+object ScanToTranslationMemoryMapper {
+ data class Result(val segments:List<TranslationMemoryEngine.Segment>,val resourceSegments:Int,val hardcodedSegments:Int)
+ fun map(manifest:ScanManifest,sourceLocale:String,targetLocale:String,includeHardcoded:Boolean=true):Result {
+  val sourceTag=canonicalLocale(sourceLocale); val targetTag=canonicalLocale(targetLocale)
+  require(sourceTag!="und" && targetTag!="und" && sourceTag!=targetTag){"A valid, different source and target locale is required."}
+  val resources=selectSourceResources(manifest.resources,sourceTag).mapNotNull{item->
+   if(!item.translatable || item.value.isBlank()) return@mapNotNull null
+   val placeholders=if(item.formatted==false) "" else PLACEHOLDER_REGEX.findAll(item.value).joinToString("|"){it.value}
+   TranslationMemoryEngine.Segment(
+    id=stableId("resource",sourceTag,targetTag,item.id),sourceLocale=sourceTag,targetLocale=targetTag,
+    sourceText=item.value,targetText="",resourceId=item.id,
+    contextKey=listOf(item.kind,item.name,item.quantity.orEmpty()).joinToString(":"),
+    resourceKind=item.kind,placeholderSignature=placeholders,markupSignature=item.markupTags.joinToString("/"),
+    status=TranslationMemoryEngine.Status.DRAFT,provenance="PROJECT_SCAN:\${item.path}",updatedAtEpochMillis=0L
+   )
+  }
+  val hardcoded=if(includeHardcoded) manifest.sourceStrings.asSequence()
+   .filter{it.classification==HardcodedStringScanner.Classification.TRANSLATABLE.name}
+   .filter{it.value.isNotBlank()}
+   .map{item->TranslationMemoryEngine.Segment(
+    id=stableId("source",sourceTag,targetTag,item.id),sourceLocale=sourceTag,targetLocale=targetTag,
+    sourceText=item.value,targetText="",resourceId=item.id,
+    contextKey="\${item.path}:\${item.line}:\${item.attribute}",resourceKind="STRING",
+    placeholderSignature=item.protectedTokens.joinToString("|"),status=TranslationMemoryEngine.Status.DRAFT,
+    provenance="HARDCODED_SCAN:\${item.path}:\${item.line}",updatedAtEpochMillis=0L
+   )}.toList() else emptyList()
+  return Result((resources+hardcoded).distinctBy{it.id},resources.size,hardcoded.size)
+ }
+ private fun selectSourceResources(resources:List<ScanManifest.ResourceItem>,sourceLocale:String):List<ScanManifest.ResourceItem>{
+  val languageOnly=sourceLocale.substringBefore('-')
+  return resources.groupBy{it.id}.values.mapNotNull{variants->
+   variants.mapNotNull{item->
+    val locale=item.locale?.let(::canonicalLocale)
+    val priority=when{locale==sourceLocale->3;locale==languageOnly->2;item.locale==null->1;else->0}
+    if(priority==0)null else item to priority
+   }.maxWithOrNull(compareBy<Pair<ScanManifest.ResourceItem,Int>>({it.second},{it.first.path}))?.first
+  }.sortedWith(compareBy<ScanManifest.ResourceItem>({it.id},{it.name}))
+ }
+ private fun canonicalLocale(value:String)=Locale.forLanguageTag(value.trim().replace('_','-')).toLanguageTag()
+ private fun stableId(kind:String,source:String,target:String,key:String):String{
+  val input="$kind\\u0000$source\\u0000$target\\u0000$key"
+  val hash=MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8)).take(16).joinToString(""){"%02x".format(it)}
+  return "scan-$hash"
+ }
+ private val PLACEHOLDER_REGEX=Regex("""%(?:\\d+\\$)?[a-zA-Z]|[$][{][^}]+}|[{][A-Za-z_][\\w.]*}""")
+}
