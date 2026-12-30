@@ -1,7 +1,5 @@
 package com.revanss.app.analysis
 
-import org.kxml2.io.KXmlParser
-import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
 import java.io.StringWriter
 import java.security.MessageDigest
@@ -29,13 +27,12 @@ object Xliff2Codec {
         require(!DOCTYPE.containsMatchIn(xml)) { "DOCTYPE declarations are not accepted." }
         val from = canonical(sourceLocale)
         val to = canonical(targetLocale)
-        val p = KXmlParser().apply {
-            setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+        val p = SafeXmlPullParser().apply {
             setInput(StringReader(xml))
         }
         var e = p.eventType
-        while (e != XmlPullParser.START_TAG && e != XmlPullParser.END_DOCUMENT) e = p.nextToken()
-        require(e == XmlPullParser.START_TAG && p.name == "xliff" && p.namespace == NS) { "Invalid XLIFF 2.x root." }
+        while (e != SafeXmlPullParser.START_TAG && e != SafeXmlPullParser.END_DOCUMENT) e = p.nextToken()
+        require(e == SafeXmlPullParser.START_TAG && p.name == "xliff" && p.namespace == NS) { "Invalid XLIFF 2.x root." }
         val version = p.getAttributeValue(null, "version")
         require(version == "2.0" || version == "2.1") { "Only XLIFF versions 2.0 and 2.1 are supported." }
         require(canonical(p.getAttributeValue(null, "srcLang").orEmpty()) == from &&
@@ -48,16 +45,16 @@ object Xliff2Codec {
         val counts = intArrayOf(0, 0)
         while (true) {
             e = p.nextToken()
-            if (e == XmlPullParser.END_DOCUMENT) break
-            if (e == XmlPullParser.START_TAG && p.namespace == NS && p.name == "file") {
+            if (e == SafeXmlPullParser.END_DOCUMENT) break
+            if (e == SafeXmlPullParser.START_TAG && p.namespace == NS && p.name == "file") {
                 readContainer(p, "file", true, emptyList(), from, to, out, warnings, ids, counts, version)
-            } else if (e == XmlPullParser.START_TAG) skip(p)
+            } else if (e == SafeXmlPullParser.START_TAG) skip(p)
         }
         return ImportResult(out, counts[1], warnings)
     }
 
     private fun readContainer(
-        p: KXmlParser, end: String, inherited: Boolean, path: List<String>, from: String, to: String,
+        p: SafeXmlPullParser, end: String, inherited: Boolean, path: List<String>, from: String, to: String,
         out: MutableList<TranslationMemoryEngine.Segment>, warnings: MutableList<String>,
         ids: MutableSet<String>, counts: IntArray, version: String
     ) {
@@ -66,9 +63,9 @@ object Xliff2Codec {
             ?: p.getAttributeValue(null, "id").orEmpty()) else path
         while (true) {
             when (p.nextToken()) {
-                XmlPullParser.END_DOCUMENT -> return
-                XmlPullParser.END_TAG -> if (p.name == end && p.namespace == NS) return
-                XmlPullParser.START_TAG -> {
+                SafeXmlPullParser.END_DOCUMENT -> return
+                SafeXmlPullParser.END_TAG -> if (p.name == end && p.namespace == NS) return
+                SafeXmlPullParser.START_TAG -> {
                     if (p.namespace != NS) { skip(p); continue }
                     when (p.name) {
                         "group" -> readContainer(p, "group", translate, nextPath, from, to, out, warnings, ids, counts, version)
@@ -85,7 +82,7 @@ object Xliff2Codec {
     }
 
     private fun readUnit(
-        p: KXmlParser, inherited: Boolean, path: List<String>, from: String, to: String,
+        p: SafeXmlPullParser, inherited: Boolean, path: List<String>, from: String, to: String,
         out: MutableList<TranslationMemoryEngine.Segment>, warnings: MutableList<String>,
         ids: MutableSet<String>, counts: IntArray, version: String
     ) {
@@ -95,9 +92,9 @@ object Xliff2Codec {
         val pairs = mutableListOf<PairText>()
         while (true) {
             when (p.nextToken()) {
-                XmlPullParser.END_DOCUMENT -> return
-                XmlPullParser.END_TAG -> if (p.name == "unit" && p.namespace == NS) break
-                XmlPullParser.START_TAG -> if (p.namespace == NS && p.name == "segment") pairs += readSegment(p) else skip(p)
+                SafeXmlPullParser.END_DOCUMENT -> return
+                SafeXmlPullParser.END_TAG -> if (p.name == "unit" && p.namespace == NS) break
+                SafeXmlPullParser.START_TAG -> if (p.namespace == NS && p.name == "segment") pairs += readSegment(p) else skip(p)
             }
         }
         if (!translate || pairs.isEmpty()) {
@@ -132,14 +129,14 @@ object Xliff2Codec {
         }
     }
 
-    private fun readSegment(p: KXmlParser): PairText {
+    private fun readSegment(p: SafeXmlPullParser): PairText {
         var source: Part? = null
         var target: Part? = null
         while (true) {
             when (p.nextToken()) {
-                XmlPullParser.END_DOCUMENT -> return PairText(source, target)
-                XmlPullParser.END_TAG -> if (p.name == "segment" && p.namespace == NS) return PairText(source, target)
-                XmlPullParser.START_TAG -> {
+                SafeXmlPullParser.END_DOCUMENT -> return PairText(source, target)
+                SafeXmlPullParser.END_TAG -> if (p.name == "segment" && p.namespace == NS) return PairText(source, target)
+                SafeXmlPullParser.START_TAG -> {
                     if (p.namespace == NS && p.name == "source") {
                         val v = readText(p, "source")
                         source = if (source == null) v else Part(source!!.text, true)
@@ -152,26 +149,26 @@ object Xliff2Codec {
         }
     }
 
-    private fun readText(p: KXmlParser, end: String): Part {
+    private fun readText(p: SafeXmlPullParser, end: String): Part {
         val value = StringBuilder()
         var inline = false
         while (true) {
             when (p.nextToken()) {
-                XmlPullParser.END_DOCUMENT -> return Part(value.toString(), inline)
-                XmlPullParser.END_TAG -> if (p.name == end && p.namespace == NS) return Part(value.toString(), inline)
-                XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF -> p.text?.let(value::append)
-                XmlPullParser.START_TAG -> { inline = true; skip(p) }
+                SafeXmlPullParser.END_DOCUMENT -> return Part(value.toString(), inline)
+                SafeXmlPullParser.END_TAG -> if (p.name == end && p.namespace == NS) return Part(value.toString(), inline)
+                SafeXmlPullParser.TEXT, SafeXmlPullParser.CDSECT, SafeXmlPullParser.ENTITY_REF -> p.text?.let(value::append)
+                SafeXmlPullParser.START_TAG -> { inline = true; skip(p) }
             }
             require(value.length <= MAX_TEXT) { "XLIFF segment exceeds 100,000 characters." }
         }
     }
 
-    private fun skip(p: KXmlParser) {
+    private fun skip(p: SafeXmlPullParser) {
         var depth = 1
         while (depth > 0) when (p.nextToken()) {
-            XmlPullParser.START_TAG -> depth++
-            XmlPullParser.END_TAG -> depth--
-            XmlPullParser.END_DOCUMENT -> return
+            SafeXmlPullParser.START_TAG -> depth++
+            SafeXmlPullParser.END_TAG -> depth--
+            SafeXmlPullParser.END_DOCUMENT -> return
         }
     }
 
