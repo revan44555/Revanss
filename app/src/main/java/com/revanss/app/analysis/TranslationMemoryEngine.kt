@@ -234,7 +234,7 @@ open class TranslationMemoryEngine {
         const val DEFAULT_MINIMUM_FUZZY_SCORE = 55
         const val MAX_FUZZY_CODE_POINTS = 512
         private val TOKEN_REGEX = Regex("[\\p{L}\\p{M}\\p{N}]+")
-        private val MARKUP_TAG = Regex("""<\s*([A-Za-z_][A-Za-z0-9_.-]*)(?:\s[^<>]*)?>""")
+        private val MARKUP_TAG = Regex("""<\s*([A-Za-z_][A-Za-z0-9_.-]*)(?:\s[^<>]*?)?\s*/?>""")
 
         fun placeholderSignature(value: String): String =
             ResourceQaAnalyzer().placeholderSignature(value)

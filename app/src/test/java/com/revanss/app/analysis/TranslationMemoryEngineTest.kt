@@ -164,6 +164,11 @@ class TranslationMemoryEngineTest {
         assertTrue(findings.any { it.code == "TM_APPROVED_MARKUP_MISMATCH" })
     }
 
+    @Test fun markupSignaturesIncludeSelfClosingTags() {
+        assertEquals("br", TranslationMemoryEngine.markupSignature("first<br/>second"))
+        assertEquals("b/br", TranslationMemoryEngine.markupSignature("<b>first<br/>second</b>"))
+    }
+
     @Test fun rejectsInvalidQueryLimits() {
         assertTrue(runCatching { engine.findMatches(query(), emptyList(), limit = 201) }.exceptionOrNull() is IllegalArgumentException)
         assertTrue(runCatching { engine.findMatches(query(), emptyList(), minimumFuzzyScore = 101) }.exceptionOrNull() is IllegalArgumentException)
