@@ -99,6 +99,7 @@ flowchart LR
 - Initial JVM tests cover ZIP inventory, traversal rejection, entry limits, resource parsing, and XML external-entity rejection. Tests have not been executed in this environment.
 - Added best-effort static discovery for Gradle Wrapper, AGP, Kotlin, compileSdk, minSdk, and targetSdk from wrapper properties, version catalogs, and Gradle build scripts. ZIP inventory captures these metadata files and the import summary displays detected values; dynamic Gradle expressions remain unknown rather than being evaluated. Regression tests cover direct numeric SDK values and version-catalog metadata; execution remains pending.
 - Extended AGP/Kotlin version discovery to recognize Kotlin DSL and Groovy `plugins` declarations plus the legacy AGP classpath notation. Added regression tests for both DSL forms; test execution remains pending.
+- Gradle build metadata scanning now removes line/block comments and masks triple-quoted literal bodies before extracting plugin and SDK versions, preventing commented-out examples from being reported as active configuration. Added regression coverage; test execution remains pending.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
@@ -185,6 +186,7 @@ flowchart LR
 
 - **2026-12-30** — Hardened Gradle settings parsing against fake module declarations embedded in triple-quoted strings; regression coverage added, execution pending.
 
+- **2026-12-30** — Hardened Gradle metadata scanning against commented-out and triple-quoted example declarations; regression test added, execution pending.
 - **2026-12-30** — Expanded Gradle plugin version detection for Kotlin/Groovy plugin declarations and legacy classpaths; added regression tests, not yet executed.
 
 - **2026-12-30** — Made Android CI manual-only and added Gradle/AGP/Kotlin/SDK metadata discovery; JVM tests and build have not yet been executed.\n- **2026-12-30** — Refreshed README and roadmap presentation; corrected implementation status and consolidated analyzer progress without changing completion checkboxes.
