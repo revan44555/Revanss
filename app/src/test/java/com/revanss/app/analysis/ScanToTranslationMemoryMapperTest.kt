@@ -118,7 +118,7 @@ class ScanToTranslationMemoryMapperTest {
         val numeric = result.segments.single { it.resourceId == "res-number" }
 
         assertTrue(plural.placeholderSignature.contains("{count,plural}"))
-        assertTrue(numeric.placeholderSignature.contains("{0}"))
+        assertTrue(numeric.placeholderSignature.contains("{0,number}"))
     }
 
     @Test
