@@ -22,6 +22,25 @@ class ResourceQaAnalyzer {
             findings += finding("EMPTY_RESOURCE", Severity.ERROR, item, "Translatable resource is empty.")
         }
 
+        translatable.filter { it.kind == "PLURAL" && it.quantity !in PLURAL_QUANTITIES }
+            .forEach { item ->
+                findings += finding(
+                    "PLURAL_INVALID_QUANTITY", Severity.ERROR, item,
+                    "Plural quantity '${item.quantity}' is not a supported Android quantity category."
+                )
+            }
+        translatable.filter { it.kind == "PLURAL" }
+            .groupBy { (it.locale ?: "") to it.name }
+            .values.forEach { pluralItems ->
+                if (pluralItems.none { it.quantity == "other" }) {
+                    val item = pluralItems.first()
+                    findings += finding(
+                        "PLURAL_MISSING_OTHER", Severity.WARNING, item,
+                        "Plural resource has no 'other' quantity form. Android recommends an 'other' fallback."
+                    )
+                }
+            }
+
         translatable.groupBy { (it.locale ?: "") to it.id }.filterValues { it.size > 1 }
             .values.flatten().forEach { item ->
                 findings += finding(

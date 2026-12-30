@@ -106,7 +106,8 @@ flowchart LR
 - Scanner follow-up: fixed a regex-list syntax error found during source review and added filtering for full-line XML comments plus full-line Kotlin/Java line and block comments, preserving reported line numbers. Regression tests cover commented-out UI examples. These latest commits have not yet been run through Android CI; inline comments and complex lexical constructs remain outside the scanner's regex-based guarantees.
 - Added conservative candidate classification for likely translatable text, standalone protected placeholders, technical values, repeated values across scanned files, and uncertain short/all-uppercase values. The import summary now shows per-classification counts. These are heuristics for review, not automatic translation decisions; classification and duplicate-detection tests are committed but await CI execution.
 - Scan manifest foundation: resource records retain source file and locale, and receive deterministic IDs based on the logical resource key so locale variants share identity. Hardcoded source candidates receive location-based IDs and protected placeholder tokens. The report exposes a versioned manifest model and JSON serializer; the import summary displays manifest counts, and the Android client exports JSON through the system document picker.
-- Resource QA foundation: compare default resources against discovered locale folders; report missing/extra keys, duplicate keys, empty translatable values, printf/ICU placeholder mismatches, and inline markup tag mismatches. Findings are shown in the import summary. This is a deterministic first pass; locale completeness policy and Android Lint remain future work.
+- Resource QA foundation: compare default resources against discovered locale folders; report missing/extra keys, duplicate keys, empty translatable values, printf/ICU placeholder mismatches, and inline markup tag mismatches. Findings are shown in the import summary. This is a deterministic first pass; locale completeness policy, pseudolocale visual QA and Android Lint remain future work.
+- Research update: added context packets, approval-gated translation memory, glossary constraints, source-hash change detection, locale-aware plural policy, pseudolocale/RTL checks and risk-based human review to `docs/arastirma.md`. New analyzer checks validate plural quantity names and warn when `other` is absent; locale category sets are deliberately not forced to match because CLDR rules differ by language.
 - Android CI Run #20 passed both `testDebugUnitTest` and `assembleDebug` for commit `fbfd0b15c0289fb7627942ca552d9465fe82855a`. The renamed workflow's first run (#1) also passed both stages for commit `118c3fbeea9c0de98937e40e567f8d8e25bd99ba`.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
@@ -115,7 +116,10 @@ flowchart LR
 
 - [ ] Define a provider-neutral translation interface.
 - [ ] Create per-game glossary for names, items, skills, places, UI terms, and protected terms.
+- [ ] Add glossary definitions, usage context, forbidden variants, preserve-as-is flags, and versioning.
 - [ ] Create translation memory keyed by locales, stable resource key, source text, and glossary version.
+- [ ] Classify context-exact, exact-text, fuzzy, repetition, and no-match candidates.
+- [ ] Diff manifests and source hashes so unchanged translations are not retransmitted.
 - [ ] Supply bounded context: user-approved game synopsis, neighboring strings, resource/module hints, and glossary.
 - [ ] Batch translations with stable IDs, safe retries, and caching.
 - [ ] Preserve printf/ICU placeholders, markup, whitespace, and escaped characters.
@@ -144,6 +148,8 @@ flowchart LR
 - [ ] Validate XML well-formedness and duplicate resource names.
 - [ ] Compare source/target keys; detect missing, extra, and empty translations.
 - [ ] Validate placeholders, format specifiers, plural categories, and markup balance.
+- [ ] Add pseudolocale (en-XA/ar-XB) preflight and RTL/layout checks.
+- [ ] Add Android Lint to CI and preserve its report.
 - [ ] Run Android Lint and collect reports.
 - [ ] Run unit and project-defined tests in the isolated worker.
 - [ ] Build a debug APK and smoke-test on an emulator where available.
@@ -188,9 +194,11 @@ flowchart LR
 
 ## Current status
 
-**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Android CI Run #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
+**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Earlier CI runs #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Run #5 later exposed a malformed ZIP integration-test fixture at compile time; the fixture is repaired in the current batch and the new CI result must be checked. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
+
+- **2026-12-30** — Deepened localization research with context packets, approval-gated TM match tiers, glossary enforcement, source-hash change detection, locale-aware CLDR plural handling, Android pseudolocale/RTL preflight, CI Lint and risk-based review. Fixed the malformed ZIP QA test fixture that caused CI Run #5 to fail at Kotlin test compilation; corrected printf/ICU placeholder signature parsing and added plural quantity validation plus regression tests. Latest CI verification pending.
 
 - **2026-12-30** — Added a first deterministic resource QA pass for locale key coverage, duplicate keys, empty translatable values, formatting placeholder parity, and inline markup tag parity. Values parsing now retains markup tag sequences, the import summary shows QA finding counts, and regression tests cover the new checks. CI verification pending.
 

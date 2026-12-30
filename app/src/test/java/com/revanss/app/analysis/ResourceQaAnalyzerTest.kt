@@ -47,6 +47,62 @@ class ResourceQaAnalyzerTest {
         assertTrue(findings.none { it.code == "PLACEHOLDER_MISMATCH" })
     }
 
+    @Test
+    fun detectsMissingOtherAndInvalidPluralCategoriesWithoutComparingLocaleCategorySets() {
+        val resources = listOf(
+            pluralItem("gems", null, "one", "%d gem"),
+            pluralItem("gems", null, "other", "%d gems"),
+            pluralItem("gems", "tr", "other", "%d mücevher"),
+            pluralItem("tokens", "tr", "many", "%d jeton")
+        )
+
+        val findings = analyzer.analyze(resources)
+
+        assertTrue(findings.none { it.code == "PLURAL_MISSING_OTHER" && it.resourceId.startsWith("res-gems") })
+        assertTrue(findings.any { it.code == "PLURAL_MISSING_OTHER" && it.resourceId.startsWith("res-tokens") })
+        assertTrue(findings.any { it.code == "PLURAL_INVALID_QUANTITY" && it.resourceId.startsWith("res-tokens") })
+    }
+
+    @Test
+    fun comparesPrintfAndIcuMessageFormatArgumentSignatures() {
+        val findings = analyzer.analyze(listOf(
+            item("formatted", null, "Hello %1${'        name: String,
+        locale: String?,
+        value: String,
+        markupTags: List<String> = emptyList(),
+        formatted: Boolean? = null
+    ) = ScanManifest.ResourceItem(
+        id = "res-$name",
+        path = "app/src/main/res/values${locale?.let { "-$it" }.orEmpty()}/strings.xml",
+        locale = locale,
+        name = name,
+        kind = "STRING",
+        value = value,
+        translatable = true,
+        formatted = formatted,
+        quantity = null,
+        hasMarkup = markupTags.isNotEmpty(),
+        markupTags = markupTags
+    )
+}
+}s, {count, plural, one {# coin} other {# coins}}"),
+            item("formatted", "tr", "Merhaba %s, {amount, plural, one {# jeton} other {# jeton}}")
+        ))
+
+        assertTrue(findings.any { it.code == "PLACEHOLDER_MISMATCH" })
+    }
+
+    private fun pluralItem(
+        name: String,
+        locale: String?,
+        quantity: String,
+        value: String
+    ) = item(name, locale, value).copy(
+        id = "res-$name-${locale ?: "default"}-$quantity",
+        kind = "PLURAL",
+        quantity = quantity
+    )
+
     private fun item(
         name: String,
         locale: String?,

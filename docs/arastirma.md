@@ -313,3 +313,74 @@ Tool references:
 12. [Apktool — resource/smali decode and rebuild](https://github.com/iBotPeaches/Apktool)
 
 **Evidence note:** official Android documentation defines the resource, locale, lint, build and signing behavior. JADX and Apktool capabilities/limitations are taken from their upstream project documentation. Product architecture, confidence policy, security controls and acceptance thresholds are Revanss design recommendations and must be validated in implementation.
+
+## 15. Advanced localization tactics (research update)
+
+### 15.1 Context packet before every translation batch
+
+Do not send isolated text alone. Build a compact context packet per string or coherent batch:
+- stable resource ID, module, file path, resource type and key;
+- source locale and target locale;
+- neighboring strings and screen/feature hints;
+- screenshot or UI reference when the project owner supplies one;
+- speaker/character profile and dialogue branch notes when available;
+- glossary matches, do-not-translate terms, protected tokens and markup;
+- character/pixel limit when known, and whether the text is a button, title, quest, item or dialogue.
+
+Game-localization sources emphasize screenshots, gameplay function, character voice, dialogue branches and a query/approval path. Context is not decorative metadata: it prevents ambiguous strings such as short menu labels from being translated with the wrong meaning. [Alconost context checklist](https://alconost.com/en/blog/game-translation-context) · [IGDA localization guidance](https://igda.org/news-archive/high-quality-localization-help-loc-help-you/)
+
+### 15.2 Translation Memory policy
+
+Store only approved or explicitly reviewed source/target pairs. Keep source locale, target locale, stable resource ID, source hash, normalized text, context key, glossary version, reviewer status and timestamps.
+
+Use match tiers:
+- **Context exact:** same source and same stable key/context; can be prefilled, but retain audit history.
+- **Exact text:** same source text but a different key/context; show as a suggestion, not an unconditional auto-apply.
+- **Fuzzy:** partial similarity; show score and source differences, require review.
+- **No match:** create a new translation suggestion.
+
+Invalidate or downgrade a match when the source hash, glossary version, resource kind, placeholder signature or context changes. Never promote an unreviewed AI draft into the trusted memory. Microsoft documents exact/context/fuzzy matches and notes that fuzzy suggestions require contextual assessment. [Microsoft Translation Memory](https://learn.microsoft.com/globalization/localization/translation-memories)
+
+### 15.3 Glossary as a rule system, not a word list
+
+Each entry should include source term, approved Turkish equivalent, category, definition, in-game context, preserve-as-is flag, grammatical notes, capitalization, prohibited alternatives, approval status and version. Apply glossary terms before translation as constraints, then scan the output for violations. Keep separate entries for homonyms when the game uses the same source word in different mechanics.
+
+Prioritize proper names, factions, locations, currencies, items, abilities, quest objectives, difficulty labels, recurring UI verbs and platform terms. Add screenshot/context links when possible. [Game glossary preparation](https://www.transloot.com/blog/game-localization-glossary-before-translation) · [Game localization workflow](https://alconost.com/en/blog/game-localization-workflow)
+
+### 15.4 Incremental localization instead of full retranslation
+
+Diff the current manifest against the previous approved manifest using stable IDs and source hashes. Classify records as unchanged, added, modified, removed or context-changed. Reuse approved translations only for safe unchanged/exact matches; send modified strings through fuzzy suggestion and review. Keep removed strings in history rather than silently deleting them from the TM. This supports patch-based game updates and makes translation cost visible.
+
+### 15.5 Android plural and formatting strategy
+
+Do not assume plural categories are the same between source and target locales. Android supports `zero`, `one`, `two`, `few`, `many` and `other`, while CLDR defines which categories a locale actually uses. Preserve each locale's valid grammatical forms; do not copy the English category set mechanically. Android's documentation recommends supplying `one` and `other` in the source example and explains that some languages use only `other`. Revanss should flag a missing `other` fallback and invalid category names, but should not report different source/target category sets as an error by themselves. [Android plural resources](https://developer.android.com/guide/topics/resources/string-resource) · [Unicode CLDR plural rules](https://www.unicode.org/reports/tr35/tr35-numbers.html)
+
+Treat printf and ICU MessageFormat as different placeholder families. Compare argument names/indices and conversion types, not just the number of percent signs. Preserve markup/tag structure and escaped XML semantics. When grammar requires argument reordering, positional arguments are safer than relying on the source order. [Android string resources](https://developer.android.com/guide/topics/resources/string-resource)
+
+### 15.6 Pseudolocale and layout QA
+
+Use Android's `en-XA` pseudolocale to expose text expansion and hardcoded strings, and `ar-XB` to exercise RTL direction. Add pseudolocale support to developer builds and run visual checks on representative screens. Check `android:supportsRtl`, prefer logical `start`/`end` layout direction over `left`/`right`, and inspect mixed-direction text and punctuation. Pseudolocales are a preflight aid, not a substitute for native-speaker LQA. [Android pseudolocales](https://developer.android.com/guide/topics/resources/pseudolocales) · [Android RTL guidance](https://developer.android.com/studio/write/translations-editor)
+
+### 15.7 CI and regression discipline
+
+Run JVM tests, Android Lint, and debug assembly on each coherent batch. Preserve the Lint report as an artifact in the future worker. Use a baseline only to avoid re-failing on known legacy findings; do not hide new warnings behind a refreshed baseline. Android's documentation explicitly recommends running Lint in CI because it is not automatically part of every build. [Android Lint CI guidance](https://developer.android.com/studio/write/lint)
+
+### 15.8 Human review and risk-based queue
+
+Prioritize review by impact, not only by AI confidence:
+- critical: placeholder/markup/plural mismatch, missing default resource, malformed XML;
+- high: character names, quest instructions, purchases/currency, combat mechanics, warnings and tutorial progression;
+- medium: recurring UI labels and item descriptions;
+- low: non-player-facing debug or internal strings (normally excluded).
+
+AI confidence is a routing hint, not a correctness guarantee. Keep proposed, edited, approved, rejected and skipped states separate; record who/what approved a segment and which source hash was reviewed.
+
+### Research references added
+
+- [Android pseudolocales](https://developer.android.com/guide/topics/resources/pseudolocales)
+- [Android Lint and CI](https://developer.android.com/studio/write/lint)
+- [Android plurals and string formatting](https://developer.android.com/guide/topics/resources/string-resource)
+- [Unicode CLDR plural rules](https://www.unicode.org/reports/tr35/tr35-numbers.html)
+- [Microsoft Translation Memory match types](https://learn.microsoft.com/globalization/localization/translation-memories)
+- [Game localization context checklist](https://alconost.com/en/blog/game-translation-context)
+- [IGDA high-quality localization guidance](https://igda.org/news-archive/high-quality-localization-help-loc-help-you/)
