@@ -11,10 +11,12 @@ class HardcodedStringScanner {
         val attribute: String,
         val value: String,
         val confidence: Confidence,
+        val classification: Classification,
         val reason: String
     )
 
     enum class Confidence { HIGH, MEDIUM }
+    enum class Classification { TRANSLATABLE, PROTECTED, TECHNICAL, UNCERTAIN }
 
     fun scan(path: String, source: String): List<Candidate> {
         val extension = path.substringAfterLast('.', "").lowercase()
@@ -40,6 +42,7 @@ class HardcodedStringScanner {
                         attribute = "android:${match.groupValues[1]}",
                         value = value,
                         confidence = Confidence.HIGH,
+                        classification = classify(value),
                         reason = "Literal Android UI attribute"
                     )
                 }
@@ -72,6 +75,7 @@ class HardcodedStringScanner {
                             } else {
                                 Confidence.MEDIUM
                             },
+                            classification = classify(value),
                             reason = "String literal passed to a common UI text sink"
                         )
                     }
@@ -111,6 +115,23 @@ class HardcodedStringScanner {
                 }
             }
         }.toList()
+    }
+
+    private fun classify(value: String): Classification {
+        val trimmed = value.trim()
+        if (
+            Regex("""^(?:%\d+\$[a-zA-Z]|\$\{[^}]+}|\{[A-Za-z_][\w.]*})$""")
+                .matches(trimmed)
+        ) return Classification.PROTECTED
+        if (
+            Regex("""(?i)^(?:https?://|www\.)\S+$""").containsMatchIn(trimmed) ||
+            Regex("""^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$""").matches(trimmed) ||
+            Regex("""^(?:[A-Za-z]:[/\\]|/|\.{1,2}[/\\])""").containsMatchIn(trimmed)
+        ) return Classification.TECHNICAL
+        if (trimmed.length <= 2 || trimmed.matches(Regex("^[A-Z0-9_]+$"))) {
+            return Classification.UNCERTAIN
+        }
+        return Classification.TRANSLATABLE
     }
 
     private fun isLiteralCandidate(value: String): Boolean {
