@@ -18,10 +18,13 @@ import com.revanss.app.analysis.ProjectZipInspector
 import com.revanss.app.analysis.ScanToTranslationMemoryMapper
 import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
     private lateinit var selectedProjectText: TextView
@@ -32,6 +35,7 @@ class MainActivity : ComponentActivity() {
     private var latestManifestJson: String? = null
     private var pendingManifestJson: String? = null
     private var scanGeneration = 0
+    private var scanJob: Job? = null
 
     private val manifestExporter = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -39,25 +43,40 @@ class MainActivity : ComponentActivity() {
         val json = pendingManifestJson
         pendingManifestJson = null
         if (uri != null && json != null) {
-            runCatching {
-                contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
-                    it.write(json)
-                } ?: error("The selected destination could not be opened.")
-            }.onSuccess {
-                scanSummaryText.append("\n")
-                scanSummaryText.append(getString(R.string.manifest_exported))
-            }.onFailure { error ->
-                scanSummaryText.append("\n")
-                scanSummaryText.append(
-                    getString(R.string.manifest_export_failed, error.message ?: getString(R.string.unknown_error))
-                )
+            lifecycleScope.launch {
+                val result = try {
+                    withContext(Dispatchers.IO) {
+                        contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                            it.write(json)
+                        } ?: error("The selected destination could not be opened.")
+                    }
+                    Result.success(Unit)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+
+                if (isFinishing || isDestroyed) return@launch
+                result.onSuccess {
+                    scanSummaryText.append("\n")
+                    scanSummaryText.append(getString(R.string.manifest_exported))
+                }.onFailure { error ->
+                    scanSummaryText.append("\n")
+                    scanSummaryText.append(
+                        getString(R.string.manifest_export_failed, error.message ?: getString(R.string.unknown_error))
+                    )
+                }
             }
         }
     }
 
+
     private val projectPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
+        scanJob?.cancel()
+        scanJob = null
         val currentGeneration = ++scanGeneration
         if (uri == null) {
             latestManifestJson = null
@@ -78,68 +97,82 @@ class MainActivity : ComponentActivity() {
         selectedProjectText.text = getString(R.string.project_selected, name)
         scanSummaryText.text = getString(R.string.scan_in_progress)
 
-        thread(name = "revanss-zip-inspector") {
-            val result = runCatching {
-                contentResolver.openInputStream(uri)?.use { ProjectZipInspector().inspect(it) }
-                    ?: error("The selected document could not be opened.")
-            }
-            runOnUiThread {
-                if (isFinishing || isDestroyed || currentGeneration != scanGeneration) return@runOnUiThread
-                result.onSuccess { report ->
-                    latestScanReport = report
-                    latestManifestJson = report.scanManifest.toJson()
-                    exportManifestButton.isEnabled = true
-                    scanToMemoryButton.isEnabled = true
-                    val config = report.buildConfig
-                    scanSummaryText.text = buildString {
-                        append(getString(R.string.scan_complete, report.entryCount))
-                        append("\n")
-                        append(getString(R.string.scan_gradle_roots, report.gradleRoots.size))
-                        append("\n")
-                        append(getString(R.string.scan_modules, report.modules.joinToString().ifBlank { "—" }))
-                        append("\n")
-                        append("Gradle: ${config.gradleVersion ?: "unknown"}")
-                        append(" · AGP: ${config.androidGradlePluginVersion ?: "unknown"}")
-                        append(" · Kotlin: ${config.kotlinVersion ?: "unknown"}")
-                        append("\n")
-                        append("SDK: compile ${config.compileSdk ?: "?"}, min ${config.minSdk ?: "?"}, target ${config.targetSdk ?: "?"}")
-                        append("\n")
-                        append(getString(R.string.scan_manifests, report.manifests.size))
-                        append("\n")
-                        append(getString(R.string.scan_resource_dirs, report.resourceDirectories.size))
-                        append("\n")
-                        append(getString(R.string.scan_resource_entries, report.resourceEntries.size))
-                        append("\n")
-                        append("Resource QA: ${report.resourceQaFindings.size} findings")
-                        append(" · errors: ${report.resourceQaFindings.count { it.severity == com.revanss.app.analysis.ResourceQaAnalyzer.Severity.ERROR }}")
-                        append(" · warnings: ${report.resourceQaFindings.count { it.severity == com.revanss.app.analysis.ResourceQaAnalyzer.Severity.WARNING }}")
-                        append("\n")
-                        append("Scan manifest: ${report.scanManifest.resources.size} resources · ${report.scanManifest.sourceStrings.size} source strings")
-                        append("\n")
-                        val classifications = report.hardcodedStringCandidates.groupingBy { it.classification }.eachCount()
-                        append("Hardcoded UI candidates: ${report.hardcodedStringCandidates.size}")
-                        append(" · translatable: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.TRANSLATABLE] ?: 0}")
-                        append(" · protected: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.PROTECTED] ?: 0}")
-                        append(" · technical: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.TECHNICAL] ?: 0}")
-                        append(" · duplicate: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.DUPLICATE] ?: 0}")
-                        append(" · uncertain: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.UNCERTAIN] ?: 0}")
-                        append("\n")
-                        append(getString(R.string.scan_locales, report.localeQualifiers.joinToString().ifBlank { "—" }))
-                        if (report.warnings.isNotEmpty()) {
-                            append("\n\n")
-                            append(report.warnings.joinToString("\n"))
+        scanJob = lifecycleScope.launch {
+            val result = try {
+                val scanContext = currentCoroutineContext()
+                val report = withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        ProjectZipInspector().inspect(input) {
+                            scanContext.ensureActive()
                         }
-                    }
-                }.onFailure { error ->
-                    latestManifestJson = null
-                    latestScanReport = null
-                    exportManifestButton.isEnabled = false
-                    scanToMemoryButton.isEnabled = false
-                    scanSummaryText.text = getString(
-                        R.string.scan_failed,
-                        error.message ?: getString(R.string.unknown_error)
-                    )
+                    } ?: error("The selected document could not be opened.")
                 }
+                val manifestJson = withContext(Dispatchers.Default) {
+                    scanContext.ensureActive()
+                    report.scanManifest.toJson()
+                }
+                Result.success(report to manifestJson)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Result.failure(error)
+            }
+
+            if (isFinishing || isDestroyed || currentGeneration != scanGeneration) return@launch
+            result.onSuccess { (report, manifestJson) ->
+                latestScanReport = report
+                latestManifestJson = manifestJson
+                exportManifestButton.isEnabled = true
+                scanToMemoryButton.isEnabled = true
+                val config = report.buildConfig
+                scanSummaryText.text = buildString {
+                    append(getString(R.string.scan_complete, report.entryCount))
+                    append("\n")
+                    append(getString(R.string.scan_gradle_roots, report.gradleRoots.size))
+                    append("\n")
+                    append(getString(R.string.scan_modules, report.modules.joinToString().ifBlank { "—" }))
+                    append("\n")
+                    append("Gradle: ${config.gradleVersion ?: "unknown"}")
+                    append(" · AGP: ${config.androidGradlePluginVersion ?: "unknown"}")
+                    append(" · Kotlin: ${config.kotlinVersion ?: "unknown"}")
+                    append("\n")
+                    append("SDK: compile ${config.compileSdk ?: "?"}, min ${config.minSdk ?: "?"}, target ${config.targetSdk ?: "?"}")
+                    append("\n")
+                    append(getString(R.string.scan_manifests, report.manifests.size))
+                    append("\n")
+                    append(getString(R.string.scan_resource_dirs, report.resourceDirectories.size))
+                    append("\n")
+                    append(getString(R.string.scan_resource_entries, report.resourceEntries.size))
+                    append("\n")
+                    append("Resource QA: ${report.resourceQaFindings.size} findings")
+                    append(" · errors: ${report.resourceQaFindings.count { it.severity == com.revanss.app.analysis.ResourceQaAnalyzer.Severity.ERROR }}")
+                    append(" · warnings: ${report.resourceQaFindings.count { it.severity == com.revanss.app.analysis.ResourceQaAnalyzer.Severity.WARNING }}")
+                    append("\n")
+                    append("Scan manifest: ${report.scanManifest.resources.size} resources · ${report.scanManifest.sourceStrings.size} source strings")
+                    append("\n")
+                    val classifications = report.hardcodedStringCandidates.groupingBy { it.classification }.eachCount()
+                    append("Hardcoded UI candidates: ${report.hardcodedStringCandidates.size}")
+                    append(" · translatable: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.TRANSLATABLE] ?: 0}")
+                    append(" · protected: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.PROTECTED] ?: 0}")
+                    append(" · technical: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.TECHNICAL] ?: 0}")
+                    append(" · duplicate: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.DUPLICATE] ?: 0}")
+                    append(" · uncertain: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.UNCERTAIN] ?: 0}")
+                    append("\n")
+                    append(getString(R.string.scan_locales, report.localeQualifiers.joinToString().ifBlank { "—" }))
+                    if (report.warnings.isNotEmpty()) {
+                        append("\n\n")
+                        append(report.warnings.joinToString("\n"))
+                    }
+                }
+            }.onFailure { error ->
+                latestManifestJson = null
+                latestScanReport = null
+                exportManifestButton.isEnabled = false
+                scanToMemoryButton.isEnabled = false
+                scanSummaryText.text = getString(
+                    R.string.scan_failed,
+                    error.message ?: getString(R.string.unknown_error)
+                )
             }
         }
     }
@@ -182,35 +215,81 @@ class MainActivity : ComponentActivity() {
         AlertDialog.Builder(this).setTitle(R.string.scan_to_tm_title).setMessage(R.string.scan_to_tm_description)
             .setView(container).setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.scan_to_tm_preview) { _, _ ->
-                runCatching {
-                    ScanToTranslationMemoryMapper.map(report.scanManifest, sourceInput.text.toString(), targetInput.text.toString())
-                }.onSuccess { mapped ->
-                    if (mapped.segments.isEmpty()) Toast.makeText(this, R.string.scan_to_tm_empty, Toast.LENGTH_LONG).show()
-                    else AlertDialog.Builder(this).setTitle(R.string.scan_to_tm_confirm_title)
-                        .setMessage(getString(R.string.scan_to_tm_confirm_message, mapped.resourceSegments, mapped.hardcodedSegments, mapped.segments.size))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.scan_to_tm_import) { _, _ ->
-                            lifecycleScope.launch {
-                                runCatching {
-                                    withContext(Dispatchers.IO) {
-                                        val repository = TranslationMemoryRepository(TranslationMemoryDatabase.getInstance(applicationContext).translationMemoryDao())
-                                        repository.addAllIfAbsent(mapped.segments)
+                val sourceTag = sourceInput.text.toString()
+                val targetTag = targetInput.text.toString()
+                lifecycleScope.launch {
+                    val mappingResult = try {
+                        Result.success(withContext(Dispatchers.Default) {
+                            ScanToTranslationMemoryMapper.map(report.scanManifest, sourceTag, targetTag)
+                        })
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Result.failure(error)
+                    }
+
+                    if (isFinishing || isDestroyed) return@launch
+                    mappingResult.onSuccess { mapped ->
+                        if (mapped.segments.isEmpty()) {
+                            Toast.makeText(this@MainActivity, R.string.scan_to_tm_empty, Toast.LENGTH_LONG).show()
+                        } else {
+                            AlertDialog.Builder(this@MainActivity).setTitle(R.string.scan_to_tm_confirm_title)
+                                .setMessage(getString(
+                                    R.string.scan_to_tm_confirm_message,
+                                    mapped.resourceSegments,
+                                    mapped.hardcodedSegments,
+                                    mapped.segments.size
+                                ))
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(R.string.scan_to_tm_import) { _, _ ->
+                                    lifecycleScope.launch {
+                                        val insertResult = try {
+                                            Result.success(withContext(Dispatchers.IO) {
+                                                val repository = TranslationMemoryRepository(
+                                                    TranslationMemoryDatabase.getInstance(applicationContext)
+                                                        .translationMemoryDao()
+                                                )
+                                                repository.addAllIfAbsent(mapped.segments)
+                                            })
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (error: Exception) {
+                                            Result.failure(error)
+                                        }
+
+                                        if (isFinishing || isDestroyed) return@launch
+                                        insertResult.onSuccess { inserted ->
+                                            Toast.makeText(
+                                                this@MainActivity,
+                                                getString(R.string.scan_to_tm_imported, inserted.inserted, inserted.skipped),
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }.onFailure { error ->
+                                            Toast.makeText(
+                                                this@MainActivity,
+                                                getString(R.string.scan_to_tm_failed, error.message ?: ""),
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
                                     }
-                                }.onSuccess { inserted ->
-                                    Toast.makeText(this@MainActivity, getString(R.string.scan_to_tm_imported, inserted.inserted, inserted.skipped), Toast.LENGTH_LONG).show()
-                                }.onFailure { error ->
-                                    Toast.makeText(this@MainActivity, getString(R.string.scan_to_tm_failed, error.message ?: ""), Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        }.show()
-                }.onFailure { error ->
-                    Toast.makeText(this, getString(R.string.scan_to_tm_failed, error.message ?: ""), Toast.LENGTH_LONG).show()
+                                }.show()
+                        }
+                    }.onFailure { error ->
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.scan_to_tm_failed, error.message ?: ""),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
             }.show()
     }
 
+
     override fun onDestroy() {
         scanGeneration++
+        scanJob?.cancel()
+        scanJob = null
         super.onDestroy()
     }
 

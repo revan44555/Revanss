@@ -3,6 +3,7 @@ package com.revanss.app.analysis
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
+import java.util.concurrent.CancellationException
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -73,6 +74,23 @@ class ProjectZipInspectorTest {
         val failure = runCatching { inspector.inspect(zipOf("../outside.txt" to "bad")) }.exceptionOrNull()
         assertTrue(failure is IllegalArgumentException)
         assertTrue(failure?.message?.contains("Unsafe ZIP entry path") == true)
+    }
+
+    @Test
+    fun stopsZipInspectionWhenCancellationIsRequestedDuringEntryRead() {
+        var checks = 0
+        val failure = runCatching {
+            inspector.inspect(zipOf(
+                "one.txt" to "first entry payload",
+                "two.txt" to "second entry payload"
+            )) {
+                checks++
+                if (checks == 2) throw CancellationException("scan cancelled")
+            }
+        }.exceptionOrNull()
+
+        assertTrue(failure is CancellationException)
+        assertEquals(2, checks)
     }
 
     @Test
