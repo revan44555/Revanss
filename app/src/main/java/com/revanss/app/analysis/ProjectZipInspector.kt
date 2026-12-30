@@ -9,7 +9,8 @@ import java.util.zip.ZipInputStream
 /** Read-only ZIP inventory. Entries are never extracted, so paths cannot escape a destination. */
 class ProjectZipInspector(
     private val limits: Limits = Limits(),
-    private val settingsParser: GradleSettingsParser = GradleSettingsParser()
+    private val settingsParser: GradleSettingsParser = GradleSettingsParser(),
+    private val buildConfigParser: AndroidBuildConfigParser = AndroidBuildConfigParser()
 ) {
     data class Limits(
         val maxEntries: Int = 20_000,
@@ -23,6 +24,7 @@ class ProjectZipInspector(
         val gradleRoots: List<String>,
         val modules: List<String>,
         val moduleProjectDirectories: Map<String, String>,
+        val buildConfig: AndroidBuildConfigParser.Result,
         val manifests: List<String>,
         val resourceDirectories: List<String>,
         val localeQualifiers: List<String>,
@@ -36,6 +38,7 @@ class ProjectZipInspector(
         val seenFilePaths = mutableSetOf<String>()
         val resourceXml = linkedMapOf<String, ByteArray>()
         val settingsScripts = linkedMapOf<String, ByteArray>()
+        val buildFiles = linkedMapOf<String, ByteArray>()
         val warnings = mutableListOf<String>()
         var entries = 0
         var totalBytes = 0L
@@ -55,12 +58,20 @@ class ProjectZipInspector(
                     paths += normalizedPath
                 }
 
+                val fileName = path.substringAfterLast('/')
                 val captureValuesXml = !duplicatePath && !entry.isDirectory &&
                     path.endsWith(".xml", ignoreCase = true) &&
                     Regex("(^|/)res/values[^/]*/").containsMatchIn(path)
                 val captureSettings = !duplicatePath && !entry.isDirectory &&
-                    path.substringAfterLast('/') in setOf("settings.gradle", "settings.gradle.kts")
-                val captured = if (captureValuesXml || captureSettings) ByteArrayOutputStream() else null
+                    fileName in setOf("settings.gradle", "settings.gradle.kts")
+                val captureBuildConfig = !duplicatePath && !entry.isDirectory && (
+                    fileName == "build.gradle" || fileName == "build.gradle.kts" ||
+                        fileName == "gradle-wrapper.properties" ||
+                        (fileName == "libs.versions.toml" && path.contains("/gradle/"))
+                    )
+                val captured = if (captureValuesXml || captureSettings || captureBuildConfig) {
+                    ByteArrayOutputStream()
+                } else null
 
                 var entryBytes = 0L
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -74,8 +85,11 @@ class ProjectZipInspector(
                     captured?.write(buffer, 0, read)
                 }
                 if (captured != null) {
-                    if (captureSettings) settingsScripts[path] = captured.toByteArray()
-                    else resourceXml[path] = captured.toByteArray()
+                    when {
+                        captureSettings -> settingsScripts[path] = captured.toByteArray()
+                        captureBuildConfig -> buildFiles[path] = captured.toByteArray()
+                        else -> resourceXml[path] = captured.toByteArray()
+                    }
                 }
                 zip.closeEntry()
             }
@@ -121,13 +135,17 @@ class ProjectZipInspector(
             }
         }
 
+        val buildConfig = buildConfigParser.parse(
+            buildFiles.mapValues { (_, bytes) -> bytes.toString(Charsets.UTF_8) }
+        )
+        if (buildFiles.isEmpty()) warnings += "No Gradle build configuration files found."
         if (gradleRoots.isEmpty()) warnings += "No Gradle settings file found; archive may not be a project root."
         if (manifests.isEmpty()) warnings += "No AndroidManifest.xml found."
         if (entries == 0) warnings += "Archive contains no entries."
 
         return Report(
             entries, totalBytes, gradleRoots, modules.toList().sorted(), moduleDirectories,
-            manifests, resourceDirs, locales, stringsFiles, resourceEntries, warnings
+            buildConfig, manifests, resourceDirs, locales, stringsFiles, resourceEntries, warnings
         )
     }
 
