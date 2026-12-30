@@ -31,6 +31,7 @@ class ProjectZipInspector(
         val localeQualifiers: List<String>,
         val stringsXmlFiles: List<String>,
         val resourceEntries: List<ValuesResourceParser.Entry>,
+        val resourceQaFindings: List<ResourceQaAnalyzer.Finding>,
         val hardcodedStringCandidates: List<HardcodedStringScanner.Candidate>,
         val scanManifest: ScanManifest,
         val warnings: List<String>
@@ -176,7 +177,8 @@ class ProjectZipInspector(
                             translatable = entry.translatable,
                             formatted = entry.formatted,
                             quantity = entry.quantity,
-                            hasMarkup = entry.hasMarkup
+                            hasMarkup = entry.hasMarkup,
+                            markupTags = entry.markupTags
                         )
                     }
                 }
@@ -247,11 +249,12 @@ class ProjectZipInspector(
             resources = manifestResources,
             sourceStrings = manifestSourceStrings
         )
+        val resourceQaFindings = ResourceQaAnalyzer().analyze(manifestResources)
 
         return Report(
             entries, totalBytes, gradleRoots, modules.toList().sorted(), moduleDirectories,
             buildConfig, manifests, resourceDirs, locales, stringsFiles, resourceEntries,
-            hardcodedCandidates, scanManifest, warnings
+            resourceQaFindings, hardcodedCandidates, scanManifest, warnings
         )
     }
 

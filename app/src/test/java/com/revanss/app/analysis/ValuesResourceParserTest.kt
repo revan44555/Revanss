@@ -26,6 +26,7 @@ class ValuesResourceParserTest {
         assertEquals("Welcome, %1\$s", entries[0].value)
         assertFalse(entries[1].translatable)
         assertTrue(entries[2].hasMarkup)
+        assertEquals(listOf("b"), entries[2].markupTags)
         assertEquals("modes[1]", entries[4].name)
         assertEquals("one", entries[5].quantity)
         assertEquals("other", entries[6].quantity)

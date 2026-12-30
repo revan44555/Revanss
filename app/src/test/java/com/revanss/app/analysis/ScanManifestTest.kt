@@ -40,7 +40,8 @@ class ScanManifestTest {
                     translatable = true,
                     formatted = null,
                     quantity = null,
-                    hasMarkup = false
+                    hasMarkup = false,
+                    markupTags = listOf("b", "i")
                 )
             ),
             sourceStrings = listOf(
@@ -63,6 +64,7 @@ class ScanManifestTest {
         assertTrue(json.startsWith("{\"schemaVersion\":1,"))
         assertTrue(json.contains("\"locale\":null"))
         assertTrue(json.contains("\"formatted\":null"))
+        assertTrue(json.contains("\"markupTags\":[\"b\",\"i\"]"))
         assertTrue(json.contains("Say \\\"hello\\\"\\\\nagain"))
         assertTrue(json.contains("protectedTokens") && json.contains("%1" + '$' + "s"))
     }

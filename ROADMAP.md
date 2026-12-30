@@ -84,7 +84,7 @@ flowchart LR
 - [ ] Safely inspect ZIPs with path traversal, symlink, size, and decompression-bomb protections.
 - [ ] Identify Gradle root, modules, wrapper, AGP, Kotlin, compile/target SDK, and manifests.
 - [ ] Inventory resource folders and existing locale qualifiers.
-- [ ] Parse values resources, strings, arrays, plurals, formatting, and translatable flags.
+- [x] Parse values resources, strings, arrays, plurals, formatting, translatable flags, and inline markup tag sequences.
 - [ ] Scan Kotlin/Java/XML/Compose for likely hardcoded user-facing strings.
 - [ ] Classify candidates as translatable, protected, technical, duplicate, or uncertain.
 - [ ] Generate source-language evidence and confidence; request confirmation when ambiguous.
@@ -105,7 +105,8 @@ flowchart LR
 - Added a conservative hardcoded UI-string candidate scanner for Android XML `text`/`hint`/`contentDescription` attributes and common Kotlin/Java Compose/View text sinks. ZIP inventory scans only source-tree Kotlin/Java and layout XML files, with configurable source-file and aggregate-byte budgets; results include path, line, UI sink, confidence, and reason. The import summary displays the candidate count. Scanner and ZIP integration tests are added but have not yet run in CI.
 - Scanner follow-up: fixed a regex-list syntax error found during source review and added filtering for full-line XML comments plus full-line Kotlin/Java line and block comments, preserving reported line numbers. Regression tests cover commented-out UI examples. These latest commits have not yet been run through Android CI; inline comments and complex lexical constructs remain outside the scanner's regex-based guarantees.
 - Added conservative candidate classification for likely translatable text, standalone protected placeholders, technical values, repeated values across scanned files, and uncertain short/all-uppercase values. The import summary now shows per-classification counts. These are heuristics for review, not automatic translation decisions; classification and duplicate-detection tests are committed but await CI execution.
-- Scan manifest foundation: resource records retain source file and locale, and receive deterministic IDs based on the logical resource key so locale variants share identity. Hardcoded source candidates receive location-based IDs. The report exposes a versioned manifest model and JSON serializer; the import summary displays manifest counts, and the Android client exports JSON through the system document picker. Added unit and ZIP integration tests; CI verification is pending.
+- Scan manifest foundation: resource records retain source file and locale, and receive deterministic IDs based on the logical resource key so locale variants share identity. Hardcoded source candidates receive location-based IDs and protected placeholder tokens. The report exposes a versioned manifest model and JSON serializer; the import summary displays manifest counts, and the Android client exports JSON through the system document picker.
+- Resource QA foundation: compare default resources against discovered locale folders; report missing/extra keys, duplicate keys, empty translatable values, printf/ICU placeholder mismatches, and inline markup tag mismatches. Findings are shown in the import summary. This is a deterministic first pass; locale completeness policy and Android Lint remain future work.
 - Android CI Run #20 passed both `testDebugUnitTest` and `assembleDebug` for commit `fbfd0b15c0289fb7627942ca552d9465fe82855a`. The renamed workflow's first run (#1) also passed both stages for commit `118c3fbeea9c0de98937e40e567f8d8e25bd99ba`.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
@@ -190,6 +191,8 @@ flowchart LR
 **Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Android CI Run #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
+
+- **2026-12-30** — Added a first deterministic resource QA pass for locale key coverage, duplicate keys, empty translatable values, formatting placeholder parity, and inline markup tag parity. Values parsing now retains markup tag sequences, the import summary shows QA finding counts, and regression tests cover the new checks. CI verification pending.
 
 - **2026-12-30** — Renamed Android verification workflow Run #1 passed JVM unit tests and debug APK assembly. Added protected-token extraction to source-string candidates and JSON manifest, with regression tests for positional printf, Kotlin interpolation, and named placeholders.
 

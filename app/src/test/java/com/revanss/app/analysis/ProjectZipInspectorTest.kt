@@ -188,6 +188,33 @@ class ProjectZipInspectorTest {
         assertTrue(report.warnings.any { it.contains("source scan byte limit") || it.contains("source file/byte budget") })
     }
 
+    @Test
+    fun reportsPlaceholderMarkupAndMissingLocaleResourceIssues() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/values/strings.xml" to
+                """<resources><string name="coins">You have %1${'
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            files.forEach { (name, content) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(content.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        return ByteArrayInputStream(bytes.toByteArray())
+    }
+}
+}d <b>coins</b></string><string name="empty">   </string><string name="only_default">Default only</string></resources>""",
+            "app/src/main/res/values-tr/strings.xml" to
+                """<resources><string name="coins">%s <i>jeton</i></string><string name="empty">Dolu</string></resources>"""
+        ))
+
+        assertTrue(report.resourceQaFindings.any { it.code == "PLACEHOLDER_MISMATCH" })
+        assertTrue(report.resourceQaFindings.any { it.code == "MARKUP_MISMATCH" })
+        assertTrue(report.resourceQaFindings.any { it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == ScanManifest.resourceId("app/res/values/STRING/only_default/") })
+        assertTrue(report.resourceQaFindings.any { it.code == "EMPTY_RESOURCE" && it.resourceId == ScanManifest.resourceId("app/res/values/STRING/empty/") })
+    }
+
     private fun zipOf(vararg files: Pair<String, String>): ByteArrayInputStream {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->

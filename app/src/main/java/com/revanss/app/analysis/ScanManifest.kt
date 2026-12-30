@@ -21,7 +21,8 @@ data class ScanManifest(
         val translatable: Boolean,
         val formatted: Boolean?,
         val quantity: String?,
-        val hasMarkup: Boolean
+        val hasMarkup: Boolean,
+        val markupTags: List<String> = emptyList()
     )
 
     data class SourceStringItem(
@@ -53,7 +54,13 @@ data class ScanManifest(
             append("\"translatable\":").append(item.translatable).append(",")
             append("\"formatted\":").append(item.formatted?.toString() ?: "null").append(",")
             nullableField("quantity", item.quantity); append(",")
-            append("\"hasMarkup\":").append(item.hasMarkup)
+            append("\"hasMarkup\":").append(item.hasMarkup).append(",")
+            append("\"markupTags\":[")
+            item.markupTags.forEachIndexed { tagIndex, tag ->
+                if (tagIndex > 0) append(",")
+                append(quote(tag))
+            }
+            append("]")
             append("}")
         }
         append("],\"sourceStrings\":[")

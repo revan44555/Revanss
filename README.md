@@ -40,7 +40,8 @@ flowchart LR
 
 - **Native client:** Kotlin Android app scaffold with a ZIP project picker.
 - **Project inspection:** read-only ZIP inventory with path and size limits.
-- **Resource parsing:** secure parsing for strings, string arrays, integer arrays, and plurals, integrated into the inventory report.
+- **Resource parsing:** secure parsing for strings, string arrays, integer arrays, and plurals, including inline markup tag sequences.
+- **Resource QA:** first-pass checks for locale key coverage, duplicate and empty resources, formatting placeholders, and markup parity; findings appear in the scan summary.
 - **Hardcoded text discovery:** first-pass scanner for common XML/Kotlin/Java UI text sinks, with bounded source scanning, confidence labels, and heuristic translatable/protected/technical/duplicate/uncertain classifications.
 - **Scan manifest:** deterministic resource/source-string IDs and a versioned JSON manifest are generated from each inspection; locale variants of the same logical resource share an ID. The Android client can export the manifest through the system document picker.
 - **Verification:** Android CI runs on every push to `main` and remains manually dispatchable. Run #20 passed JVM unit tests and debug APK assembly for commit `fbfd0b1`. The workflow file has now been renamed to create a fresh run-number sequence.

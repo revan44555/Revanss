@@ -14,7 +14,8 @@ class ValuesResourceParser {
         val translatable: Boolean,
         val formatted: Boolean?,
         val quantity: String? = null,
-        val hasMarkup: Boolean = false
+        val hasMarkup: Boolean = false,
+        val markupTags: List<String> = emptyList()
     )
 
     enum class Kind { STRING, STRING_ARRAY, INTEGER_ARRAY, PLURAL }
@@ -55,7 +56,7 @@ class ValuesResourceParser {
             when (element.tagName) {
                 "string" -> result += Entry(
                     name, Kind.STRING, element.textContent.orEmpty(), translatable,
-                    formatted, hasMarkup = hasElementChild(element)
+                    formatted, hasMarkup = hasElementChild(element), markupTags = elementTags(element)
                 )
                 "string-array", "integer-array" -> {
                     val kind = if (element.tagName == "integer-array") {
@@ -71,7 +72,8 @@ class ValuesResourceParser {
                             value = item.textContent.orEmpty(),
                             translatable = translatable && kind != Kind.INTEGER_ARRAY,
                             formatted = formatted,
-                            hasMarkup = hasElementChild(item)
+                            hasMarkup = hasElementChild(item),
+                            markupTags = elementTags(item)
                         )
                     }
                 }
@@ -83,7 +85,8 @@ class ValuesResourceParser {
                         translatable = translatable,
                         formatted = formatted,
                         quantity = item.getAttribute("quantity"),
-                        hasMarkup = hasElementChild(item)
+                        hasMarkup = hasElementChild(item),
+                        markupTags = elementTags(item)
                     )
                 }
             }
@@ -103,4 +106,7 @@ class ValuesResourceParser {
 
     private fun hasElementChild(element: Element): Boolean =
         childElements(element).isNotEmpty()
+
+    private fun elementTags(element: Element): List<String> =
+        childElements(element).flatMap { child -> listOf(child.tagName) + elementTags(child) }
 }
