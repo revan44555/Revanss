@@ -122,6 +122,40 @@ class ProjectZipInspectorTest {
         assertEquals("35", report.buildConfig.targetSdk)
     }
 
+    @Test
+    fun scansLayoutAndKotlinUiStringsWithoutScanningOtherAssets() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/layout/screen.xml" to """
+                <TextView android:text="Play now" android:hint="@string/name" />
+            """.trimIndent(),
+            "app/src/main/java/com/example/GameScreen.kt" to """
+                @Composable fun Screen() {
+                    Text("Settings")
+                    Button(onClick = {}) { Text(stringResource(R.string.play)) }
+                }
+            """.trimIndent(),
+            "app/src/main/assets/config.json" to """{"label":"Not a UI source"}"""
+        ))
+
+        assertEquals(
+            listOf("Play now", "Settings"),
+            report.hardcodedStringCandidates.map { it.value }
+        )
+    }
+
+    @Test
+    fun enforcesSourceScanByteBudget() {
+        val limited = ProjectZipInspector(
+            ProjectZipInspector.Limits(maxSourceScanBytes = 8)
+        )
+        val report = limited.inspect(zipOf(
+            "app/src/main/java/Example.kt" to """Text("This text is longer than the scan budget")"""
+        ))
+
+        assertTrue(report.hardcodedStringCandidates.isEmpty())
+        assertTrue(report.warnings.any { it.contains("source scan byte limit") || it.contains("source file/byte budget") })
+    }
+
     private fun zipOf(vararg files: Pair<String, String>): ByteArrayInputStream {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
