@@ -78,6 +78,26 @@ class GradleSettingsParserTest {
     }
 
     @Test
+    fun ignoresDirectivesInsideGroovySlashyStringsAndKeepsFollowingIncludes() {
+        val result = parser.parse("""
+            def pattern = /'include(":fake")'/
+            include ":app"
+        """.trimIndent())
+
+        assertEquals(listOf(":", ":app"), result.modules)
+    }
+
+    @Test
+    fun precomputesQuotedStringMaskForManyDirectiveLikeStrings() {
+        val fakeDeclarations = (1..2_000).joinToString("\n") {
+            """def note$it = "include(\":fake$it\")""""
+        }
+        val result = parser.parse(fakeDeclarations + "\ninclude(\":app\")")
+
+        assertEquals(listOf(":", ":app"), result.modules)
+    }
+
+    @Test
     fun preservesCommentMarkersInsideStringsAndRejectsInvalidModulePaths() {
         val result = parser.parse(
             """rootProject.name = "sample /* not a comment */"
