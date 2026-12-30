@@ -6,6 +6,7 @@ import java.io.InputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.CancellationException
 import java.util.zip.ZipInputStream
 
 /** Bounded, read-only inventory of a single APK. Does not extract or decode entries. */
@@ -154,9 +155,14 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                 .getOrNull()
         } else null
         val resourceTableReport = if (hasResourceTable && !resourceTableCaptureTooLarge) {
-            runCatching { ArscResourceTableInspector().inspect(resourceTableCapture.toByteArray()) }
-                .onFailure { warnings += "Resource table could not be decoded: " + (it.message ?: "invalid resources.arsc") }
-                .getOrNull()
+            try {
+                ArscResourceTableInspector().inspect(resourceTableCapture.toByteArray(), cancellationCheck)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                warnings += "Resource table could not be decoded: " + (error.message ?: "invalid resources.arsc")
+                null
+            }
         } else null
         if (resourceTableReport != null) warnings += resourceTableReport.warnings
         if (!hasResourceTable) warnings += "resources.arsc is missing; resource localization may be unavailable."
