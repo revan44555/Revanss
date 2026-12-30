@@ -113,81 +113,153 @@ class ResourceQaAnalyzer {
     private fun formatTokens(value: String): List<String> {
         val printf = Regex("""%(?:\d+\$)?[-#+ 0,(<]*\d*(?:\.\d+)?[tT]?[a-zA-Z]""")
             .findAll(value).map { it.value }.toList()
-        val messageFormat = mutableListOf<String>()
-        var index = 0
-
-        while (index < value.length) {
-            when (value[index])
-                '\'' -> {
-                    if (index + 1 < value.length && value[index + 1] == '\'') {
-                        index += 2
-                    } else if (index + 1 < value.length && value[index + 1] in "{}#|") {
-                        // ICU only starts apostrophe quoting before syntax characters.
-                        // Ignore braces inside quoted literals, but retain ordinary apostrophes.
-                        index++
-                        while (index < value.length) {
-                            if (value[index] == '\'' && index + 1 < value.length &&
-                                value[index + 1] == '\''
-                            ) {
-                                index += 2
-                            } else if (value[index] == '\'') {
-                                index++
-                                break
-                            } else {
-                                index++
-                            }
-                        }
-                    } else {
-                        index++
-                    }
-                }
-                '{' -> {
-                    var cursor = index + 1
-                    while (cursor < value.length && value[cursor].isWhitespace()) cursor++
-                    val argumentStart = cursor
-                    if (cursor < value.length &&
-                        (value[cursor].isLetter() || value[cursor] == '_' || value[cursor] in '0'..'9')
-                    ) {
-                        val numeric = value[cursor] in '0'..'9'
-                        while (cursor < value.length && (
-                            if (numeric) value[cursor] in '0'..'9'
-                            else value[cursor].isLetterOrDigit() || value[cursor] == '_' ||
-                                value[cursor] == '.' || value[cursor] == '-'
-                        )) {
-                            cursor++
-                        }
-                        val argument = value.substring(argumentStart, cursor)
-                        val validArgument = if (numeric) argument.all { it in '0'..'9' }
-                        else argument.firstOrNull()?.let { it.isLetter() || it == '_' } == true
-                        if (validArgument) {
-                            while (cursor < value.length && value[cursor].isWhitespace()) cursor++
-                            var type = ""
-                            if (cursor < value.length && value[cursor] == ',') {
-                                cursor++
-                                while (cursor < value.length && value[cursor].isWhitespace()) cursor++
-                                val typeStart = cursor
-                                while (cursor < value.length && value[cursor].isLetter()) cursor++
-                                type = value.substring(typeStart, cursor)
-                            }
-                            messageFormat += if (
-                                type == "plural" || type == "select" || type == "selectordinal"
-                            ) "{$argument,$type}" else "{$argument}"
-                            index = cursor
-                        } else {
-                            index++
-                        }
-                    } else {
-                        index++
-                    }
-                }
-                else -> index++
-            }
-        }
+        val messageFormat = IcuMessageFormatScanner(value).scan()
 
         val positionalPrintf = printf.all { POSITIONAL_PRINTF_TOKEN.containsMatchIn(it) }
         val printfSignature = if (positionalPrintf) printf.sorted() else printf
         return printfSignature + messageFormat.sorted()
     }
+    /**
+     * Scans ICU MessageFormat arguments without mistaking selector message bodies or
+     * apostrophe-quoted braces for argument placeholders.
+     */
+    private class IcuMessageFormatScanner(private val value: String) {
+        private val signatures = mutableListOf<String>()
+
+        fun scan(): List<String> {
+            scanMessage(0, stopAtClosingBrace = false)
+            return signatures.sorted()
+        }
+
+        private fun scanMessage(start: Int, stopAtClosingBrace: Boolean): Int {
+            var index = start
+            while (index < value.length) {
+                when (value[index]) {
+                    '\'' -> {
+                        if (index + 1 < value.length && value[index + 1] == '\'') {
+                            index += 2
+                        } else if (index + 1 < value.length && value[index + 1] in "{}#|") {
+                            index++
+                            while (index < value.length) {
+                                if (value[index] == '\'' && index + 1 < value.length &&
+                                    value[index + 1] == '\''
+                                ) {
+                                    index += 2
+                                } else if (value[index] == '\'') {
+                                    index++
+                                    break
+                                } else {
+                                    index++
+                                }
+                            }
+                        } else {
+                            index++
+                        }
+                    }
+                    '{' -> index = parseArgument(index)
+                    '}' -> {
+                        if (stopAtClosingBrace) return index + 1
+                        index++
+                    }
+                    else -> index++
+                }
+            }
+            return index
+        }
+
+        private fun parseArgument(open: Int): Int {
+            var cursor = open + 1
+            while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+            val nameStart = cursor
+            if (cursor >= value.length ||
+                !(value[cursor].isLetter() || value[cursor] == '_' || value[cursor] in '0'..'9')
+            ) return open + 1
+
+            val numeric = value[cursor] in '0'..'9'
+            while (cursor < value.length && (
+                if (numeric) value[cursor] in '0'..'9'
+                else value[cursor].isLetterOrDigit() || value[cursor] == '_' ||
+                    value[cursor] == '.' || value[cursor] == '-'
+            )) {
+                cursor++
+            }
+            val name = value.substring(nameStart, cursor)
+            if (numeric && !name.all { it in '0'..'9' }) return open + 1
+            while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+
+            if (cursor >= value.length || value[cursor] == '}') {
+                signatures += "{$name}"
+                return if (cursor < value.length) cursor + 1 else cursor
+            }
+            if (value[cursor] != ',') {
+                signatures += "{$name}"
+                return skipSimpleArgument(cursor)
+            }
+
+            cursor++
+            while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+            val typeStart = cursor
+            while (cursor < value.length && value[cursor].isLetter()) cursor++
+            val type = value.substring(typeStart, cursor)
+            if (type == "plural" || type == "select" || type == "selectordinal") {
+                signatures += "{$name,$type}"
+                while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+                if (cursor < value.length && value[cursor] == ',') cursor++
+                return scanComplexStyle(cursor)
+            }
+
+            signatures += "{$name}"
+            return skipSimpleArgument(cursor)
+        }
+
+        private fun scanComplexStyle(start: Int): Int {
+            var cursor = start
+            while (cursor < value.length) {
+                while (cursor < value.length &&
+                    (value[cursor].isWhitespace() || value[cursor] == ',')
+                ) cursor++
+                if (cursor >= value.length || value[cursor] == '}') {
+                    return if (cursor < value.length) cursor + 1 else cursor
+                }
+
+                // Selectors are keywords (one, other), exact values (=0), or offset:n.
+                while (cursor < value.length &&
+                    !value[cursor].isWhitespace() && value[cursor] != '{' &&
+                    value[cursor] != '}' && value[cursor] != ','
+                ) cursor++
+                while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+                if (cursor < value.length && value[cursor] == '{') {
+                    cursor = scanMessage(cursor + 1, stopAtClosingBrace = true)
+                } else if (cursor < value.length && value[cursor] == ',') {
+                    cursor++
+                } else if (cursor < value.length && value[cursor] == '}') {
+                    return cursor + 1
+                } else {
+                    return cursor
+                }
+            }
+            return cursor
+        }
+
+        private fun skipSimpleArgument(start: Int): Int {
+            var cursor = start
+            while (cursor < value.length) {
+                if (value[cursor] == '\'') {
+                    if (cursor + 1 < value.length && value[cursor + 1] == '\'') {
+                        cursor += 2
+                    } else {
+                        cursor++
+                    }
+                } else if (value[cursor] == '}') {
+                    return cursor + 1
+                } else {
+                    cursor++
+                }
+            }
+            return cursor
+        }
+    }
+
     private companion object {
         val POSITIONAL_PRINTF_TOKEN = Regex("""^%\d+\$""")
     }
