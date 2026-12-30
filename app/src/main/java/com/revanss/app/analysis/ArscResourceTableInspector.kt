@@ -74,7 +74,7 @@ class ArscResourceTableInspector(
         while (iterator.hasNext() && !budgetReached) {
             cancellationCheck()
             if (resources.size >= maxResources) {
-                warnings += "Resource count limit reached; inventory is partial."
+                addWarning(warnings, "Resource count limit reached; inventory is partial.")
                 break
             }
             val resource = iterator.next()
@@ -94,7 +94,7 @@ class ArscResourceTableInspector(
                     val valueType = value.valueType
                     if (valueType == ValueType.STRING || valueType?.isReference() == true) {
                         if (totalValues >= maxValues) {
-                            warnings += "Decoded value budget reached; resource inventory is partial."
+                            addWarning(warnings, "Decoded value budget reached; resource inventory is partial.")
                             budgetReached = true
                         } else {
                             val text = if (valueType == ValueType.STRING) {
@@ -105,7 +105,7 @@ class ArscResourceTableInspector(
                             val fitsCharacterBudget = text == null ||
                                 text.length <= maxDecodedCharacters - totalCharacters
                             if (!fitsCharacterBudget) {
-                                warnings += "A resource string exceeded the decoded-character budget and was skipped."
+                                addWarning(warnings, "A resource string exceeded the decoded-character budget and was skipped.")
                             }
                             val retainedText = text.takeIf { fitsCharacterBudget }
                             variants += ResourceVariant(config, valueType?.name ?: "unknown", retainedText)
@@ -165,8 +165,12 @@ class ArscResourceTableInspector(
             )
         }
 
-        if (table.size() == 0) warnings += "Resource table contains no package blocks."
+        if (table.size() == 0) addWarning(warnings, "Resource table contains no package blocks.")
         return Report(resources, resources.size, totalStringValues, complexCount, warnings.distinct())
+    }
+
+    private fun addWarning(warnings: MutableList<String>, message: String) {
+        if (warnings.size < MAX_WARNINGS && message !in warnings) warnings += message
     }
 
     private fun resolveStringReference(table: TableBlock, resourceId: Int): String? =
@@ -176,8 +180,9 @@ class ArscResourceTableInspector(
                 if (value?.valueType == ValueType.STRING) value.getValueAsString() else null
             }
         }.getOrNull()
-}
 
+    private companion object { const val MAX_WARNINGS = 100 }
+}
 
 /** Converts ARSCLib complex-map keys into stable localization metadata where semantics are known. */
 internal fun arscMapKeyName(resourceType: String?, mapKeyId: Int): String? {
