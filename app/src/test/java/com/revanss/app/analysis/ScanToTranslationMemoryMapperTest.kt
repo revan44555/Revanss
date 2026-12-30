@@ -1,39 +1,152 @@
 package com.revanss.app.analysis
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
 class ScanToTranslationMemoryMapperTest {
- @Test fun exactLocaleAndTranslatableOnly(){
-  val m=ScanManifest(resources=listOf(r("res-title",null,"Default"),r("res-title","en","English"),r("res-title","tr","Turkish"),r("res-internal",null,"Internal",false)),sourceStrings=emptyList())
-  val result=ScanToTranslationMemoryMapper.map(m,"en","tr")
-  assertEquals(1,result.resourceSegments);assertEquals("English",result.segments.single().sourceText)
-  assertEquals(TranslationMemoryEngine.Status.DRAFT,result.segments.single().status);assertEquals("",result.segments.single().targetText)
- }
- @Test fun defaultFallback(){
-  val m=ScanManifest(resources=listOf(r("res-default",null,"Default")),sourceStrings=emptyList())
-  val result=ScanToTranslationMemoryMapper.map(m,"en-US","tr")
-  assertEquals("Default",result.segments.single().sourceText);assertEquals("en-US",result.segments.single().sourceLocale)
- }
- @Test fun hardcodedFilterAndPlaceholder(){
-  val token="%1"+'$'+"s"
-  val m=ScanManifest(resources=emptyList(),sourceStrings=listOf(
-   ScanManifest.SourceStringItem("src-good","Main.kt",12,"Compose Text","Hello $token","HIGH","TRANSLATABLE","UI",listOf(token)),
-   ScanManifest.SourceStringItem("src-tech","Main.kt",13,"setText call","https://example.com","HIGH","TECHNICAL","URL")
-  ))
-  val result=ScanToTranslationMemoryMapper.map(m,"en","tr")
-  assertEquals(1,result.hardcodedSegments);assertEquals(token,result.segments.single().placeholderSignature)
-  assertEquals("HARDCODED_SCAN:Main.kt:12",result.segments.single().provenance)
- }
- @Test fun stableIdsAndOptionalHardcoded(){
-  val m=ScanManifest(resources=listOf(r("res-one",null,"Play")),sourceStrings=listOf(ScanManifest.SourceStringItem("src-one","Screen.kt",1,"Compose Text","Play","HIGH","TRANSLATABLE","UI")))
-  val a=ScanToTranslationMemoryMapper.map(m,"en","tr",false);val b=ScanToTranslationMemoryMapper.map(m,"en","tr",false)
-  assertEquals(a.segments.map{it.id},b.segments.map{it.id});assertEquals(1,a.segments.size)
-  assertFalse(a.segments.any{it.provenance.startsWith("HARDCODED_SCAN:")})
- }
- @Test fun rejectsSameLocale(){
-  try{ScanToTranslationMemoryMapper.map(ScanManifest(resources = emptyList(), sourceStrings = emptyList()),"en","en");throw AssertionError("expected invalid pair")}
-  catch(e:IllegalArgumentException){assertTrue(e.message.orEmpty().contains("locale"))}
- }
- private fun r(id:String,locale:String?,value:String,translatable:Boolean=true)=ScanManifest.ResourceItem(id,"values/strings.xml",locale,"title","STRING",value,translatable,true,null,false,emptyList())
+    @Test
+    fun selectsExactLocaleAndOnlyTranslatableResources() {
+        val manifest = ScanManifest(
+            resources = listOf(
+                resource("res-title", null, "Default"),
+                resource("res-title", "en", "English"),
+                resource("res-title", "tr", "Turkish"),
+                resource("res-internal", null, "Internal", translatable = false)
+            ),
+            sourceStrings = emptyList()
+        )
+
+        val result = ScanToTranslationMemoryMapper.map(manifest, "en", "tr")
+
+        assertEquals(1, result.resourceSegments)
+        assertEquals("English", result.segments.single().sourceText)
+        assertEquals(TranslationMemoryEngine.Status.DRAFT, result.segments.single().status)
+        assertEquals("", result.segments.single().targetText)
+    }
+
+    @Test
+    fun fallsBackToDefaultResourceWhenSourceLocaleIsMissing() {
+        val manifest = ScanManifest(
+            resources = listOf(resource("res-default", null, "Default")),
+            sourceStrings = emptyList()
+        )
+
+        val result = ScanToTranslationMemoryMapper.map(manifest, "en-US", "tr")
+
+        assertEquals("Default", result.segments.single().sourceText)
+        assertEquals("en-US", result.segments.single().sourceLocale)
+    }
+
+    @Test
+    fun mapsHardcodedTextAndPreservesPlaceholderSignature() {
+        val token = "%1" + '$' + "s"
+        val manifest = ScanManifest(
+            resources = emptyList(),
+            sourceStrings = listOf(
+                sourceString("src-good", "Main.kt", 12, "Hello $token", "TRANSLATABLE", listOf(token)),
+                sourceString("src-tech", "Main.kt", 13, "https://example.com", "TECHNICAL")
+            )
+        )
+
+        val result = ScanToTranslationMemoryMapper.map(manifest, "en", "tr")
+
+        assertEquals(1, result.hardcodedSegments)
+        assertEquals(token, result.segments.single().placeholderSignature)
+        assertEquals("HARDCODED_SCAN:Main.kt:12", result.segments.single().provenance)
+    }
+
+    @Test
+    fun retainsEachRepeatedTranslatableUseSiteAsItsOwnContextualDraft() {
+        val manifest = ScanManifest(
+            resources = emptyList(),
+            sourceStrings = listOf(
+                sourceString("src-menu", "Menu.kt", 8, "Continue", "DUPLICATE"),
+                sourceString("src-dialog", "Dialog.kt", 31, "Continue", "DUPLICATE"),
+                sourceString("src-url", "Web.kt", 5, "https://example.com", "TECHNICAL"),
+                sourceString("src-token", "Format.kt", 6, "%1" + '$' + "s", "PROTECTED"),
+                sourceString("src-short", "Button.kt", 7, "OK", "UNCERTAIN")
+            )
+        )
+
+        val result = ScanToTranslationMemoryMapper.map(manifest, "en", "tr")
+        val repeated = result.segments.sortedBy { it.provenance }
+
+        assertEquals(2, result.hardcodedSegments)
+        assertEquals(2, repeated.size)
+        assertEquals(setOf("Continue"), repeated.map { it.sourceText }.toSet())
+        assertEquals(
+            setOf("HARDCODED_SCAN:Dialog.kt:31", "HARDCODED_SCAN:Menu.kt:8"),
+            repeated.map { it.provenance }.toSet()
+        )
+        assertEquals(2, repeated.map { it.id }.distinct().size)
+        assertEquals(2, repeated.map { it.contextKey }.distinct().size)
+        assertTrue(repeated.all { it.status == TranslationMemoryEngine.Status.DRAFT })
+    }
+
+    @Test
+    fun keepsIdsStableAndCanOmitHardcodedStrings() {
+        val manifest = ScanManifest(
+            resources = listOf(resource("res-one", null, "Play")),
+            sourceStrings = listOf(sourceString("src-one", "Screen.kt", 1, "Play", "TRANSLATABLE"))
+        )
+
+        val first = ScanToTranslationMemoryMapper.map(manifest, "en", "tr", includeHardcoded = false)
+        val second = ScanToTranslationMemoryMapper.map(manifest, "en", "tr", includeHardcoded = false)
+
+        assertEquals(first.segments.map { it.id }, second.segments.map { it.id })
+        assertEquals(1, first.segments.size)
+        assertFalse(first.segments.any { it.provenance.startsWith("HARDCODED_SCAN:") })
+    }
+
+    @Test
+    fun rejectsSameLocalePair() {
+        val manifest = ScanManifest(resources = emptyList(), sourceStrings = emptyList())
+
+        val failure = runCatching {
+            ScanToTranslationMemoryMapper.map(manifest, "en", "en")
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure?.message.orEmpty().contains("locale"))
+    }
+
+    private fun resource(
+        id: String,
+        locale: String?,
+        value: String,
+        translatable: Boolean = true
+    ) = ScanManifest.ResourceItem(
+        id = id,
+        path = "res/values/strings.xml",
+        locale = locale,
+        name = "title",
+        kind = "STRING",
+        value = value,
+        translatable = translatable,
+        formatted = true,
+        quantity = null,
+        hasMarkup = false,
+        markupTags = emptyList()
+    )
+
+    private fun sourceString(
+        id: String,
+        path: String,
+        line: Int,
+        value: String,
+        classification: String,
+        protectedTokens: List<String> = emptyList()
+    ) = ScanManifest.SourceStringItem(
+        id = id,
+        path = path,
+        line = line,
+        attribute = "Compose Text",
+        value = value,
+        confidence = "HIGH",
+        classification = classification,
+        reason = "test fixture",
+        protectedTokens = protectedTokens
+    )
 }
