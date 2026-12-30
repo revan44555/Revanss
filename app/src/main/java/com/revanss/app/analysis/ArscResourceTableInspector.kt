@@ -2,6 +2,7 @@ package com.revanss.app.analysis
 
 import com.reandroid.arsc.chunk.TableBlock
 import com.reandroid.arsc.value.AttributeType
+import com.reandroid.arsc.value.ResConfig
 import com.reandroid.arsc.value.ResValueMap
 import com.reandroid.arsc.value.ValueType
 import java.io.ByteArrayInputStream
@@ -86,7 +87,8 @@ class ArscResourceTableInspector(
             while (entries.hasNext() && !budgetReached) {
                 cancellationCheck()
                 val entry = entries.next()
-                val config = entry.resConfig?.toString()?.ifBlank { "default" } ?: "unknown"
+                val resConfig = entry.resConfig
+                val config = resConfig?.toString()?.ifBlank { "default" } ?: "unknown"
                 configurations += config
 
                 val value = entry.resValue
@@ -100,7 +102,7 @@ class ArscResourceTableInspector(
                             val text = if (valueType == ValueType.STRING) {
                                 value.getValueAsString()
                             } else {
-                                resolveStringReference(table, value.data)
+                                resolveStringReference(table, value.data, resConfig)
                             }
                             val fitsCharacterBudget = text == null ||
                                 text.length <= maxDecodedCharacters - totalCharacters
@@ -125,20 +127,20 @@ class ArscResourceTableInspector(
                     for (map in maps) {
                         cancellationCheck()
                         if (totalValues >= maxValues) {
-                            warnings += "Decoded value budget reached; resource inventory is partial."
+                            addWarning(warnings, "Decoded value budget reached; resource inventory is partial.")
                             budgetReached = true
                             break
                         }
                         val valueType = map.valueType
                         val text = when {
                             valueType == ValueType.STRING -> map.getValueAsString()
-                            valueType?.isReference() == true -> resolveStringReference(table, map.data)
+                            valueType?.isReference() == true -> resolveStringReference(table, map.data, resConfig)
                             else -> null
                         }
                         val fitsCharacterBudget = text == null ||
                             text.length <= maxDecodedCharacters - totalCharacters
                         if (!fitsCharacterBudget) {
-                            warnings += "A resource string exceeded the decoded-character budget and was skipped."
+                            addWarning(warnings, "A resource string exceeded the decoded-character budget and was skipped.")
                         }
                         val retainedText = text.takeIf { fitsCharacterBudget }
                         val mapKeyName = arscMapKeyName(resource.type, map.nameId)
@@ -173,9 +175,11 @@ class ArscResourceTableInspector(
         if (warnings.size < MAX_WARNINGS && message !in warnings) warnings += message
     }
 
-    private fun resolveStringReference(table: TableBlock, resourceId: Int): String? {
+    private fun resolveStringReference(table: TableBlock, resourceId: Int, config: ResConfig?): String? {
         return try {
-            table.resolveReference(resourceId).firstNotNullOfOrNull { entry ->
+            val matches = if (config == null) table.resolveReference(resourceId)
+                else table.resolveReferenceWithConfig(resourceId, config)
+            matches.firstNotNullOfOrNull { entry ->
                 val value = entry.resValue
                 if (value?.valueType == ValueType.STRING) value.getValueAsString() else null
             }
