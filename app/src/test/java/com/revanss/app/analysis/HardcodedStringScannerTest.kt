@@ -1,0 +1,51 @@
+package com.revanss.app.analysis
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HardcodedStringScannerTest {
+    private val scanner = HardcodedStringScanner()
+
+    @Test
+    fun findsLiteralAndroidUiAttributesAndSkipsResourceReferences() {
+        val source = """
+            <TextView
+                android:text="Start game"
+                android:hint="@string/player_name"
+                android:contentDescription="Open inventory"
+                tools:text="Preview only" />
+        """.trimIndent()
+
+        val candidates = scanner.scan("app/src/main/res/layout/main.xml", source)
+
+        assertEquals(listOf("Start game", "Open inventory"), candidates.map { it.value })
+        assertTrue(candidates.all { it.confidence == HardcodedStringScanner.Confidence.HIGH })
+        assertEquals(listOf(2, 4), candidates.map { it.line })
+    }
+
+    @Test
+    fun findsComposeAndViewTextLiteralsButSkipsTechnicalValues() {
+        val source = """
+            Text("Welcome")
+            button.setText("Continue")
+            input.setHint("Player name")
+            image.contentDescription = "Character portrait"
+            Text("100%")
+            Text(stringResource(R.string.title))
+        """.trimIndent()
+
+        val candidates = scanner.scan("app/src/main/java/GameScreen.kt", source)
+
+        assertEquals(
+            listOf("Welcome", "Continue", "Player name", "Character portrait"),
+            candidates.map { it.value }
+        )
+        assertEquals(4, candidates.size)
+    }
+
+    @Test
+    fun ignoresUnsupportedFileTypes() {
+        assertTrue(scanner.scan("assets/data.json", """{"text":"Hello"}""").isEmpty())
+    }
+}
