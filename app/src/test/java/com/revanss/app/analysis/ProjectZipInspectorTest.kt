@@ -163,15 +163,35 @@ class ProjectZipInspectorTest {
     }
 
     @Test
-    fun classifiesRepeatedHardcodedUiValuesAsDuplicates() {
+    fun classifiesOnlyRepeatedTranslatableValuesAsDuplicates() {
         val report = inspector.inspect(zipOf(
-            "app/src/main/java/One.kt" to """Text("Continue")""",
-            "app/src/main/java/Two.kt" to """Text("Continue")"""
+            "app/src/main/java/One.kt" to """
+                Text("Continue")
+                Text("https://example.com/help")
+                Text("%1${'$'}s")
+                Text("OK")
+            """.trimIndent(),
+            "app/src/main/java/Two.kt" to """
+                Text("Continue")
+                Text("https://example.com/help")
+                Text("%1${'$'}s")
+                Text("OK")
+            """.trimIndent()
         ))
 
-        assertEquals(2, report.hardcodedStringCandidates.size)
-        assertTrue(report.hardcodedStringCandidates.all {
+        val byValue = report.hardcodedStringCandidates.groupBy { it.value }
+        assertEquals(2, byValue.getValue("Continue").size)
+        assertTrue(byValue.getValue("Continue").all {
             it.classification == HardcodedStringScanner.Classification.DUPLICATE
+        })
+        assertTrue(byValue.getValue("https://example.com/help").all {
+            it.classification == HardcodedStringScanner.Classification.TECHNICAL
+        })
+        assertTrue(byValue.getValue("%1\$s").all {
+            it.classification == HardcodedStringScanner.Classification.PROTECTED
+        })
+        assertTrue(byValue.getValue("OK").all {
+            it.classification == HardcodedStringScanner.Classification.UNCERTAIN
         })
     }
 

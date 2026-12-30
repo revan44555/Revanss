@@ -192,10 +192,17 @@ class ProjectZipInspector(
                     emptyList()
                 }
         }.take(5_000)
-        val duplicateValues = scannedCandidates.groupingBy { it.value }.eachCount()
-            .filterValues { it > 1 }.keys
+        val duplicateValues = scannedCandidates.asSequence()
+            .filter { it.classification == HardcodedStringScanner.Classification.TRANSLATABLE }
+            .groupingBy { it.value }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
         val hardcodedCandidates = scannedCandidates.map { candidate ->
-            if (candidate.value in duplicateValues) {
+            if (
+                candidate.classification == HardcodedStringScanner.Classification.TRANSLATABLE &&
+                candidate.value in duplicateValues
+            ) {
                 candidate.copy(classification = HardcodedStringScanner.Classification.DUPLICATE)
             } else {
                 candidate

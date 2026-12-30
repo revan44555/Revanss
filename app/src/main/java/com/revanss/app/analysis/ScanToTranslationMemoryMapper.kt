@@ -46,7 +46,10 @@ object ScanToTranslationMemoryMapper {
 
         val hardcoded = if (includeHardcoded) {
             manifest.sourceStrings.asSequence()
-                .filter { it.classification == HardcodedStringScanner.Classification.TRANSLATABLE.name }
+                .filter {
+                    it.classification == HardcodedStringScanner.Classification.TRANSLATABLE.name ||
+                        it.classification == HardcodedStringScanner.Classification.DUPLICATE.name
+                }
                 .filter { it.value.isNotBlank() }
                 .map { item ->
                     TranslationMemoryEngine.Segment(
