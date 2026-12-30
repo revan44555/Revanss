@@ -1,0 +1,20 @@
+# Sırlar
+local.properties
+secrets.properties
+.env
+.env.*
+*.jks
+*.keystore
+
+# Android / Gradle
+*.iml
+.gradle/
+.idea/
+build/
+captures/
+.cxx/
+.externalNativeBuild/
+*.apk
+*.aab
+
+.DS_Store
