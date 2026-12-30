@@ -38,12 +38,19 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed || currentGeneration != scanGeneration) return@runOnUiThread
                 result.onSuccess { report ->
+                    val config = report.buildConfig
                     scanSummaryText.text = buildString {
                         append(getString(R.string.scan_complete, report.entryCount))
                         append("\n")
                         append(getString(R.string.scan_gradle_roots, report.gradleRoots.size))
                         append("\n")
                         append(getString(R.string.scan_modules, report.modules.joinToString().ifBlank { "—" }))
+                        append("\n")
+                        append("Gradle: ${config.gradleVersion ?: "unknown"}")
+                        append(" · AGP: ${config.androidGradlePluginVersion ?: "unknown"}")
+                        append(" · Kotlin: ${config.kotlinVersion ?: "unknown"}")
+                        append("\n")
+                        append("SDK: compile ${config.compileSdk ?: "?"}, min ${config.minSdk ?: "?"}, target ${config.targetSdk ?: "?"}")
                         append("\n")
                         append(getString(R.string.scan_manifests, report.manifests.size))
                         append("\n")
@@ -78,7 +85,6 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        // Invalidate any pending scan callback before this Activity releases its views.
         scanGeneration++
         super.onDestroy()
     }
