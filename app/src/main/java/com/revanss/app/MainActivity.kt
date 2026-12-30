@@ -59,7 +59,12 @@ class MainActivity : ComponentActivity() {
                         append("\n")
                         append(getString(R.string.scan_resource_entries, report.resourceEntries.size))
                         append("\n")
-                        append("Hardcoded UI string candidates: ${report.hardcodedStringCandidates.size}")
+                        val classifications = report.hardcodedStringCandidates.groupingBy { it.classification }.eachCount()
+                        append("Hardcoded UI candidates: ${report.hardcodedStringCandidates.size}")
+                        append(" · translatable: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.TRANSLATABLE] ?: 0}")
+                        append(" · protected: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.PROTECTED] ?: 0}")
+                        append(" · technical: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.TECHNICAL] ?: 0}")
+                        append(" · uncertain: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.UNCERTAIN] ?: 0}")
                         append("\n")
                         append(getString(R.string.scan_locales, report.localeQualifiers.joinToString().ifBlank { "—" }))
                         if (report.warnings.isNotEmpty()) {
