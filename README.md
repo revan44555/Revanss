@@ -41,7 +41,7 @@ flowchart LR
 - **Native client:** Kotlin Android app scaffold with a ZIP project picker.
 - **Project inspection:** read-only ZIP inventory with path and size limits.
 - **Resource parsing:** secure parsing for strings, string arrays, integer arrays, and plurals, integrated into the inventory report.
-- **Hardcoded text discovery:** first-pass scanner for common XML/Kotlin/Java UI text sinks, with bounded source scanning and candidate confidence labels.
+- **Hardcoded text discovery:** first-pass scanner for common XML/Kotlin/Java UI text sinks, with bounded source scanning, confidence labels, and heuristic translatable/protected/technical/duplicate/uncertain classifications.
 - **Verification:** Android CI Run #5 passed JVM unit tests and debug APK assembly before the latest scanner changes; the latest scanner changes still need CI verification.
 
 <sub>Phase 1 and Phase 2 are in progress. Their exit gates have not been met.</sub>
