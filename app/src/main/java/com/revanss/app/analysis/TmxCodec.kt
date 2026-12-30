@@ -51,7 +51,6 @@ object TmxCodec {
         val sourceTag = canonicalLocale(sourceLocale)
         val targetTag = canonicalLocale(targetLocale)
         // DTD declarations are rejected above. Keep parser defaults to avoid
-        // optional feature-toggle differences across Android/JVM SafeXmlPullParser builds.
         val parser = SafeXmlPullParser().apply {
             setInput(StringReader(xml))
         }
