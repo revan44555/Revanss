@@ -12,7 +12,7 @@ The first milestone is inspection and localization planning, not APK rebuilding.
 
 ## APK-first milestones
 1. Intake and archive safety: accept one APK; stream without extraction; enforce entry count, per-entry and total expanded-size limits; reject absolute/traversal/backslash/NUL/duplicate paths; inventory manifest, resources, DEX, native libraries and assets; compute SHA-256; report partial inputs honestly.
-2. Android metadata: decode binary AndroidManifest.xml and resources.arsc using maintained tooling or an isolated parser; record package, version, SDK levels, split name, label and signing certificate.
+2. Android metadata: decode binary AndroidManifest.xml and resources.arsc; record package, version, SDK levels, split name, label and signing certificate. The first bounded binary-XML parser now extracts package/split/version, SDK declarations, application label literals/resource references, and permission names. Resource references remain unresolved until the resource-table phase.
 3. Resource discovery: decode resource table and binary XML; extract strings, arrays, plurals, menus, layouts and supported XML text; preserve IDs, qualifiers, formatting, markup and provenance; detect language splits.
 4. DEX and asset discovery: enumerate all DEX files and identify UI-string candidates. DEX is discovery-only in MVP; no automatic bytecode rewriting. Add bounded format-specific asset parsers only for known formats.
 5. Translation and review: reuse Translation Memory and glossary; keep stable IDs and source fingerprints; require human approval; preserve original locale and emit reversible patch manifest.
@@ -27,6 +27,7 @@ Actions is appropriate for building Revanss from trusted repository source. It i
 
 ## First milestone acceptance criteria
 - Valid APK inventory completes without extraction.
+- Binary AndroidManifest.xml metadata is decoded with explicit size/chunk/string/attribute bounds; UTF-8 and UTF-16 string pools are covered by JVM tests.
 - SHA-256 is deterministic.
 - Duplicate and unsafe entry names are rejected.
 - Entry-count and expanded-size limits stop processing predictably.
