@@ -218,7 +218,7 @@ class ProjectZipInspectorTest {
         assertTrue(byValue.getValue("https://example.com/help").all {
             it.classification == HardcodedStringScanner.Classification.TECHNICAL
         })
-        assertTrue(byValue.getValue("%1${'.all {
+        assertTrue(byValue.getValue("%1\$s").all {
             it.classification == HardcodedStringScanner.Classification.PROTECTED
         })
         assertTrue(byValue.getValue("OK").all {
