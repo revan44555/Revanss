@@ -37,7 +37,7 @@ flowchart LR
 - Every implementation batch updates this roadmap alongside the relevant code and tests.
 - Related implementation, tests, and documentation should ship as one reviewed commit and one push per work package.
 - Delete/rename obsolete workflow definitions when replacing CI; preserve historical Actions records but do not keep duplicate active workflows.
-- Android CI runs automatically on pushes to `main` and also supports manual workflow dispatch. The active workflow is `revanss-android-verification.yml`; it replaces the former `android.yml` definition.
+- Android CI runs automatically on pushes to `main`, pull requests targeting `main`, and manual workflow dispatch. The active workflow is `revanss-android-verification.yml`; it replaces the former `android.yml` definition.
 
 ## Execution contract
 
@@ -200,6 +200,8 @@ flowchart LR
 **Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Earlier CI runs #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Run #6 exposed a Kotlin compile error in the plural-category constant and a malformed analyzer regression-test fixture; both are rewritten in the current correction batch and the new CI result must be checked. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
+
+- **2026-12-30** — Extended the active Android verification workflow to run on pull requests targeting `main`, in addition to `main` pushes and manual dispatch. CI result for this change remains pending.
 
 - **2026-12-30** — Deepened localization research with context packets, approval-gated TM match tiers, glossary enforcement, source-hash change detection, locale-aware CLDR plural handling, Android pseudolocale/RTL preflight, CI Lint and risk-based review. Fixed the malformed ZIP QA test fixture that caused CI Run #5 to fail at Kotlin test compilation; corrected printf/ICU placeholder signature parsing and added plural quantity validation plus regression tests. Latest CI verification pending.
 
