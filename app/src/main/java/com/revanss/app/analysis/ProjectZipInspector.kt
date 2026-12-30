@@ -67,7 +67,7 @@ class ProjectZipInspector(
                 val captureBuildConfig = !duplicatePath && !entry.isDirectory && (
                     fileName == "build.gradle" || fileName == "build.gradle.kts" ||
                         fileName == "gradle-wrapper.properties" ||
-                        (fileName == "libs.versions.toml" && path.contains("/gradle/"))
+                        fileName == "libs.versions.toml"
                     )
                 val captured = if (captureValuesXml || captureSettings || captureBuildConfig) {
                     ByteArrayOutputStream()
