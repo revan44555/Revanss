@@ -63,8 +63,9 @@ class TranslationMemoryEngineTest {
         val decomposed = "Cafe\u0301\r\nmenu"
         assertEquals(TranslationMemoryEngine.MatchTier.CONTEXT_EXACT,
             engine.findMatches(query(sourceText = decomposed), listOf(composed)).single().tier)
-        assertTrue(engine.findMatches(query(sourceText = "Café  menu"),
-            listOf(segment(sourceText = "Café menu"))).isEmpty())
+        val spacingDifference = engine.findMatches(query(sourceText = "Café  menu"),
+            listOf(segment(sourceText = "Café menu"))).single()
+        assertEquals(TranslationMemoryEngine.MatchTier.FUZZY, spacingDifference.tier)
     }
 
     @Test fun sourceEditDowngradesExactMatchToFuzzySuggestion() {
