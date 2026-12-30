@@ -68,7 +68,8 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                 cancellationCheck()
                 val item = zip.nextEntry ?: break
                 val path = validatePath(item.name)
-                if (!seenPaths.add(path)) throw InspectionException("Duplicate APK entry: $path")
+                val pathKey = path.removeSuffix("/")
+                if (!seenPaths.add(pathKey)) throw InspectionException("Duplicate APK entry: $path")
                 if (entries.size >= limits.maxEntries) {
                     throw InspectionException("APK entry count exceeds ${limits.maxEntries}")
                 }
@@ -91,8 +92,9 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                 }
 
                 val compressedBytes = item.compressedSize.takeIf { it >= 0L }
-                if (compressedBytes != null && compressedBytes > 0L &&
-                    entryBytes.toDouble() / compressedBytes.toDouble() > limits.maxCompressionRatio.toDouble()
+                if (compressedBytes != null &&
+                    ((compressedBytes == 0L && entryBytes > 0L) ||
+                        (compressedBytes > 0L && entryBytes.toDouble() / compressedBytes.toDouble() > limits.maxCompressionRatio.toDouble()))
                 ) {
                     throw InspectionException("APK compression ratio exceeds limit: $path")
                 }
