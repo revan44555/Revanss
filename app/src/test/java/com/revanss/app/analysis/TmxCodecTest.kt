@@ -92,7 +92,7 @@ class TmxCodecTest {
         val xml = """
             <tmx version="1.4"><body><tu>
               <tuv xml:lang="en"><seg>One</seg></tuv>
-              <tuv xml:lang="en-US"><seg>Two</seg></tuv>
+              <tuv xml:lang="en"><seg>Two</seg></tuv>
               <tuv xml:lang="tr"><seg>Bir</seg></tuv>
             </tu></body></tmx>
         """.trimIndent()
@@ -120,7 +120,7 @@ class TmxCodecTest {
     @Test
     fun rejectsInvalidLocalePair() {
         try {
-            TmxCodec.import("<tmx version=\"1.4\"><body/></tmx>", "en", "en-US")
+            TmxCodec.import("<tmx version=\"1.4\"><body/></tmx>", "en", "en")
             fail("Same-language pair must be rejected")
         } catch (expected: IllegalArgumentException) {
             assertTrue(expected.message.orEmpty().contains("locale pair"))

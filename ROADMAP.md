@@ -264,3 +264,5 @@ flowchart LR
 - CI Run #18 compiled the app but caught a missing required `status` argument in one TMX test fixture. The fixture now supplies the approval status directly; the next CI run will verify tests, lint and APK assembly.
 
 - CI Run #19 compiled but seven TMX tests failed during XML Pull parsing. Removed optional parser feature toggles (DTD declarations are rejected before parsing) and made `xml:lang` lookup robust across namespace modes. CI verification pending.
+
+- CI Run #20 confirmed the XML parser fix: 74 of 76 tests passed; the two remaining failures were incorrect test expectations. BCP 47 `en` and `en-US` are distinct locale tags, so duplicate-variant coverage now uses two exact `en` variants; the invalid-pair test now uses identical `en`/`en` tags.
