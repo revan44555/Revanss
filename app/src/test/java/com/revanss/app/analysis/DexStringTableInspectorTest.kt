@@ -16,7 +16,7 @@ class DexStringTableInspectorTest {
         assertEquals("035", report.version)
         assertEquals(3, report.declaredStringCount)
         assertEquals(listOf("Main menu", "A\u0000B", "Game \uD83D\uDE80"), report.strings.map { it.value })
-        assertEquals(3 + 3 + 7, report.decodedCharacterCount)
+        assertEquals(9 + 3 + 7, report.decodedCharacterCount)
     }
 
     @Test
