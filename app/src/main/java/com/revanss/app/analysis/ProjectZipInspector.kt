@@ -3,7 +3,6 @@ package com.revanss.app.analysis
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.util.Locale
 import java.util.zip.ZipInputStream
 
 /** Read-only ZIP inventory. Entries are never extracted, so paths cannot escape a destination. */
@@ -106,7 +105,7 @@ class ProjectZipInspector(
         }.distinct().sorted()
         val locales = resourceDirs.mapNotNull { directory ->
             val name = directory.substringAfterLast('/')
-            if (!name.startsWith("values-")) null else name.removePrefix("values-").takeIf(::looksLikeLocale)
+            if (!name.startsWith("values-")) null else extractLocaleQualifier(name.removePrefix("values-"))
         }.distinct().sorted()
         val stringsFiles = paths.filter {
             it.substringAfterLast('/') in setOf("strings.xml", "plurals.xml") && "/res/values" in "/$it"
