@@ -15,24 +15,30 @@ class GradleSettingsParser {
         val modules = linkedSetOf<String>()
         modules += ":"
 
-        KOTLIN_INCLUDE.findAll(script).forEach { match ->
-            QUOTED_PATH.findAll(match.groupValues[1]).forEach { quoted ->
-                normalizeModule(quoted.groupValues[1])?.let(modules::add)
+        KOTLIN_INCLUDE.findAll(script)
+            .filterNot { isInsideString(script, it.range.first) }
+            .forEach { match ->
+                QUOTED_PATH.findAll(match.groupValues[1]).forEach { quoted ->
+                    normalizeModule(quoted.groupValues[1])?.let(modules::add)
+                }
             }
-        }
-        GROOVY_INCLUDE.findAll(script).forEach { match ->
-            QUOTED_PATH.findAll(match.groupValues[1]).forEach { quoted ->
-                normalizeModule(quoted.groupValues[1])?.let(modules::add)
+        GROOVY_INCLUDE.findAll(script)
+            .filterNot { isInsideString(script, it.range.first) }
+            .forEach { match ->
+                QUOTED_PATH.findAll(match.groupValues[1]).forEach { quoted ->
+                    normalizeModule(quoted.groupValues[1])?.let(modules::add)
+                }
             }
-        }
 
         val directories = linkedMapOf<String, String>()
-        PROJECT_DIR.findAll(script).forEach { match ->
-            val module = normalizeModule(match.groupValues[1]) ?: return@forEach
-            val directory = normalizeDirectory(match.groupValues[2]) ?: return@forEach
-            modules += module
-            directories[module] = directory
-        }
+        PROJECT_DIR.findAll(script)
+            .filterNot { isInsideString(script, it.range.first) }
+            .forEach { match ->
+                val module = normalizeModule(match.groupValues[1]) ?: return@forEach
+                val directory = normalizeDirectory(match.groupValues[2]) ?: return@forEach
+                modules += module
+                directories[module] = directory
+            }
 
         return Result(modules.toList().sorted(), directories.toSortedMap())
     }
@@ -46,11 +52,34 @@ class GradleSettingsParser {
     }
 
     private fun normalizeDirectory(value: String): String? {
-        val candidate = value.trim().replace('\\', '/').trim('/')
-        if (candidate.isBlank() || candidate.startsWith('/') ||
+        val raw = value.trim().replace('\\', '/')
+        if (raw.isBlank() || raw.startsWith('/') || Regex("^[A-Za-z]:").containsMatchIn(raw)) return null
+        val candidate = raw.trimEnd('/')
+        if (candidate.isBlank() ||
             candidate.split('/').any { it.isBlank() || it == "." || it == ".." }
         ) return null
         return candidate
+    }
+
+    /** True when the character at [position] is inside an ordinary quoted literal. */
+    private fun isInsideString(source: String, position: Int): Boolean {
+        var index = 0
+        var quote: Char? = null
+        while (index < position) {
+            val current = source[index]
+            if (quote != null) {
+                if (current == '\\' && index + 1 < position) {
+                    index += 2
+                    continue
+                }
+                if (current == quote) quote = null
+                index++
+                continue
+            }
+            if (current == '\'' || current == '"') quote = current
+            index++
+        }
+        return quote != null
     }
 
     /**

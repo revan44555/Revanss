@@ -78,6 +78,10 @@ flowchart LR
 
 ## Phase 2 — Ingestion & deterministic analyzer
 
+**Progress update · 2026-12-30**
+- Gradle settings parsing now ignores `include`/`projectDir` lookalikes inside ordinary quoted strings and rejects absolute POSIX/Windows project-directory paths before normalizing relative paths. Added regression tests; CI verification pending.
+
+
 **Progress · 2026-12-30**
 - Added a static Gradle settings parser for common Groovy/Kotlin include syntax and custom `projectDir = file(...)` mappings. ZIP inventory now reports included module paths and resolved project directories; the import summary displays discovered module names. Tests cover Kotlin/Groovy includes, nested module paths, custom mappings, and comment handling. Test execution and Android build verification remain pending.
 

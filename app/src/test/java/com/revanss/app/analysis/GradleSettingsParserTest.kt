@@ -51,6 +51,33 @@ class GradleSettingsParserTest {
     }
 
     @Test
+    fun ignoresFakeDirectivesInsideOrdinaryQuotedStrings() {
+        val source = """
+            val note = "include(\":fake\")"
+            val mapping = "project(\":fakeDir\").projectDir = file(\"fake\")"
+            val groovyNote = 'include(":alsoFake")'
+            include(":app")
+        """.trimIndent()
+
+        val result = parser.parse(source)
+
+        assertEquals(listOf(":", ":app"), result.modules)
+        assertTrue(result.projectDirectories.isEmpty())
+    }
+
+    @Test
+    fun rejectsAbsoluteWindowsAndParentProjectDirectories() {
+        val result = parser.parse("""
+            include(":app", ":windows", ":parent")
+            project(":app").projectDir = file("/external/path")
+            project(":windows").projectDir = file("C:/external/path")
+            project(":parent").projectDir = file("../outside")
+        """.trimIndent())
+
+        assertTrue(result.projectDirectories.isEmpty())
+    }
+
+    @Test
     fun preservesCommentMarkersInsideStringsAndRejectsInvalidModulePaths() {
         val result = parser.parse(
             """rootProject.name = "sample /* not a comment */"
