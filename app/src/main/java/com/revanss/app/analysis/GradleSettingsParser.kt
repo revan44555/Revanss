@@ -40,6 +40,7 @@ class GradleSettingsParser {
     private fun normalizeModule(value: String): String? {
         val candidate = value.trim()
         if (!candidate.startsWith(":") || candidate == ":" || candidate.endsWith(":")) return null
+        if (candidate.contains('/') || candidate.contains('\\') || candidate.any(Char::isWhitespace)) return null
         if (candidate.split(':').drop(1).any { it.isBlank() || it == "." || it == ".." }) return null
         return candidate
     }
@@ -52,17 +53,87 @@ class GradleSettingsParser {
         return candidate
     }
 
-    private fun stripComments(source: String): String =
-        source.replace(BLOCK_COMMENT, "").replace(LINE_COMMENT, "")
+    /**
+     * Removes Groovy/Kotlin comments without treating comment markers inside quoted
+     * strings as comments. Newlines are retained so line-oriented patterns keep working.
+     */
+    private fun stripComments(source: String): String {
+        val output = StringBuilder(source.length)
+        var index = 0
+        var quote: Char? = null
+        var tripleQuoted = false
+
+        while (index < source.length) {
+            val current = source[index]
+            if (quote != null) {
+                if (current == '\\' && !tripleQuoted && index + 1 < source.length) {
+                    output.append(current).append(source[index + 1])
+                    index += 2
+                    continue
+                }
+                if (tripleQuoted && index + 2 < source.length &&
+                    source[index] == quote && source[index + 1] == quote && source[index + 2] == quote
+                ) {
+                    output.append(quote).append(quote).append(quote)
+                    index += 3
+                    quote = null
+                    tripleQuoted = false
+                    continue
+                }
+                output.append(current)
+                if (!tripleQuoted && current == quote) quote = null
+                index++
+                continue
+            }
+
+            if ((current == '\'' || current == '"') && index + 2 < source.length &&
+                source[index + 1] == current && source[index + 2] == current
+            ) {
+                quote = current
+                tripleQuoted = true
+                output.append(current).append(current).append(current)
+                index += 3
+                continue
+            }
+            if (current == '\'' || current == '"') {
+                quote = current
+                output.append(current)
+                index++
+                continue
+            }
+            if (current == '/' && index + 1 < source.length && source[index + 1] == '/') {
+                while (index < source.length && source[index] != '\n') {
+                    output.append(' ')
+                    index++
+                }
+                continue
+            }
+            if (current == '/' && index + 1 < source.length && source[index + 1] == '*') {
+                output.append("  ")
+                index += 2
+                while (index < source.length) {
+                    if (index + 1 < source.length && source[index] == '*' && source[index + 1] == '/') {
+                        output.append("  ")
+                        index += 2
+                        break
+                    }
+                    val skipped = source[index++]
+                    output.append(if (skipped == '\n') '\n' else ' ')
+                }
+                continue
+            }
+            output.append(current)
+            index++
+        }
+        return output.toString()
+    }
 
     private companion object {
-        val KOTLIN_INCLUDE = Regex("""(?m)\binclude\s*\(([^)]*)\)""")
-        val GROOVY_INCLUDE = Regex("""(?m)\binclude\s+((?:['"][^'"]+['"]\s*,?\s*)+)""")
+        val KOTLIN_INCLUDE = Regex("""(?m)\\binclude\\s*\\(([^)]*)\\)""")
+        val GROOVY_INCLUDE = Regex("""(?m)\\binclude\\s+((?:['"][^'"]+['"]\\s*,?\\s*)+)""")
         val QUOTED_PATH = Regex("""["'](:[^"']+)["']""")
         val PROJECT_DIR = Regex(
-            """(?m)project\s*\(\s*["'](:[^"']+)["']\s*\)\s*\.projectDir\s*=\s*file\s*\(\s*["']([^"']+)["']\s*\)"""
+            """(?m)project\\s*\\(\\s*["'](:[^"']+)["']\\s*\\)\\s*\\.projectDir\\s*=\\s*file\\s*\\(\\s*["']([^"']+)["']\\s*\\)"""
         )
-        val BLOCK_COMMENT = Regex("""(?s)/\*.*?\*/""")
-        val LINE_COMMENT = Regex("""(?m)^\s*//.*$""")
     }
 }
