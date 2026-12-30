@@ -63,6 +63,9 @@ class AndroidBuildConfigParser {
         )
     }
 
+    private fun firstCapture(source: String, patterns: List<Regex>): String? =
+        patterns.firstNotNullOfOrNull { capture(source, it) }
+
     private fun capture(source: String, pattern: Regex): String? =
         pattern.find(source)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
 }
