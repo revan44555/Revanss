@@ -3,6 +3,7 @@ package com.revanss.app.analysis
 import com.reandroid.arsc.chunk.TableBlock
 import com.reandroid.arsc.value.ValueType
 import java.io.ByteArrayInputStream
+import java.util.concurrent.CancellationException
 
 /** Bounded adapter around ARSCLib for read-only resources.arsc discovery. */
 class ArscResourceTableInspector(
@@ -12,6 +13,12 @@ class ArscResourceTableInspector(
     private val maxDecodedCharacters: Int = 4 * 1024 * 1024
 ) {
     data class ComplexItem(val mapKeyId: Int, val valueType: String, val text: String?)
+    data class ResourceVariant(
+        val configuration: String,
+        val valueType: String,
+        val text: String?,
+        val mapKeyId: Int? = null
+    )
     data class Resource(
         val resourceId: String,
         val packageName: String?,
@@ -19,7 +26,8 @@ class ArscResourceTableInspector(
         val name: String?,
         val configurations: List<String>,
         val stringValues: List<String>,
-        val complexItems: List<ComplexItem>
+        val complexItems: List<ComplexItem>,
+        val variants: List<ResourceVariant> = emptyList()
     )
     data class Report(
         val resources: List<Resource>,
@@ -34,27 +42,33 @@ class ArscResourceTableInspector(
         require(maxTableBytes > 0 && maxResources > 0 && maxValues > 0 && maxDecodedCharacters > 0)
     }
 
-    fun inspect(bytes: ByteArray): Report {
+    fun inspect(bytes: ByteArray, cancellationCheck: () -> Unit = {}): Report {
         if (bytes.isEmpty() || bytes.size > maxTableBytes) {
             throw ParseException("resources.arsc is empty or exceeds the configured size limit.")
         }
+        cancellationCheck()
         val table = TableBlock()
         try {
             table.readBytes(ByteArrayInputStream(bytes))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             throw ParseException(
                 "ARSCLib could not decode resources.arsc: " + (error.message ?: "invalid table"),
                 error
             )
         }
+        cancellationCheck()
 
         val resources = mutableListOf<Resource>()
         val warnings = mutableListOf<String>()
         var totalValues = 0
         var totalCharacters = 0
         var complexCount = 0
+        var budgetReached = false
         val iterator = table.resources
-        while (iterator.hasNext()) {
+        while (iterator.hasNext() && !budgetReached) {
+            cancellationCheck()
             if (resources.size >= maxResources) {
                 warnings += "Resource count limit reached; inventory is partial."
                 break
@@ -63,18 +77,31 @@ class ArscResourceTableInspector(
             val configurations = mutableListOf<String>()
             val scalarValues = mutableListOf<String>()
             val complexItems = mutableListOf<ComplexItem>()
+            val variants = mutableListOf<ResourceVariant>()
             val entries = resource.iterator()
-            while (entries.hasNext()) {
+            while (entries.hasNext() && !budgetReached) {
+                cancellationCheck()
                 val entry = entries.next()
-                val config = entry.resConfig
-                configurations += config?.toString()?.ifBlank { "default" } ?: "unknown"
+                val config = entry.resConfig?.toString()?.ifBlank { "default" } ?: "unknown"
+                configurations += config
 
                 val value = entry.resValue
-                if (value != null && value.valueType == ValueType.STRING) {
-                    val text = value.getValueAsString().orEmpty()
-                    if (appendValue(text, scalarValues, warnings, totalCharacters)) {
-                        totalValues++
-                        totalCharacters += text.length
+                if (value != null) {
+                    val valueType = value.valueType
+                    if (valueType == ValueType.STRING || valueType?.isReference() == true) {
+                        val text = if (valueType == ValueType.STRING) {
+                            value.getValueAsString()
+                        } else {
+                            resolveStringReference(table, value.data)
+                        }
+                        if (!recordVariant(
+                                ResourceVariant(config, valueType?.name ?: "unknown", text),
+                                variants, warnings, totalValues, totalCharacters
+                            ).also { if (it) { totalValues++; if (text != null) totalCharacters += text.length } }) {
+                            budgetReached = true
+                        } else if (text != null && text !in scalarValues) {
+                            scalarValues += text
+                        }
                     }
                 }
 
@@ -82,8 +109,10 @@ class ArscResourceTableInspector(
                 if (maps != null && maps.size() > 0) {
                     complexCount++
                     for (map in maps) {
+                        cancellationCheck()
                         if (totalValues >= maxValues || totalCharacters >= maxDecodedCharacters) {
                             warnings += "Decoded value budget reached; resource inventory is partial."
+                            budgetReached = true
                             break
                         }
                         val valueType = map.valueType
@@ -92,18 +121,18 @@ class ArscResourceTableInspector(
                             valueType?.isReference() == true -> resolveStringReference(table, map.data)
                             else -> null
                         }
-                        if (text != null && text.length <= maxDecodedCharacters - totalCharacters) {
-                            complexItems += ComplexItem(map.nameId, valueType?.name ?: "unknown", text)
-                            totalValues++
-                            totalCharacters += text.length
-                        } else {
-                            complexItems += ComplexItem(map.nameId, valueType?.name ?: "unknown", null)
+                        val candidate = ResourceVariant(config, valueType?.name ?: "unknown", text, map.nameId)
+                        if (text != null && text.length > maxDecodedCharacters - totalCharacters) {
+                            warnings += "A resource string exceeded the decoded-character budget and was skipped."
+                            variants += candidate.copy(text = null)
+                            complexItems += ComplexItem(map.nameId, candidate.valueType, null)
+                            continue
                         }
+                        variants += candidate
+                        complexItems += ComplexItem(map.nameId, candidate.valueType, text)
+                        totalValues++
+                        if (text != null) totalCharacters += text.length
                     }
-                }
-                if (totalValues >= maxValues || totalCharacters >= maxDecodedCharacters) {
-                    warnings += "Decoded value budget reached; resource inventory is partial."
-                    break
                 }
             }
             resources += Resource(
@@ -113,7 +142,8 @@ class ArscResourceTableInspector(
                 name = resource.name,
                 configurations = configurations.distinct(),
                 stringValues = scalarValues,
-                complexItems = complexItems
+                complexItems = complexItems,
+                variants = variants
             )
         }
 
@@ -121,17 +151,24 @@ class ArscResourceTableInspector(
         return Report(resources, resources.size, totalValues, complexCount, warnings.distinct())
     }
 
-    private fun appendValue(
-        value: String,
-        destination: MutableList<String>,
+    private fun recordVariant(
+        variant: ResourceVariant,
+        destination: MutableList<ResourceVariant>,
         warnings: MutableList<String>,
-        decodedCharacters: Int
+        totalValues: Int,
+        totalCharacters: Int
     ): Boolean {
-        if (value.length > maxDecodedCharacters - decodedCharacters) {
-            warnings += "A resource string exceeded the decoded-character budget and was skipped."
+        if (totalValues >= maxValues) {
+            warnings += "Decoded value budget reached; resource inventory is partial."
             return false
         }
-        if (value !in destination) destination += value
+        val text = variant.text
+        if (text != null && text.length > maxDecodedCharacters - totalCharacters) {
+            warnings += "A resource string exceeded the decoded-character budget and was skipped."
+            destination += variant.copy(text = null)
+            return true
+        }
+        destination += variant
         return true
     }
 
