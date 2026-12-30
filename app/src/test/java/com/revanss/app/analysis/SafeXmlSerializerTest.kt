@@ -3,7 +3,6 @@ package com.revanss.app.analysis
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.StringWriter
-import java.util.concurrent.CancellationException
 import javax.xml.parsers.SAXParserFactory
 import org.xml.sax.InputSource
 
