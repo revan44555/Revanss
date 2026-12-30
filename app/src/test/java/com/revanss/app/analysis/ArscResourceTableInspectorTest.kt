@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.CancellationException
 
 class ArscResourceTableInspectorTest {
     @Test
@@ -21,7 +22,26 @@ class ArscResourceTableInspectorTest {
         val resource = report.resources.single { it.type == "string" && it.name == "app_name" }
         assertEquals("com.example.game", resource.packageName)
         assertEquals(listOf("Example Game"), resource.stringValues)
+        assertEquals(1, resource.variants.size)
+        assertEquals("STRING", resource.variants.single().valueType)
+        assertEquals("Example Game", resource.variants.single().text)
         assertTrue(resource.resourceId.startsWith("0x7f"))
+    }
+
+    @Test
+    fun propagatesCancellationBeforeResourceIteration() {
+        val table = TableBlock()
+        table.newPackage(0x7f, "com.example.game")
+        table.refreshFull()
+        val output = ByteArrayOutputStream()
+        table.writeBytes(output)
+
+        val failure = runCatching {
+            ArscResourceTableInspector().inspect(output.toByteArray()) {
+                throw CancellationException("cancelled")
+            }
+        }.exceptionOrNull()
+        assertTrue(failure is CancellationException)
     }
 
     @Test
