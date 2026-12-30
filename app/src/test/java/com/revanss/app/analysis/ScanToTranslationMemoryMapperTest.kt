@@ -146,6 +146,51 @@ class ScanToTranslationMemoryMapperTest {
     }
 
     @Test
+    fun keepsConfigurationVariantsSeparate() {
+        val manifest = ScanManifest(
+            resources = listOf(
+                resource("res-title", null, "Default").copy(path = "res/values/strings.xml"),
+                resource("res-title", "en", "English").copy(path = "res/values-en/strings.xml"),
+                resource("res-title", null, "Night").copy(path = "res/values-night/strings.xml"),
+                resource("res-title", "en", "English night").copy(path = "res/values-en-night/strings.xml")
+            ),
+            sourceStrings = emptyList()
+        )
+
+        val result = ScanToTranslationMemoryMapper.map(manifest, "en", "tr")
+
+        assertEquals(2, result.resourceSegments)
+        assertEquals(setOf("English", "English night"), result.segments.map { it.sourceText }.toSet())
+        assertEquals(2, result.segments.map { it.id }.distinct().size)
+        assertEquals(2, result.segments.map { it.contextKey }.distinct().size)
+    }
+
+    @Test
+    fun keepsPluralQuantityLastForConfigurationVariants() {
+        val manifest = ScanManifest(
+            resources = listOf(
+                resource("res-coins", null, "%d coin").copy(
+                    path = "res/values-night/strings.xml", kind = "PLURAL", quantity = "one"
+                ),
+                resource("res-coins", null, "%d coins").copy(
+                    path = "res/values-night/strings.xml", kind = "PLURAL", quantity = "other"
+                )
+            ),
+            sourceStrings = emptyList()
+        )
+
+        val result = ScanToTranslationMemoryMapper.map(manifest, "en", "tr")
+
+        assertEquals(2, result.resourceSegments)
+        assertEquals(2, result.segments.map { it.id }.distinct().size)
+        assertTrue(result.segments.all { it.contextKey.contains(":night:") })
+        assertEquals(
+            setOf("one", "other"),
+            result.segments.map { it.contextKey.substringAfterLast(':') }.toSet()
+        )
+    }
+
+    @Test
     fun rejectsSameLocalePair() {
         val manifest = ScanManifest(resources = emptyList(), sourceStrings = emptyList())
 

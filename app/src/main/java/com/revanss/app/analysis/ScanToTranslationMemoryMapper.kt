@@ -28,11 +28,23 @@ object ScanToTranslationMemoryMapper {
             val placeholders = if (item.formatted == false) "" else {
                 qaAnalyzer.placeholderSignature(item.value)
             }
-            val segmentKey = if (item.kind == "PLURAL") {
-                item.id + ":" + item.quantity.orEmpty()
+            val segmentKey = if (item.configuration.isEmpty()) {
+                if (item.kind == "PLURAL") {
+                    item.id + ":" + item.quantity.orEmpty()
+                } else {
+                    item.id
+                }
             } else {
-                item.id
+                listOf(
+                    item.id,
+                    item.configuration,
+                    item.kind,
+                    if (item.kind == "PLURAL") item.quantity.orEmpty() else ""
+                ).joinToString(":")
             }
+            val contextParts = mutableListOf(item.kind, item.name)
+            if (item.configuration.isNotEmpty()) contextParts += item.configuration
+            contextParts += item.quantity.orEmpty()
             TranslationMemoryEngine.Segment(
                 id = stableId("resource", sourceTag, targetTag, segmentKey),
                 sourceLocale = sourceTag,
@@ -40,7 +52,7 @@ object ScanToTranslationMemoryMapper {
                 sourceText = item.value,
                 targetText = "",
                 resourceId = item.id,
-                contextKey = listOf(item.kind, item.name, item.quantity.orEmpty()).joinToString(":"),
+                contextKey = contextParts.joinToString(":"),
                 resourceKind = item.kind,
                 placeholderSignature = placeholders,
                 markupSignature = item.markupTags.joinToString("/"),
@@ -90,7 +102,11 @@ object ScanToTranslationMemoryMapper {
     ): List<ScanManifest.ResourceItem> {
         val languageOnly = sourceLocale.substringBefore('-')
         return resources.groupBy { item ->
-            if (item.kind == "PLURAL") item.id + ":" + item.quantity.orEmpty() else item.id
+            listOf(
+                item.id,
+                if (item.kind == "PLURAL") item.quantity.orEmpty() else "",
+                item.configuration
+            )
         }.values.mapNotNull { variants ->
             variants.mapNotNull { item ->
                 val locale = item.locale?.let(::canonicalLocale)
@@ -104,7 +120,7 @@ object ScanToTranslationMemoryMapper {
             }.maxWithOrNull(
                 compareBy<Pair<ScanManifest.ResourceItem, Int>>({ it.second }, { it.first.path })
             )?.first
-        }.sortedWith(compareBy<ScanManifest.ResourceItem>({ it.id }, { it.name }))
+        }.sortedWith(compareBy<ScanManifest.ResourceItem>({ it.id }, { it.name }, { it.configuration }, { it.path }))
     }
 
     private fun canonicalLocale(value: String): String =

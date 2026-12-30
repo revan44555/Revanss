@@ -23,7 +23,10 @@ data class ScanManifest(
         val quantity: String?,
         val hasMarkup: Boolean,
         val markupTags: List<String> = emptyList()
-    )
+    ) {
+        val configuration: String
+            get() = AndroidLocaleQualifier.configurationFromPath(path)
+    }
 
     data class SourceStringItem(
         val id: String,

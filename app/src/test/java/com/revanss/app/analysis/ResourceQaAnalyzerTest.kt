@@ -192,6 +192,33 @@ class ResourceQaAnalyzerTest {
         })
     }
 
+    @Test
+    fun comparesResourcesOnlyWithinTheSameConfiguration() {
+        val findings = analyzer.analyze(listOf(
+            item("title", null, "Default").copy(path = "app/src/main/res/values/strings.xml"),
+            item("title", null, "Night").copy(path = "app/src/main/res/values-night/strings.xml"),
+            item("title", "tr", "Varsayılan").copy(path = "app/src/main/res/values-tr/strings.xml"),
+            item("title", "tr", "Gece").copy(path = "app/src/main/res/values-tr-night/strings.xml")
+        ))
+
+        assertTrue(findings.none { it.code == "DUPLICATE_RESOURCE_KEY" })
+        assertTrue(findings.none { it.code == "MISSING_LOCALE_RESOURCE" })
+        assertTrue(findings.none { it.code == "EXTRA_LOCALE_RESOURCE" })
+    }
+
+    @Test
+    fun usesGlobalDefaultForCoverageWithoutMergingConfigurations() {
+        val findings = analyzer.analyze(listOf(
+            item("title", null, "Default").copy(path = "app/src/main/res/values/strings.xml"),
+            item("title", "en-US", "Night").copy(path = "app/src/main/res/values-en-rUS-night/strings.xml"),
+            item("title", "en-US", "V21").copy(path = "app/src/main/res/values-en-rUS-v21/strings.xml")
+        ))
+
+        assertTrue(findings.none { it.code == "DUPLICATE_RESOURCE_KEY" })
+        assertTrue(findings.none { it.code == "EXTRA_LOCALE_RESOURCE" })
+        assertTrue(findings.none { it.code == "MISSING_LOCALE_RESOURCE" })
+    }
+
     private fun pluralItem(name: String, locale: String?, quantity: String, value: String) =
         item(name, locale, value).copy(
             id = "res-$name",

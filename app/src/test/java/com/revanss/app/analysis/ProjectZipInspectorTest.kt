@@ -88,6 +88,29 @@ class ProjectZipInspectorTest {
     }
 
     @Test
+    fun keepsNonLocaleConfigurationsSeparateFromDefaultResources() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/values/strings.xml" to
+                """<resources><string name="title">Default</string></resources>""",
+            "app/src/main/res/values-night/strings.xml" to
+                """<resources><string name="title">Night</string></resources>""",
+            "app/src/main/res/values-tr/strings.xml" to
+                """<resources><string name="title">Varsayılan</string></resources>"""
+        ))
+
+        val titleItems = report.scanManifest.resources.filter { it.name == "title" }
+        assertEquals(3, titleItems.size)
+        assertEquals(setOf("", "night"), titleItems.map { it.configuration }.toSet())
+        assertTrue(report.resourceQaFindings.none { it.code == "DUPLICATE_RESOURCE_KEY" })
+        assertTrue(report.resourceQaFindings.none {
+            it.code == "MISSING_LOCALE_RESOURCE" && it.path.contains("values-night")
+        })
+        assertTrue(report.resourceQaFindings.none {
+            it.code == "EXTRA_LOCALE_RESOURCE" && it.path.contains("values-night")
+        })
+    }
+
+    @Test
     fun rejectsPathTraversal() {
         val failure = runCatching { inspector.inspect(zipOf("../outside.txt" to "bad")) }.exceptionOrNull()
         assertTrue(failure is IllegalArgumentException)

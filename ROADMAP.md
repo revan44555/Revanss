@@ -81,6 +81,12 @@ flowchart LR
 
 ## Phase 2 — Ingestion & deterministic analyzer
 
+**Configuration-aware resource QA update · 2026-12-30**
+- Values resource configuration is derived from each manifest item's existing `path`; no manifest schema change is required.
+- Locale QA now compares duplicates, plural forms, and locale coverage only within the same non-locale configuration, with global default resources used as coverage fallback. This prevents `values-night`, `values-v21`, and combined locale qualifiers from being treated as default duplicates.
+- Scan-to-TM source selection and stable segment IDs now preserve configuration variants; default-configuration IDs and plural context ordering remain compatible.
+- Added regression coverage for qualifier parsing, ZIP inspection, QA fallback, and mapper variant/plural behavior.
+
 **XML and ARSC hardening update · 2026-12-31**
 - The parser dependency conflict is resolved by removing KXML rather than excluding arbitrary classes from a jar.
 - ARSC output retains configuration-to-value relationships and semantic plural/array map keys; scalar and complex string references are resolved using matching resource configurations where available. The ARSCLib adapter remains read-only and its internal table read cannot be interrupted.

@@ -31,77 +31,87 @@ class ResourceQaAnalyzer {
                     "Plural quantity '${item.quantity}' is not a supported Android quantity category."
                 )
             }
-        translatable.filter { it.kind == "PLURAL" }
-            .groupBy { (it.locale ?: "") to it.id }
-            .values.forEach { pluralItems ->
-                if (pluralItems.none { it.quantity == "other" }) {
-                    val item = pluralItems.first()
+
+        translatable.groupBy { it.configuration }.forEach { (configuration, configurationResources) ->
+            configurationResources.filter { it.kind == "PLURAL" }
+                .groupBy { (it.locale ?: "") to it.id }
+                .values.forEach { pluralItems ->
+                    if (pluralItems.none { it.quantity == "other" }) {
+                        val item = pluralItems.first()
+                        findings += finding(
+                            "PLURAL_MISSING_OTHER", Severity.WARNING, item,
+                            "Plural resource has no 'other' quantity form. Android recommends an 'other' fallback."
+                        )
+                    }
+                }
+
+            configurationResources.groupBy {
+                Triple(it.locale ?: "", it.id, if (it.kind == "PLURAL") it.quantity.orEmpty() else "")
+            }.filterValues { it.size > 1 }
+                .values.flatten().forEach { item ->
                     findings += finding(
-                        "PLURAL_MISSING_OTHER", Severity.WARNING, item,
-                        "Plural resource has no 'other' quantity form. Android recommends an 'other' fallback."
+                        "DUPLICATE_RESOURCE_KEY", Severity.ERROR, item,
+                        "Resource key occurs more than once in the same locale. Verify duplicate declarations."
                     )
                 }
-            }
 
-        translatable.groupBy {
-            Triple(it.locale ?: "", it.id, if (it.kind == "PLURAL") it.quantity.orEmpty() else "")
-        }.filterValues { it.size > 1 }
-            .values.flatten().forEach { item ->
-                findings += finding(
-                    "DUPLICATE_RESOURCE_KEY", Severity.ERROR, item,
-                    "Resource key occurs more than once in the same locale. Verify duplicate declarations."
-                )
+            val defaults = configurationResources.filter { it.locale == null }.groupBy { it.id }.toMutableMap()
+            if (configuration.isNotEmpty()) {
+                translatable.filter { it.configuration.isEmpty() && it.locale == null }
+                    .groupBy { it.id }
+                    .forEach { (id, sourceItems) ->
+                        if (id !in defaults) defaults[id] = sourceItems
+                    }
             }
-
-        val defaults = translatable.filter { it.locale == null }.groupBy { it.id }
-        val localeGroups = translatable.filter { it.locale != null }.groupBy { it.locale!! }
-        localeGroups.toSortedMap().forEach { (locale, localizedItems) ->
-            val localized = localizedItems.groupBy { it.id }
-            defaults.forEach { (id, sourceItems) ->
-                val source = sourceItems.first()
-                val targetItems = localized[id].orEmpty()
-                if (targetItems.isEmpty()) {
-                    findings += finding(
-                        "MISSING_LOCALE_RESOURCE", Severity.WARNING, source,
-                        "Resource is missing from locale '${locale}'.", locale
-                    )
-                } else {
-                    val comparablePairs = if (sourceItems.any { it.kind == "PLURAL" }) {
-                        sourceItems.filter { it.kind == "PLURAL" }.mapNotNull { sourceItem ->
-                            val matchingTargets = targetItems.filter {
-                                it.kind == "PLURAL" && it.quantity == sourceItem.quantity
-                            }
-                            if (matchingTargets.size == 1) sourceItem to matchingTargets.single() else null
-                        }
-                    } else if (sourceItems.size == 1 && targetItems.size == 1) {
-                        listOf(sourceItems.single() to targetItems.single())
+            val localeGroups = configurationResources.filter { it.locale != null }.groupBy { it.locale!! }
+            localeGroups.toSortedMap().forEach { (locale, localizedItems) ->
+                val localized = localizedItems.groupBy { it.id }
+                defaults.forEach { (id, sourceItems) ->
+                    val source = sourceItems.first()
+                    val targetItems = localized[id].orEmpty()
+                    if (targetItems.isEmpty()) {
+                        findings += finding(
+                            "MISSING_LOCALE_RESOURCE", Severity.WARNING, source,
+                            "Resource is missing from locale '${locale}'.", locale
+                        )
                     } else {
-                        emptyList()
-                    }
-                    comparablePairs.forEach { (sourceItem, targetItem) ->
-                        if (sourceItem.formatted != false && targetItem.formatted != false &&
-                            formatTokens(sourceItem.value) != formatTokens(targetItem.value)
-                        ) {
-                            findings += finding(
-                                "PLACEHOLDER_MISMATCH", Severity.ERROR, targetItem,
-                                "Formatting placeholders differ from the default resource '${locale}'."
-                            )
+                        val comparablePairs = if (sourceItems.any { it.kind == "PLURAL" }) {
+                            sourceItems.filter { it.kind == "PLURAL" }.mapNotNull { sourceItem ->
+                                val matchingTargets = targetItems.filter {
+                                    it.kind == "PLURAL" && it.quantity == sourceItem.quantity
+                                }
+                                if (matchingTargets.size == 1) sourceItem to matchingTargets.single() else null
+                            }
+                        } else if (sourceItems.size == 1 && targetItems.size == 1) {
+                            listOf(sourceItems.single() to targetItems.single())
+                        } else {
+                            emptyList()
                         }
-                        if (sourceItem.markupTags != targetItem.markupTags) {
-                            findings += finding(
-                                "MARKUP_MISMATCH", Severity.ERROR, targetItem,
-                                "Inline markup tags differ from the default resource '${locale}'."
-                            )
+                        comparablePairs.forEach { (sourceItem, targetItem) ->
+                            if (sourceItem.formatted != false && targetItem.formatted != false &&
+                                formatTokens(sourceItem.value) != formatTokens(targetItem.value)
+                            ) {
+                                findings += finding(
+                                    "PLACEHOLDER_MISMATCH", Severity.ERROR, targetItem,
+                                    "Formatting placeholders differ from the default resource '${locale}'."
+                                )
+                            }
+                            if (sourceItem.markupTags != targetItem.markupTags) {
+                                findings += finding(
+                                    "MARKUP_MISMATCH", Severity.ERROR, targetItem,
+                                    "Inline markup tags differ from the default resource '${locale}'."
+                                )
+                            }
                         }
                     }
                 }
-            }
-            localized.forEach { (id, targetItems) ->
-                if (id !in defaults) targetItems.forEach { item ->
-                    findings += finding(
-                        "EXTRA_LOCALE_RESOURCE", Severity.WARNING, item,
-                        "Locale resource has no matching default resource."
-                    )
+                localized.forEach { (id, targetItems) ->
+                    if (id !in defaults) targetItems.forEach { item ->
+                        findings += finding(
+                            "EXTRA_LOCALE_RESOURCE", Severity.WARNING, item,
+                            "Locale resource has no matching default resource."
+                        )
+                    }
                 }
             }
         }
