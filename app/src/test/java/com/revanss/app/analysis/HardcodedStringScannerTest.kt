@@ -49,7 +49,7 @@ class HardcodedStringScannerTest {
     fun classifiesTranslatableProtectedTechnicalAndUncertainValues() {
         val source = """
             Text("Start game")
-            Text("%1\$s")
+            Text("%1${'$'}s")
             Text("https://example.com/help")
             Text("OK")
         """.trimIndent()
