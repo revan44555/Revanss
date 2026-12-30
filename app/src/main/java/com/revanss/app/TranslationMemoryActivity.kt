@@ -15,6 +15,7 @@ import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryEngine
 import com.revanss.app.analysis.TranslationMemoryRepository
 import com.revanss.app.analysis.TmxCodec
+import com.revanss.app.analysis.XliffCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,6 +26,7 @@ import java.util.UUID
 class TranslationMemoryActivity : ComponentActivity() {
     private var pendingImport: List<TranslationMemoryEngine.Segment> = emptyList()
     private var pendingExportXml: String? = null
+    private var pendingImportFormat: String = "TMX"
     private lateinit var confirmImportButton: Button
 
     private val importTmxLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -34,6 +36,14 @@ class TranslationMemoryActivity : ComponentActivity() {
         ActivityResultContracts.CreateDocument("application/x-tmx+xml")
     ) { uri ->
         if (uri != null) writeTmxExport(uri)
+    }
+    private val importXliffLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) previewXliffImport(uri)
+    }
+    private val exportXliffLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/xliff+xml")
+    ) { uri ->
+        if (uri != null) writeXliffExport(uri)
     }
     private lateinit var repository: TranslationMemoryRepository
     private lateinit var sourceLocale: EditText
@@ -102,10 +112,18 @@ class TranslationMemoryActivity : ComponentActivity() {
             text = getString(R.string.tm_export_tmx)
             setOnClickListener { prepareTmxExport() }
         })
+        root.addView(Button(this).apply {
+            text = getString(R.string.tm_import_xliff)
+            setOnClickListener { importXliffLauncher.launch(arrayOf("application/xliff+xml", "application/xml", "text/xml", "application/octet-stream")) }
+        })
+        root.addView(Button(this).apply {
+            text = getString(R.string.tm_export_xliff)
+            setOnClickListener { prepareXliffExport() }
+        })
         confirmImportButton = Button(this).apply {
             text = getString(R.string.tm_confirm_import)
             visibility = ViewGroup.GONE
-            setOnClickListener { confirmTmxImport() }
+            setOnClickListener { confirmPendingImport() }
         }
         root.addView(confirmImportButton)
 
@@ -283,6 +301,7 @@ class TranslationMemoryActivity : ComponentActivity() {
                     targetLocale.text.toString().trim()
                 )
             }.onSuccess { result ->
+                pendingImportFormat = "TMX"
                 pendingImport = result.segments
                 confirmImportButton.visibility = if (pendingImport.isNotEmpty()) ViewGroup.VISIBLE else ViewGroup.GONE
                 val warningText = result.warnings.take(8).joinToString("\n")
@@ -300,7 +319,7 @@ class TranslationMemoryActivity : ComponentActivity() {
         }
     }
 
-    private fun confirmTmxImport() {
+    private fun confirmPendingImport() {
         val batch = pendingImport
         if (batch.isEmpty()) return
         lifecycleScope.launch {
@@ -308,10 +327,60 @@ class TranslationMemoryActivity : ComponentActivity() {
                 .onSuccess { count ->
                     pendingImport = emptyList()
                     confirmImportButton.visibility = ViewGroup.GONE
-                    message(getString(R.string.tm_tmx_imported, count))
+                    message(getString(R.string.tm_imported_as_drafts, count, pendingImportFormat))
                     refreshSegments()
                 }
-                .onFailure { message(getString(R.string.tm_tmx_import_failed, it.message ?: "")) }
+                .onFailure { message(getString(R.string.tm_import_failed, it.message ?: "")) }
+        }
+    }
+
+    private fun previewXliffImport(uri: android.net.Uri) {
+        lifecycleScope.launch {
+            runCatching {
+                val xml = withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)?.use(::readBoundedTmx)
+                        ?: error("Could not open selected XLIFF document.")
+                }.let(XliffCodec::decode)
+                XliffCodec.import(xml, sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+            }.onSuccess { result ->
+                pendingImportFormat = "XLIFF 1.2"
+                pendingImport = result.segments
+                confirmImportButton.visibility = if (pendingImport.isNotEmpty()) ViewGroup.VISIBLE else ViewGroup.GONE
+                resultText.text = getString(R.string.tm_xliff_preview, result.segments.size, result.skippedUnits,
+                    result.warnings.take(8).joinToString("\\n"))
+            }.onFailure { error ->
+                pendingImport = emptyList()
+                confirmImportButton.visibility = ViewGroup.GONE
+                message(getString(R.string.tm_import_failed, error.message ?: ""))
+            }
+        }
+    }
+
+    private fun prepareXliffExport() {
+        lifecycleScope.launch {
+            runCatching {
+                val segments = repository.list(sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+                require(segments.any { it.status == TranslationMemoryEngine.Status.APPROVED }) {
+                    getString(R.string.tm_tmx_no_approved)
+                }
+                pendingExportXml = XliffCodec.export(segments, sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+                exportXliffLauncher.launch("revanss-translation-memory.xliff")
+            }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
+        }
+    }
+
+    private fun writeXliffExport(uri: android.net.Uri) {
+        val xml = pendingExportXml ?: return
+        lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray(Charsets.UTF_8)) }
+                        ?: error("Could not create selected XLIFF document.")
+                }
+            }.onSuccess {
+                pendingExportXml = null
+                message(getString(R.string.tm_xliff_exported))
+            }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
         }
     }
 

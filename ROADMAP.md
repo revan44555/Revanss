@@ -283,3 +283,12 @@ Implementation progress - Project scan to Translation Memory - 2026-12-30
 - CI Run #24 passed Kotlin compilation and all mapper tests; one existing ProjectZipInspector test still expected raw Android qualifier strings. Updated it to expect canonical BCP 47 tags and extended the locale parser to strip trailing resource qualifiers such as -night from BCP 47 folder names.
 
 - Run #25 still exposed that the locale helper's BCP 47 branch had not been updated by the previous text replacement. Replaced the helper explicitly so trailing Android qualifiers (for example -night) are removed before canonicalizing BCP 47 tags; added a direct regression test.
+
+
+Implementation progress - XLIFF 1.2 adapter - 2026-12-30
+- Added a dedicated XLIFF 1.2 plain-text adapter using the existing KXml pull parser/serializer.
+- Import filters by the selected bilingual locale pair, honors translate="no", skips missing/empty source/target and inline-code units, and always creates Draft records.
+- Export includes approved records only and writes the standard XLIFF 1.2 file/body/trans-unit/source/target structure with escaped XML text and Revanss metadata.
+- Added SAF import preview/confirmation and export actions to the Translation Memory screen.
+- XLIFF 2.0 is deliberately rejected by this adapter and remains a separate follow-up.
+- CI verification pending.

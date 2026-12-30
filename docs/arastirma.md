@@ -530,3 +530,14 @@ The standard defines translation units (`tu`), language variants (`tuv`) and seg
 The scan result can be staged into local Translation Memory after the user chooses a source/target locale pair and confirms a preview. Android resources are selected by locale preference (exact locale, language-only fallback, then default values folder); translatable=false resources are excluded. Hardcoded candidates are included only when classified as TRANSLATABLE; protected, technical, uncertain and duplicate candidates are excluded.
 
 Every imported candidate is an empty-target Draft, never approved. Placeholder and markup signatures are retained for retrieval compatibility checks. IDs are deterministic and namespaced by locale pair. Repeated scan imports use Room INSERT IGNORE so existing entries are skipped rather than overwriting reviewed data. The project archive remains read-only.
+
+
+### 15.18 XLIFF 1.2 interoperability boundary
+
+The first XLIFF adapter supports bilingual XLIFF 1.2 file/body/trans-unit/source/target structures for plain-text segments. It reads the selected source/target locale pair from file-level language attributes, supports multiple file elements, preserves selected Revanss metadata through XLIFF prop groups, and writes only approved TM entries. Imported records are always Draft.
+
+The adapter skips translate="no" units, missing/empty pairs and units containing inline XLIFF elements. Inline tags such as g, x, ph, bpt and ept carry formatting or native-code semantics; flattening them into plain text can corrupt placeholders or markup. XLIFF 1.2 defines these inline elements as part of source/target content, so skipping is safer than silent flattening. [OASIS XLIFF 1.2 core specification](https://docs.oasis-open.org/xliff/v1.2/os/xliff-core.html).
+
+XLIFF 2.0 has a different unit/segment structure and its own preservation requirements. It must be implemented as a separate adapter rather than accepted based on a permissive version check. [OASIS XLIFF 2.0 core specification](https://docs.oasis-open.org/xliff/xliff-core/v2.0/os/xliff-core-v2.0-os.html).
+
+Security limits cap input at 10 MiB, units at 100,000 and each segment at 100,000 characters; DTD declarations are rejected before parsing. All imports remain Draft, even if an incoming file claims approval. This initial implementation does not yet support nested groups, inline-code round-tripping, skeleton files, notes, alt-trans or XLIFF 2.x.
