@@ -44,6 +44,7 @@ class ProjectZipInspector(
         val sourceFiles = linkedMapOf<String, ByteArray>()
         val warnings = mutableListOf<String>()
         var capturedSourceBytes = 0L
+        var sourceScanLimited = false
         var entries = 0
         var totalBytes = 0L
 
@@ -77,6 +78,7 @@ class ProjectZipInspector(
                 val canCaptureSource = isSourceForScan &&
                     sourceFiles.size < limits.maxSourceFiles &&
                     capturedSourceBytes < limits.maxSourceScanBytes
+                if (isSourceForScan && !canCaptureSource) sourceScanLimited = true
                 val captured = if (captureValuesXml || captureSettings || captureBuildConfig || canCaptureSource) {
                     ByteArrayOutputStream()
                 } else null
@@ -103,9 +105,7 @@ class ProjectZipInspector(
                                 captured.write(buffer, 0, allowed)
                                 sourceEntryCapturedBytes += allowed
                             }
-                            if (allowed < read) {
-                                warnings += "Source scan byte limit reached; remaining content skipped: $path"
-                            }
+                            if (allowed < read) sourceScanLimited = true
                         } else {
                             captured.write(buffer, 0, read)
                         }
@@ -159,9 +159,7 @@ class ProjectZipInspector(
                 }
         }.take(5_000)
 
-        if (sourceFiles.size >= limits.maxSourceFiles ||
-            capturedSourceBytes >= limits.maxSourceScanBytes
-        ) {
+        if (sourceScanLimited) {
             warnings += "Hardcoded-string scan was limited by source file/byte budget."
         }
 
