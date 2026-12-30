@@ -117,7 +117,7 @@ class ResourceQaAnalyzer {
         var index = 0
 
         while (index < value.length) {
-            when (val current = value[index]) {
+            when (value[index])
                 '\'' -> {
                     if (index + 1 < value.length && value[index + 1] == '\'') {
                         index += 2
