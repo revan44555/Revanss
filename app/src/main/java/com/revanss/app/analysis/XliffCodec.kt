@@ -1,7 +1,6 @@
 package com.revanss.app.analysis
 
 import org.kxml2.io.KXmlParser
-import org.kxml2.io.KXmlSerializer
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
 import java.io.StringWriter
@@ -127,7 +126,7 @@ object XliffCodec {
                 it.sourceText.isNotBlank() && it.targetText.isNotBlank()
         }.sortedWith(compareBy<TranslationMemoryEngine.Segment>({ it.id }, { it.sourceText }))
         val out = StringWriter()
-        val x = KXmlSerializer().apply {
+        val x = SafeXmlSerializer().apply {
             setOutput(out)
             setPrefix("", XLIFF_NS)
             startDocument("UTF-8", true)
