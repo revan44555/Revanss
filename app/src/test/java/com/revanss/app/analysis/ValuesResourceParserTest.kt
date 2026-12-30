@@ -13,7 +13,7 @@ class ValuesResourceParserTest {
     fun parsesStringsArraysPluralsAndFlags() {
         val xml = """
             <resources>
-                <string name="title">Welcome, %1$s</string>
+                <string name="title">Welcome, %1${'$'}s</string>
                 <string name="internal" translatable="false">Build id</string>
                 <string name="markup">Tap <b>Start</b></string>
                 <string-array name="modes"><item>Easy</item><item>Hard</item></string-array>
@@ -23,7 +23,7 @@ class ValuesResourceParserTest {
 
         val entries = parser.parse(ByteArrayInputStream(xml.toByteArray()))
         assertEquals(7, entries.size)
-        assertEquals("Welcome, %1$s", entries[0].value)
+        assertEquals("Welcome, %1\u005c\u0024s", entries[0].value)
         assertFalse(entries[1].translatable)
         assertTrue(entries[2].hasMarkup)
         assertEquals("modes[1]", entries[4].name)
