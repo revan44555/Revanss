@@ -199,13 +199,13 @@ class ProjectZipInspectorTest {
             "app/src/main/java/One.kt" to """
                 Text("Continue")
                 Text("https://example.com/help")
-                Text("%1${'
+                Text("%1${'$'}s")
                 Text("OK")
             """.trimIndent(),
             "app/src/main/java/Two.kt" to """
                 Text("Continue")
                 Text("https://example.com/help")
-                Text("%1$s")
+                Text("%1${'$'}s")
                 Text("OK")
             """.trimIndent()
         ))
