@@ -40,7 +40,7 @@ flowchart LR
 
 - **Native client:** Kotlin Android app scaffold with a ZIP project picker.
 - **Project inspection:** read-only ZIP inventory with path and size limits.
-- **Resource parsing:** secure parsing for strings, string arrays, and plurals, integrated into the inventory report.
+- **Resource parsing:** secure parsing for strings, string arrays, integer arrays, and plurals, integrated into the inventory report.
 - **Verification:** initial JVM tests are written; execution and Android build verification are still pending.
 
 <sub>Phase 1 and Phase 2 are in progress. Their exit gates have not been met.</sub>
