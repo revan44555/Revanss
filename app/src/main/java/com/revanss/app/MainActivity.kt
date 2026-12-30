@@ -36,6 +36,8 @@ class MainActivity : ComponentActivity() {
     private var pendingManifestJson: String? = null
     private var scanGeneration = 0
     private var scanJob: Job? = null
+    private var translationPreviewJob: Job? = null
+    private var translationPreviewDialog: AlertDialog? = null
 
     private val manifestExporter = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -77,6 +79,10 @@ class MainActivity : ComponentActivity() {
     ) { uri: Uri? ->
         scanJob?.cancel()
         scanJob = null
+        translationPreviewJob?.cancel()
+        translationPreviewJob = null
+        translationPreviewDialog?.dismiss()
+        translationPreviewDialog = null
         val currentGeneration = ++scanGeneration
         if (uri == null) {
             latestManifestJson = null
@@ -217,7 +223,9 @@ class MainActivity : ComponentActivity() {
             .setPositiveButton(R.string.scan_to_tm_preview) { _, _ ->
                 val sourceTag = sourceInput.text.toString()
                 val targetTag = targetInput.text.toString()
-                lifecycleScope.launch {
+                val previewGeneration = scanGeneration
+                translationPreviewJob?.cancel()
+                translationPreviewJob = lifecycleScope.launch {
                     val mappingResult = try {
                         Result.success(withContext(Dispatchers.Default) {
                             ScanToTranslationMemoryMapper.map(report.scanManifest, sourceTag, targetTag)
@@ -228,12 +236,15 @@ class MainActivity : ComponentActivity() {
                         Result.failure(error)
                     }
 
-                    if (isFinishing || isDestroyed) return@launch
+                    if (isFinishing || isDestroyed ||
+                        previewGeneration != scanGeneration || latestScanReport !== report
+                    ) return@launch
                     mappingResult.onSuccess { mapped ->
                         if (mapped.segments.isEmpty()) {
                             Toast.makeText(this@MainActivity, R.string.scan_to_tm_empty, Toast.LENGTH_LONG).show()
                         } else {
-                            AlertDialog.Builder(this@MainActivity).setTitle(R.string.scan_to_tm_confirm_title)
+                            translationPreviewDialog = AlertDialog.Builder(this@MainActivity)
+                                .setTitle(R.string.scan_to_tm_confirm_title)
                                 .setMessage(getString(
                                     R.string.scan_to_tm_confirm_message,
                                     mapped.resourceSegments,
@@ -242,7 +253,13 @@ class MainActivity : ComponentActivity() {
                                 ))
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .setPositiveButton(R.string.scan_to_tm_import) { _, _ ->
+                                    if (previewGeneration != scanGeneration || latestScanReport !== report) {
+                                        return@setPositiveButton
+                                    }
                                     lifecycleScope.launch {
+                                        if (previewGeneration != scanGeneration || latestScanReport !== report) {
+                                            return@launch
+                                        }
                                         val insertResult = try {
                                             Result.success(withContext(Dispatchers.IO) {
                                                 val repository = TranslationMemoryRepository(
@@ -272,7 +289,12 @@ class MainActivity : ComponentActivity() {
                                             ).show()
                                         }
                                     }
-                                }.show()
+                                }.create().also { dialog ->
+                                    dialog.setOnDismissListener {
+                                        if (translationPreviewDialog === dialog) translationPreviewDialog = null
+                                    }
+                                    dialog.show()
+                                }
                         }
                     }.onFailure { error ->
                         Toast.makeText(
@@ -290,6 +312,10 @@ class MainActivity : ComponentActivity() {
         scanGeneration++
         scanJob?.cancel()
         scanJob = null
+        translationPreviewJob?.cancel()
+        translationPreviewJob = null
+        translationPreviewDialog?.dismiss()
+        translationPreviewDialog = null
         super.onDestroy()
     }
 
