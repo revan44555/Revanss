@@ -90,7 +90,7 @@ class GradleSettingsParserTest {
     @Test
     fun precomputesQuotedStringMaskForManyDirectiveLikeStrings() {
         val fakeDeclarations = (1..2_000).joinToString("\n") {
-            """def note$it = "include(\":fake$it\")""""
+            "def note$it = \"include(\\\":fake$it\\\")\""
         }
         val result = parser.parse(fakeDeclarations + "\ninclude(\":app\")")
 
