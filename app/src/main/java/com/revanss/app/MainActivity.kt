@@ -141,6 +141,22 @@ class MainActivity : ComponentActivity() {
                     append(if (report.hasResourceTable) "found" else "missing")
                     append(" · classes.dex: ")
                     append(if (report.hasClassesDex) "found" else "missing")
+                    report.manifestMetadata?.let { metadata ->
+                        append("\n\nPackage: ")
+                        append(metadata.packageName ?: "unknown")
+                        append("\nVersion: ")
+                        append(metadata.versionName ?: metadata.versionCode?.toString() ?: "unknown")
+                        append("\nSDK: min ")
+                        append(metadata.minSdk ?: "?")
+                        append(", target ")
+                        append(metadata.targetSdk ?: "?")
+                        append("\nLabel: ")
+                        append(metadata.applicationLabel ?: "not declared")
+                        if (metadata.permissions.isNotEmpty()) {
+                            append("\nPermissions: ")
+                            append(metadata.permissions.joinToString())
+                        }
+                    }
                     if (report.warnings.isNotEmpty()) {
                         append("\n\n")
                         append(report.warnings.joinToString("\n"))
