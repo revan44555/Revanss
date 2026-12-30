@@ -101,6 +101,8 @@ flowchart LR
 - Extended AGP/Kotlin version discovery to recognize Kotlin DSL and Groovy `plugins` declarations plus the legacy AGP classpath notation. Added regression tests for both DSL forms; test execution remains pending.
 - Gradle build metadata scanning now removes line/block comments and masks triple-quoted literal bodies before extracting plugin and SDK versions, preventing commented-out examples from being reported as active configuration. Added regression coverage; test execution remains pending.
 - Locale inventory now extracts language/region/script tags from resource directories even when additional qualifiers such as `night` follow them (for example, `values-en-rUS-night` and `values-b+zh+Hans+CN-night`). Added ZIP-level regression coverage; execution remains pending.
+- Added a conservative hardcoded UI-string candidate scanner for Android XML `text`/`hint`/`contentDescription` attributes and common Kotlin/Java Compose/View text sinks. ZIP inventory scans only source-tree Kotlin/Java and layout XML files, with configurable source-file and aggregate-byte budgets; results include path, line, UI sink, confidence, and reason. The import summary displays the candidate count. Scanner and ZIP integration tests are added but have not yet run in CI.
+- Android CI Run #5 passed JVM unit tests and debug APK assembly at commit `f6fea7f`. The subsequent hardcoded-string scanner changes are newer and still require a fresh manual CI run.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
@@ -181,7 +183,7 @@ flowchart LR
 
 ## Current status
 
-**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, and values XML parser are present. Initial JVM tests are written but have not been run in this environment. Android build verification is also pending. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
+**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, and first-pass hardcoded UI-string scanner are present. Android CI Run #5 verified the pre-scanner code with passing JVM tests and debug APK assembly; the newer scanner integration still needs a fresh CI run. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
 
@@ -192,6 +194,8 @@ flowchart LR
 - **2026-12-30** — Expanded Gradle plugin version detection for Kotlin/Groovy plugin declarations and legacy classpaths; added regression tests, not yet executed.
 
 - **2026-12-30** — Made Android CI manual-only and added Gradle/AGP/Kotlin/SDK metadata discovery; JVM tests and build have not yet been executed.\n- **2026-12-30** — Refreshed README and roadmap presentation; corrected implementation status and consolidated analyzer progress without changing completion checkboxes.
+- **2026-12-30** — Added a bounded, best-effort hardcoded UI-string scanner for XML/Kotlin/Java and ZIP-level integration tests; CI verification is pending.
+- **2026-12-30** — Android CI Run #5 passed JVM unit tests and debug APK assembly at commit `f6fea7f`.
 - **2026-12-30** — Added secure values XML parsing for strings, arrays, and plurals; integrated it into ZIP inventory and expanded JVM test coverage. Execution remains pending.
 - **2026-12-30** — Added read-only ZIP inventory, path/size limits, import-screen summary, and initial JVM tests. Execution remains pending.
 - **2026-12-30** — Started the native Kotlin Android client scaffold and ZIP project picker.
