@@ -46,6 +46,28 @@ class HardcodedStringScannerTest {
     }
 
     @Test
+    fun classifiesTranslatableProtectedTechnicalAndUncertainValues() {
+        val source = """
+            Text("Start game")
+            Text("%1\$s")
+            Text("https://example.com/help")
+            Text("OK")
+        """.trimIndent()
+
+        val candidates = scanner.scan("src/main/java/Screen.kt", source)
+
+        assertEquals(
+            listOf(
+                HardcodedStringScanner.Classification.TRANSLATABLE,
+                HardcodedStringScanner.Classification.PROTECTED,
+                HardcodedStringScanner.Classification.TECHNICAL,
+                HardcodedStringScanner.Classification.UNCERTAIN
+            ),
+            candidates.map { it.classification }
+        )
+    }
+
+    @Test
     fun ignoresFullLineXmlAndCodeComments() {
         val xml = """
             <!--
