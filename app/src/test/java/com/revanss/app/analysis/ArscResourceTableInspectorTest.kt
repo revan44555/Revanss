@@ -12,7 +12,7 @@ class ArscResourceTableInspectorTest {
         val table = TableBlock()
         val packageBlock = table.newPackage(0x7f, "com.example.game")
         val appName = packageBlock.getOrCreate("", "string", "app_name")
-        appName.setDataAsString("Example Game")
+        appName.setValueAsString("Example Game")
         table.refreshFull()
         val output = ByteArrayOutputStream()
         table.writeBytes(output)
