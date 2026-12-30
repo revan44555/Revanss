@@ -234,9 +234,9 @@ flowchart LR
 
 **APK-first direction update · 2026-12-30**
 - APK is now the primary intake path; Android Gradle project ZIP remains a secondary compatibility path.
-- Added a streaming, read-only APK archive inventory with SHA-256, duplicate/path validation, entry and expanded-size limits, DEX/native/assets discovery, and cancellation checks. Added JVM regression tests and an APK picker/report screen.
+- Added a streaming, read-only APK archive inventory with SHA-256, duplicate/path validation, entry and expanded-size limits, DEX/native/assets discovery, cancellation checks, and bounded binary AndroidManifest.xml metadata parsing. Added UTF-8/UTF-16 parser tests and an APK picker/report screen. Resource-table decoding remains the next milestone.
 - GitHub Actions now uploads the Revanss debug APK as a short-retention artifact after verification. This is for building the Revanss app itself; user game APK rebuild/signing remains deferred to the final phase.
-- Initial implementation is under pull request #14; Actions verification is pending.
+- Implementation is under pull request #14; the last completed run must be checked against the latest head commit before merging.
 
 **Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Earlier CI runs #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Run #6 exposed a Kotlin compile error in the plural-category constant and a malformed analyzer regression-test fixture; both are rewritten in the current correction batch and the new CI result must be checked. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
