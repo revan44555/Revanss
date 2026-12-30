@@ -1,7 +1,7 @@
 # APK-first pipeline
 
 ## Product decision
-APK is the primary input. Android Gradle project ZIP import remains a separate compatibility path.
+APK is the only input. Source-project ZIP import has been removed.
 
 The first milestone is inspection and localization planning, not APK rebuilding. Rebuild and signing are deliberately the final product phase.
 

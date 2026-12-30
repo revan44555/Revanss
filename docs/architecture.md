@@ -4,7 +4,7 @@
 
 ~~~text
 Kotlin Android client
-  ├─ Import authorized project (ZIP / workspace / Git source)
+  ├─ Import an authorized Android game APK
   ├─ Project overview and scan report
   ├─ Original-language confirmation
   ├─ Translation review + glossary
@@ -18,7 +18,7 @@ Project API / job coordinator
   └─ Build job
           |
           +--> Analyzer
-          |     ├─ Gradle/module/manifest inventory
+          |     ├─ APK manifest/resource/DEX inventory
           |     ├─ Android resource XML parser
           |     ├─ Kotlin/Java/XML candidate scanner
           |     └─ Stable localization manifest
@@ -50,21 +50,20 @@ Use a conventional Android Studio application:
 - DataStore for preferences
 - HTTPS API for remote analysis/build jobs
 
-The client is not a Gradle build environment. It uploads an authorized source archive or connects to a configured self-hosted worker, displays progress, and downloads the output.
+The client is not a Gradle build environment. It accepts an authorized APK, displays read-only inspection progress, and keeps the original file unchanged.
 
 ## 3. Input contract
 
-MVP input: ZIP containing a complete Android Gradle project, including wrapper files where available.
+MVP input: one authorized Android game APK.
 
-Validate before extraction:
+Validate before inspection:
 - maximum compressed and expanded size;
 - maximum file count and nesting depth;
-- reject absolute paths, .. traversal and unsafe symlinks;
-- ignore generated directories such as build/, .gradle/, local caches and secrets;
-- detect likely keystore files and warn; never upload them by default;
-- require user confirmation that they own or may modify the project.
+- reject absolute paths, `..` traversal and unsafe entry names;
+- require user confirmation that they own or may modify the APK;
+- keep inspection read-only and never modify the original APK.
 
-Later input adapters: Git repository URL with explicit authorization, local desktop workspace, and APK-only experimental inspection.
+Source-project ZIP, workspace, and Git imports are not part of the MVP. Later input adapters require a separate product decision.
 
 ## 4. Project analyzer output
 
@@ -180,8 +179,8 @@ Every state change should include timestamp, progress, warnings and a stable job
 
 ## 11. MVP implementation order
 
-1. Native Kotlin client shell and project ZIP picker.
-2. Secure ZIP intake and project structure analyzer.
+1. Native Kotlin client shell and APK picker.
+2. Secure APK intake and read-only archive analyzer.
 3. Resource XML parser and scan report.
 4. Source locale evidence + confirmation.
 5. Turkish translation editor and glossary.
@@ -189,4 +188,4 @@ Every state change should include timestamp, progress, warnings and a stable job
 7. Isolated Gradle build worker.
 8. APK delivery and signature report.
 9. Hardcoded string refactor assistant.
-10. APK-only experimental mode.
+10. Advanced APK reconstruction and patch validation.

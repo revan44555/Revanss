@@ -3,6 +3,8 @@
 **Research date:** 2026-12-30  
 **Scope:** classic Android/Kotlin Gradle game projects; original language retained; Turkish added as a second locale; AI-assisted contextual translation; validated APK output.
 
+**Current product scope:** APK-only intake. The Gradle source-project material below is historical research, not a supported input path.
+
 ## 1. Product definition and feasibility
 
 Revanss is a localization workbench, not a live screen translator. The primary workflow is:

@@ -11,6 +11,8 @@ import java.util.zip.ZipInputStream
 
 /** Bounded, read-only inventory of a single APK. Does not extract entries or execute embedded code; it decodes selected metadata and DEX string tables. */
 class ApkArchiveInspector(private val limits: Limits = Limits()) {
+    enum class InspectionStep { ARCHIVE, METADATA, RESOURCES, COMPLETE }
+
     data class Limits(
         val maxEntries: Int = 40_000,
         val maxEntryUncompressedBytes: Long = 64L * 1024 * 1024,
@@ -56,7 +58,15 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
 
     class InspectionException(message: String) : IllegalArgumentException(message)
 
-    fun inspect(input: InputStream, cancellationCheck: () -> Unit = {}): Report {
+    fun inspect(input: InputStream, cancellationCheck: () -> Unit = {}): Report =
+        inspectWithProgress(input, cancellationCheck, {})
+
+    fun inspectWithProgress(
+        input: InputStream,
+        cancellationCheck: () -> Unit = {},
+        progressCheck: (InspectionStep) -> Unit = {}
+    ): Report {
+        progressCheck(InspectionStep.ARCHIVE)
         val digest = MessageDigest.getInstance("SHA-256")
         val digestInput = DigestInputStream(BufferedInputStream(input), digest)
         val entries = mutableListOf<Entry>()
@@ -195,15 +205,17 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
             }
         }
 
-        if (entries.isEmpty()) throw InspectionException("Input is not a readable ZIP/APK archive.")
+        if (entries.isEmpty()) throw InspectionException("Input is not a readable APK archive.")
         if (!hasManifest) warnings += "AndroidManifest.xml is missing; this may not be a complete APK."
         if (manifestCaptureTooLarge) warnings += "AndroidManifest.xml exceeds the metadata parser size limit."
         if (resourceTableCaptureTooLarge) warnings += "resources.arsc exceeds the resource parser size limit."
+        progressCheck(InspectionStep.METADATA)
         val manifestMetadata = if (hasManifest && !manifestCaptureTooLarge) {
             runCatching { BinaryAndroidManifestParser().parse(manifestCapture.toByteArray()) }
                 .onFailure { warnings += "Manifest metadata could not be decoded: " + (it.message ?: "invalid binary XML") }
                 .getOrNull()
         } else null
+        progressCheck(InspectionStep.RESOURCES)
         val resourceTableReport = if (hasResourceTable && !resourceTableCaptureTooLarge) {
             try {
                 ArscResourceTableInspector().inspect(resourceTableCapture.toByteArray(), cancellationCheck)
@@ -220,6 +232,7 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
         if (dexFiles.size > 1) warnings += "Multiple DEX files detected."
         if (nativeAbis.isNotEmpty()) warnings += "Native libraries detected; ABI and ELF compatibility need separate checks."
 
+        progressCheck(InspectionStep.COMPLETE)
         return Report(
             sha256 = digest.digest().toHex(),
             entryCount = entries.size,

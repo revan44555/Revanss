@@ -27,7 +27,7 @@ flowchart LR
 
 ## Product rules
 
-- APK is the primary intake path; Gradle project ZIP remains a separate compatibility path. The earlier ZIP sample was an old project and has been discarded; it is not a current validation fixture.
+- APK is the only intake path. Source-project ZIP import and its picker have been removed.
 - Detect the source locale, but never silently change or overwrite the original language.
 - Turkish is an additional locale, normally under `res/values-tr/`.
 - AI suggestions are reviewable; deterministic validation gates the build.
@@ -57,10 +57,16 @@ flowchart LR
 - [x] Research Android resource localization, locale configuration, lint, Gradle builds, signing, JADX, and Apktool.
 - [x] Define source-first scope and APK-only limitations.
 - [x] Document architecture, threat model, QA gates, and APK signing constraints.
-- [ ] Confirm the remaining Git URL/workspace input contract; ZIP is compatibility-only and the old ZIP sample has been discarded.
+- [ ] Confirm any future non-APK input contract; source-project ZIP import has been removed.
 - [ ] Confirm project authorization acknowledgement and data-retention policy.
 
 ## Phase 1 — Native Kotlin client
+
+**APK-only import UI update · 2026-12-30**
+- Removed the source-project ZIP picker, inspector, Gradle metadata parsers, and their dedicated tests.
+- Rebuilt the main screen around APK import with animated archive, metadata, resource, and report steps.
+- Successful inspection marks steps green; invalid input or inspection failure stops animation and keeps the error state red until another APK is selected.
+- APK archive reading still uses Java's ZIP container stream internally because an APK is a ZIP container; no source-project ZIP import remains.
 
 **Progress update · 2026-12-30**
 - Replaced the raw ZIP-scanner thread with a lifecycle-owned coroutine job. A new project selection and Activity destruction cancel the previous scan; the ZIP inspector checks cancellation between entries and read chunks. Manifest JSON serialization runs on `Dispatchers.Default`. Regression test added; WorkManager/resumable job support remains open and CI verification is pending. Scan-to-TM mapping now runs on `Dispatchers.Default`, and scan-manifest output writes run on `Dispatchers.IO`; cancellation is rethrown instead of surfaced as an ordinary failure.
@@ -72,7 +78,7 @@ flowchart LR
 - [ ] Define the client contract for an isolated build worker.
 - [ ] Add local project metadata and secure token handling.
 
-**Exit gate:** import a sample project, display its modules/files, and start/cancel a scan job.
+**Exit gate:** import a sample APK, show animated inspection steps, and keep failures visible until another APK is selected.
 
 **Progress · 2026-12-30**
 - Native Kotlin app scaffold and ZIP picker are present.
@@ -116,8 +122,8 @@ flowchart LR
 **Progress · 2026-12-30**
 - Added a static Gradle settings parser for common Groovy/Kotlin include syntax and custom `projectDir = file(...)` mappings. ZIP inventory now reports included module paths and resolved project directories; the import summary displays discovered module names. Tests cover Kotlin/Groovy includes, nested module paths, custom mappings, and comment handling. Test execution and Android build verification remain pending.
 
-- [ ] Safely inspect ZIPs with path traversal, symlink, size, and decompression-bomb protections.
-- [ ] Identify Gradle root, modules, wrapper, AGP, Kotlin, compile/target SDK, and manifests.
+- [ ] Verify APK-only import, animated progress, and persistent error states.
+- [ ] Connect APK metadata to resource analysis and translation review.
 - [ ] Inventory resource folders and existing locale qualifiers.
 - [x] Parse values resources, strings, arrays, plurals, formatting, translatable flags, and inline markup tag sequences.
 - [ ] Scan Kotlin/Java/XML/Compose for likely hardcoded user-facing strings.
@@ -145,7 +151,7 @@ flowchart LR
 - Research update: added context packets, approval-gated translation memory, glossary constraints, source-hash change detection, locale-aware plural policy, pseudolocale/RTL checks and risk-based human review to `docs/arastirma.md`. New analyzer checks validate plural quantity names and warn when `other` is absent; locale category sets are deliberately not forced to match because CLDR rules differ by language.
 - Android CI Run #20 passed both `testDebugUnitTest` and `assembleDebug` for commit `fbfd0b15c0289fb7627942ca552d9465fe82855a`. The renamed workflow's first run (#1) also passed both stages for commit `118c3fbeea9c0de98937e40e567f8d8e25bd99ba`.
 
-**Exit gate:** accurately inventory a fixture project without modifying source files.
+**Exit gate:** accurately inventory a fixture APK without modifying the original file.
 
 ## Phase 3 — Translation memory, glossary & AI
 
@@ -252,16 +258,14 @@ flowchart LR
 
 ## Current status
 
-**Static code review · 2026-12-30 · commit `3eee821`**
-- Reviewed the current Kotlin analyzer, resource parser, Translation Memory, interchange codecs, tests, and CI workflow at code level.
-- The earlier ZIP sample was an old project and has been discarded. It was not used as a current validation fixture; ZIP inspection remains in the code as a secondary compatibility path.
-- Local Java/Gradle and `kotlinc` were unavailable, so JVM tests, Android Lint, and APK assembly were not run in this review.
-- The `revanss-android-verification.yml` workflow is defined, but current-head GitHub Actions verification was not confirmed in this review. Historical run references below are retained as history, not as proof of current-head verification.
-- Implemented code is present for APK manifest/ARSC/DEX inspection, deterministic scanning and QA, Room-backed Translation Memory, and TMX/XLIFF interchange. These implementation observations do not mark phase exit gates as verified.
-- Test inventory at this commit: 23 JVM test files with 153 `@Test` annotations; no `app/src/androidTest` directory was found. APK/ARSC/DEX tests use synthetic fixtures, so real-game differential coverage remains open.
-- Code-level follow-ups: configuration-aware locale/resource identity for non-locale qualifiers (`ProjectZipInspector.kt`, `AndroidLocaleQualifier.kt`); completing and approving scan-imported TM drafts through the UI (`TranslationMemoryActivity.kt`, `TranslationMemoryEngine.kt`); aligning TM search filters, candidate limits, and approved-target validation; XLIFF export flag/metadata fidelity (`XliffCodec.kt`, `Xliff2Codec.kt`); Android parser compatibility/device tests; and real APK differential fixtures.
+**APK-only UI update · 2026-12-30**
+- Removed source-project ZIP intake, its picker, dedicated Gradle metadata parsers, and related tests.
+- The main screen now provides APK-only import, animated inspection stages, green success states, and persistent red errors until another APK is selected.
+- APK container reading retains Java's ZIP stream internally because an APK is a ZIP container; no source-project ZIP support remains.
+- Local Java/Gradle were unavailable for this change; current-head CI verification is required.
+- Remaining follow-ups: real APK/device fixtures, Android parser compatibility, TM draft editing and query/validation alignment, and XLIFF export fidelity.
 
-**Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this documentation-only review. AI translation, isolated build worker, and APK delivery remain open.
+**Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
 

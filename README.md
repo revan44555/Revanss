@@ -28,7 +28,7 @@ flowchart LR
 
 | | Capability |
 |---|---|
-| **01 · Import** | Open an authorized Android game APK. Source-project ZIP remains an optional compatibility input. |
+| **01 · Import** | Open an authorized Android game APK. Source-project archive import has been removed. |
 | **02 · Analyze** | Inventory APK entries, manifest/resource-table presence, DEX files, native ABIs, and assets. |
 | **03 · Understand** | Detect the original language and collect translation context. |
 | **04 · Localize** | Prepare Turkish resources with a game-specific glossary and translation memory. |
@@ -39,24 +39,20 @@ flowchart LR
 
 <sub>Implementation is incremental. The roadmap is the source of truth.</sub>
 
-- **Native client:** Kotlin Android app with a primary APK picker and a secondary source-project ZIP picker.
+- **Native client:** Kotlin Android app with an APK-only picker, animated inspection steps, and a persistent error state.
 - **APK intake:** bounded, read-only streaming inventory with SHA-256, duplicate/path checks, entry and expanded-size limits, DEX/native/assets inventory, and cancellation support. No extraction or patching occurs in this first stage.
 - **APK metadata:** bounded AndroidManifest.xml and resources.arsc inspection, plus DEX string extraction for supported DEX versions. Reconstruction remains best-effort.
-- **Project inspection:** read-only ZIP inventory with path and size limits. The earlier ZIP sample was an old project and has been discarded; it is not a current validation fixture. ZIP support remains a secondary compatibility path.
-- **Resource parsing:** bounded XML parsing for strings, string arrays, integer arrays, and plurals, including inline markup tag sequences. Android parser-feature compatibility still needs device verification.
-- **Resource QA:** configuration-aware first-pass checks for locale key coverage, duplicate and empty resources, printf/ICU placeholders, markup parity, and plural quantity categories; findings appear in the scan summary.
-- **Hardcoded text discovery:** first-pass scanner for common XML/Kotlin/Java UI text sinks, including positional and named Compose `Text`/`BasicText` arguments, with bounded source scanning, confidence labels, and heuristic translatable/protected/technical/duplicate/uncertain classifications.
-- **Scan manifest:** deterministic resource/source-string IDs and a versioned JSON manifest are generated from each inspection; locale variants of the same logical resource share an ID. The Android client can export the manifest through the system document picker.
-- **Translation memory:** on-device Room storage, scan import, review actions, and TMX/XLIFF interchange are present. Draft editing and TM query/validation alignment remain follow-ups.
-- **Verification:** the Android workflow defines JVM tests, Android Lint, and debug APK assembly for pushes to `main`, pull requests targeting `main`, and manual dispatch. Local Java/Gradle were unavailable in this review, and current-head Actions verification was not confirmed.
+- **Analyzer components:** bounded values XML parsing, configuration-aware resource QA, hardcoded-text scanning, and deterministic scan models are present for the next APK resource-analysis stage. Android parser-feature compatibility still needs device verification.
+- **Translation memory:** on-device Room storage, review actions, and TMX/XLIFF interchange are present in the standalone screen. Draft editing and TM query/validation alignment remain follow-ups.
+- **Verification:** the Android workflow defines JVM tests, Android Lint, and debug APK assembly for pushes to `main`, pull requests targeting `main`, and manual dispatch. Local Java/Gradle were unavailable in this environment.
 
-<sub>Static code-review snapshot: `3eee821`. Phase 1 and Phase 2 exit gates have not been verified. See [Current status](ROADMAP.md#current-status) for code-level findings and follow-ups.</sub>
+<sub>APK-only import and animated progress UI are the current design focus. See [Current status](ROADMAP.md#current-status) for implementation status and follow-ups.</sub>
 
 ## Design principles
 
 - **Preserve first.** The original locale and source files are never silently overwritten.
 - **Reviewable AI.** Suggestions remain editable; deterministic checks gate delivery.
-- **Safe by design.** Uploaded projects are untrusted input and builds belong in an isolated worker.
+- **Safe by design.** Uploaded APKs are untrusted input and builds belong in an isolated worker.
 - **Honest compatibility.** APK-only reconstruction is experimental and cannot restore an exact original source project.
 
 ## Architecture
@@ -87,7 +83,7 @@ APK · localization diff · validation report
 
 Revanss is intended for projects you own or are authorized to modify. It will not bypass DRM, anti-cheat, anti-tamper, licensing, or integrity checks.
 
-The primary input is an Android game APK. Source-project ZIP import remains available as a secondary compatibility path; the earlier ZIP sample was an old project and has been discarded, so it is not a current validation fixture. APK resource reconstruction is best-effort and must report unsupported structures instead of guessing. Rebuild/signing is deferred until inspection, translation review, and patch validation are complete. A rebuilt APK normally needs the original signing key to update an existing installation.
+The input is an Android game APK. APK resource reconstruction is best-effort and must report unsupported structures instead of guessing. Rebuild/signing is deferred until inspection, translation review, and patch validation are complete. A rebuilt APK normally needs the original signing key to update an existing installation.
 
 ## Project map
 

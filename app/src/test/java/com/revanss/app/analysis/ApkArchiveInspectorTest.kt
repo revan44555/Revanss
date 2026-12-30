@@ -42,6 +42,29 @@ class ApkArchiveInspectorTest {
     }
 
     @Test
+    fun reportsProgressStagesInOrder() {
+        val steps = mutableListOf<ApkArchiveInspector.InspectionStep>()
+        ApkArchiveInspector().inspectWithProgress(
+            ByteArrayInputStream(zip(
+                "AndroidManifest.xml" to byteArrayOf(1),
+                "resources.arsc" to byteArrayOf(2),
+                "classes.dex" to byteArrayOf(3)
+            )),
+            progressCheck = steps::add
+        )
+
+        assertEquals(
+            listOf(
+                ApkArchiveInspector.InspectionStep.ARCHIVE,
+                ApkArchiveInspector.InspectionStep.METADATA,
+                ApkArchiveInspector.InspectionStep.RESOURCES,
+                ApkArchiveInspector.InspectionStep.COMPLETE
+            ),
+            steps
+        )
+    }
+
+    @Test
     fun extractsDexStringsDuringApkIntake() {
         val apk = zip(
             "AndroidManifest.xml" to byteArrayOf(1),

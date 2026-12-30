@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="revanss_primary">#455A64</color>
+    <color name="revanss_accent">#7F52FF</color>
+    <color name="revanss_pending">#78909C</color>
+    <color name="revanss_success">#2E7D32</color>
+    <color name="revanss_error">#C62828</color>
+    <color name="revanss_text_secondary">#52606D</color>
+    <color name="revanss_background">#F7F8FA</color>
+    <color name="revanss_step_background">#FFFFFF</color>
+    <color name="revanss_step_stroke">#DDE3E8</color>
+    <color name="revanss_status_bar">#263238</color>
+</resources>
