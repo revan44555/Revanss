@@ -55,6 +55,7 @@ class HardcodedStringScanner {
             "setText call" to Regex("""\bsetText\s*\(\s*"((?:\\.|[^"\\])*)""""),
             "setHint call" to Regex("""\bsetHint\s*\(\s*"((?:\\.|[^"\\])*)""""),
             "contentDescription assignment" to Regex("""\bcontentDescription\s*=\s*"((?:\\.|[^"\\])*)"""")
+            "text property assignment" to Regex("""\.text\s*=\s*"((?:\\.|[^"\\])*)"""")
         )
         source.lineSequence().forEachIndexed { index, line ->
             patterns.forEach { (label, pattern) ->
