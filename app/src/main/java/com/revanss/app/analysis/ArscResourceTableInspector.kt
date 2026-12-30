@@ -173,13 +173,18 @@ class ArscResourceTableInspector(
         if (warnings.size < MAX_WARNINGS && message !in warnings) warnings += message
     }
 
-    private fun resolveStringReference(table: TableBlock, resourceId: Int): String? =
-        runCatching {
+    private fun resolveStringReference(table: TableBlock, resourceId: Int): String? {
+        return try {
             table.resolveReference(resourceId).firstNotNullOfOrNull { entry ->
                 val value = entry.resValue
                 if (value?.valueType == ValueType.STRING) value.getValueAsString() else null
             }
-        }.getOrNull()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private companion object { const val MAX_WARNINGS = 100 }
 }

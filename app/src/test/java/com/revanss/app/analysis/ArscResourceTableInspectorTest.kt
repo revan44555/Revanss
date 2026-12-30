@@ -40,18 +40,22 @@ class ArscResourceTableInspectorTest {
     }
 
     @Test
-    fun propagatesCancellationBeforeResourceIteration() {
+    fun propagatesCancellationDuringResourceIteration() {
         val table = TableBlock()
-        table.newPackage(0x7f, "com.example.game")
+        val packageBlock = table.newPackage(0x7f, "com.example.game")
+        packageBlock.getOrCreate("", "string", "app_name").setValueAsString("Example Game")
         table.refreshFull()
         val output = ByteArrayOutputStream()
         table.writeBytes(output)
+        var checks = 0
 
         val failure = runCatching {
             ArscResourceTableInspector().inspect(output.toByteArray()) {
-                throw CancellationException("cancelled")
+                checks++
+                if (checks >= 3) throw CancellationException("cancelled")
             }
         }.exceptionOrNull()
+        assertTrue(checks >= 3)
         assertTrue(failure is CancellationException)
     }
 

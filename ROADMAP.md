@@ -2,7 +2,7 @@
 
 > **Build the analyzer first. Preserve the source. Verify every step.**
 
-Last updated: 2026-12-30  
+Last updated: 2026-12-31  
 Product: APK-first Android game localization · Native Kotlin client · Turkish locale output
 
 [← Project overview](README.md) · [Technical research](docs/arastirma.md) · [Architecture](docs/architecture.md)
@@ -81,11 +81,17 @@ flowchart LR
 
 ## Phase 2 — Ingestion & deterministic analyzer
 
+**XML and ARSC hardening update · 2026-12-31**
+- The parser dependency conflict is resolved by removing KXML rather than excluding arbitrary classes from a jar.
+- ARSC output now retains configuration-to-value relationships and semantic plural/array map keys.
+- JVM tests, Android Lint, debug APK assembly and artifact upload all passed in Verification #107. The ARSCLib adapter remains read-only and its internal table read cannot be interrupted.
+
 **APK-first implementation update · 2026-12-30**
 - Added streaming APK archive inspection without extraction, SHA-256 reporting, unsafe-path/duplicate checks, entry and expanded-size budgets, and cancellation-aware reads.
 - Added bounded binary AndroidManifest.xml decoding for package/split/version, SDK levels, application label and permissions, with UTF-8/UTF-16 string-pool fixtures.
-- Integrated ARSCLib 1.4.0 as the read-only resources.arsc backend. The adapter inventories resource IDs, package/type/name, configuration variants, scalar string values and complex map-entry metadata. Scalar and complex reference resolution is being hardened; array/plural semantics and compiled resource XML extraction are not yet complete.
-- CI Run #83 passed the pre-ARSCLib manifest/parser state. Run #87 then exposed an incorrect test-fixture setter; the fixture now uses ARSCLib Entry.setValueAsString. The new commit awaits a fresh CI result, so the ARSCLib integration is not marked verified.
+- Integrated ARSCLib 1.4.0 as the read-only resources.arsc backend. Resource variants preserve their own configuration, value type, decoded text and map key. Scalar and complex string references are resolved where available; known plural quantity and array item keys are named while raw IDs are retained. ARSCLib's internal table read is not interruptible, but cancellation is checked before/after it and between resource entries/map values.
+- Removed KXML after it caused duplicate `org.xmlpull.v1` classes with ARSCLib. TMX/XLIFF codecs now use a bounded SAX-backed event reader and the internal XML writer. DTD/external entity rejection, XML 1.0 Unicode validation, namespace checks and parser/writer regression tests are included. Android Expat compatibility was checked against AOSP's supported feature set.
+- Verification #103 passed all JVM tests, Android Lint, debug APK assembly and artifact upload at commit `2a52ed44`. Verification #104 caught a DOCTYPE regex escaping bug; after correction, Verification #107 passed all four CI stages at commit `5d1a3a56`. This confirms the current XML/ARSC hardening batch at that commit, not the remaining APK localization pipeline.
 - APK-only DEX discovery, split-set import, binary layout/menu/XML extraction, translation write-back and game APK rebuilding remain open. Rebuilding/signing remains the final delivery phase.
 
 

@@ -39,6 +39,24 @@ References:
 
 Reference: https://apktool.org/docs/the-basics/intro/
 
+## XML interchange parser decision
+
+The TMX and XLIFF codecs use a bounded pull-style event facade backed by the platform SAX parser. This avoids shipping KXML's `org.xmlpull.v1` classes alongside ARSCLib, which already contains those classes and caused duplicate-class failures during D8 packaging.
+
+Security and Android compatibility constraints:
+- Read at most 10 MiB of XML characters before parsing.
+- Reject DOCTYPE declarations before the SAX parser sees the document.
+- Disable external general and parameter entities and reject external entity resolution.
+- Bound structural events, nesting depth, total text, per-element attributes and total attributes.
+- Preserve namespace URI/local-name data; CDATA is treated as ordinary text.
+- The XML writer validates XML 1.0 code points, escapes text/attributes, and prevents namespace-prefix collisions.
+- Android's SAX implementation is Expat-backed and does not expose every Xerces/JAXP feature. Do not require unsupported `FEATURE_SECURE_PROCESSING` or Xerces-only DOCTYPE toggles on Android; use supported entity features plus the explicit pre-parse DOCTYPE gate.
+
+References:
+- https://android.googlesource.com/platform/libcore/+/master/luni/src/main/java/org/apache/harmony/xml/ExpatReader.java
+- https://developer.android.com/reference/javax/xml/parsers/SAXParserFactory
+- https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html
+
 ## Resource-table complexity that the implementation must handle
 
 resources.arsc is a chunked little-endian binary format, not a flat string list. A complete parser needs to account for:
