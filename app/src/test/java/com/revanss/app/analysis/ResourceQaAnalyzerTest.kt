@@ -124,8 +124,8 @@ class ResourceQaAnalyzerTest {
     @Test
     fun detectsDollarBraceTemplatePlaceholderChanges() {
         val findings = analyzer.analyze(listOf(
-            item("template", null, "Hello ${user.name}"),
-            item("template", "tr", "Merhaba ${account.name}")
+            item("template", null, "Hello \${user.name}"),
+            item("template", "tr", "Merhaba \${account.name}")
         ))
         assertTrue(findings.any { it.code == "PLACEHOLDER_MISMATCH" })
     }
