@@ -13,10 +13,12 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     private lateinit var selectedProjectText: TextView
     private lateinit var scanSummaryText: TextView
+    private var scanGeneration = 0
 
     private val projectPicker = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
+        val currentGeneration = ++scanGeneration
         if (uri == null) {
             selectedProjectText.text = getString(R.string.no_project_selected)
             scanSummaryText.text = ""
@@ -34,6 +36,7 @@ class MainActivity : Activity() {
                     ?: error("The selected document could not be opened.")
             }
             runOnUiThread {
+                if (isFinishing || isDestroyed || currentGeneration != scanGeneration) return@runOnUiThread
                 result.onSuccess { report ->
                     scanSummaryText.text = buildString {
                         append(getString(R.string.scan_complete, report.entryCount))
@@ -72,6 +75,12 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.importProjectButton).setOnClickListener {
             projectPicker.launch(arrayOf("application/zip", "application/x-zip-compressed"))
         }
+    }
+
+    override fun onDestroy() {
+        // Invalidate any pending scan callback before this Activity releases its views.
+        scanGeneration++
+        super.onDestroy()
     }
 
     private fun persistReadPermission(uri: Uri) {
