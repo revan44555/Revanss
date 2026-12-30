@@ -2,8 +2,8 @@
 
 > **Build the analyzer first. Preserve the source. Verify every step.**
 
-Last updated: 2026-12-30  
-Product: source-first Android game localization · Native Kotlin client · Turkish locale output
+Last updated: 2026-12-31  
+Product: APK-first Android game localization · Native Kotlin client · Turkish locale output
 
 [← Project overview](README.md) · [Technical research](docs/arastirma.md) · [Architecture](docs/architecture.md)
 
@@ -27,11 +27,11 @@ flowchart LR
 
 ## Product rules
 
-- Source project is the primary supported input.
+- APK is the primary intake path; Gradle project ZIP remains a separate compatibility path.
 - Detect the source locale, but never silently change or overwrite the original language.
 - Turkish is an additional locale, normally under `res/values-tr/`.
 - AI suggestions are reviewable; deterministic validation gates the build.
-- APK-only reverse engineering is a later, restricted best-effort mode, not the MVP.
+- APK analysis is read-only and best-effort; no DRM, anti-cheat, anti-tamper, licensing or signature bypass.
 - Only user-owned or authorized projects are accepted.
 - Never bypass DRM, anti-cheat, anti-tamper, licensing, or signature checks.
 - Every implementation batch updates this roadmap alongside the relevant code and tests.
@@ -80,6 +80,20 @@ flowchart LR
 - Android build verification remains pending; Phase 1 items and exit gate stay open.
 
 ## Phase 2 — Ingestion & deterministic analyzer
+
+**XML and ARSC hardening update · 2026-12-31**
+- The parser dependency conflict is resolved by removing KXML rather than excluding arbitrary classes from a jar.
+- ARSC output retains configuration-to-value relationships and semantic plural/array map keys; scalar and complex string references are resolved using matching resource configurations where available. The ARSCLib adapter remains read-only and its internal table read cannot be interrupted.
+- JVM tests, Android Lint, debug APK assembly and artifact upload passed in Verification #110 and subsequent runs. The current APK/DEX integration batch passed all four CI stages in Verification #117.
+
+**APK-first implementation update · 2026-12-31**
+- Added streaming APK archive inspection without extraction, SHA-256 reporting, unsafe-path/duplicate checks, entry and expanded-size budgets, and cancellation-aware reads.
+- Added bounded binary AndroidManifest.xml decoding for package/split/version, SDK levels, application label and permissions, with UTF-8/UTF-16 string-pool fixtures.
+- Integrated ARSCLib 1.4.0 as the read-only resources.arsc backend. Resource variants preserve their own configuration, value type, decoded text and map key. Scalar and complex string references are resolved where available; known plural quantity and array item keys are named while raw IDs are retained. ARSCLib's internal table read is not interruptible, but cancellation is checked before/after it and between resource entries/map values.
+- Removed KXML after it caused duplicate `org.xmlpull.v1` classes with ARSCLib. TMX/XLIFF codecs now use a bounded SAX-backed event reader and the internal XML writer. DTD/external entity rejection, XML 1.0 Unicode validation, namespace checks and parser/writer regression tests are included. Android Expat compatibility was checked against AOSP's supported feature set.
+- Verification #108 passed all JVM tests, Android Lint, debug APK assembly and artifact upload after the XML/ARSC documentation and cancellation update. Verification #110 passed after adding configuration-aware scalar reference resolution. Verification #112 passed the standalone bounded DEX string-table parser tests.
+- Verification #117 passed after integrating DEX string extraction into APK archive intake (commit `5c52162a`). The inspector scans DEX files under 32 MiB per-file and 64 MiB APK-wide input caps, and caps decoded output at 500,000 strings / 4 MiB. DEX 041, class/method usage context, binary layout/menu/XML extraction, split-set import, translation write-back and game APK rebuilding remain open. Rebuilding/signing remains the final delivery phase.
+
 
 **Compatibility note · 2026-12-30**
 - Bumped the exported scan-manifest schema version to 2 because plural resource IDs now identify the logical plural resource rather than individual quantity forms. The JSON shape is unchanged, but downstream consumers can distinguish the revised ID semantics.
@@ -209,7 +223,7 @@ flowchart LR
 
 **Exit gate:** an authorized sample project produces a verified installable APK and audit bundle.
 
-## Phase 7 — APK-only compatibility (later)
+## Phase 7 — APK-only compatibility (promoted to primary input)
 
 - [ ] Require authorization acknowledgement.
 - [ ] Inspect manifest/resources and estimate coverage before modification.
@@ -231,6 +245,12 @@ flowchart LR
 ---
 
 ## Current status
+
+**APK-first direction update · 2026-12-30**
+- APK is now the primary intake path; Android Gradle project ZIP remains a secondary compatibility path.
+- Added a streaming, read-only APK archive inventory with SHA-256, duplicate/path validation, entry and expanded-size limits, DEX/native/assets discovery, cancellation checks, and bounded binary AndroidManifest.xml metadata parsing. Added UTF-8/UTF-16 parser tests and an APK picker/report screen. Resource-table decoding remains the next milestone.
+- GitHub Actions now uploads the Revanss debug APK as a short-retention artifact after verification. This is for building the Revanss app itself; user game APK rebuild/signing remains deferred to the final phase.
+- Implementation is under pull request #14; the last completed run must be checked against the latest head commit before merging.
 
 **Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Earlier CI runs #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Run #6 exposed a Kotlin compile error in the plural-category constant and a malformed analyzer regression-test fixture; both are rewritten in the current correction batch and the new CI result must be checked. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 

@@ -2,14 +2,12 @@
 agp = "8.7.3"
 kotlin = "2.0.21"
 room = "2.6.1"
-kxml2 = "2.3.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 
 [libraries]
-kxml2 = { module = "net.sf.kxml:kxml2", version.ref = "kxml2" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }

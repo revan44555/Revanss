@@ -1,8 +1,5 @@
 package com.revanss.app.analysis
 
-import org.kxml2.io.KXmlParser
-import org.kxml2.io.KXmlSerializer
-import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
 import java.io.StringWriter
 import java.security.MessageDigest
@@ -54,16 +51,15 @@ object TmxCodec {
         val sourceTag = canonicalLocale(sourceLocale)
         val targetTag = canonicalLocale(targetLocale)
         // DTD declarations are rejected above. Keep parser defaults to avoid
-        // optional feature-toggle differences across Android/JVM KXmlParser builds.
-        val parser = KXmlParser().apply {
+        val parser = SafeXmlPullParser().apply {
             setInput(StringReader(xml))
         }
 
         var event = parser.eventType
-        while (event != XmlPullParser.START_TAG && event != XmlPullParser.END_DOCUMENT) {
+        while (event != SafeXmlPullParser.START_TAG && event != SafeXmlPullParser.END_DOCUMENT) {
             event = parser.nextToken()
         }
-        require(event == XmlPullParser.START_TAG && parser.name == "tmx") {
+        require(event == SafeXmlPullParser.START_TAG && parser.name == "tmx") {
             "The document root must be <tmx>."
         }
         require(parser.getAttributeValue(null, "version")?.startsWith("1.4") == true) {
@@ -78,13 +74,13 @@ object TmxCodec {
 
         while (true) {
             event = parser.nextToken()
-            if (event == XmlPullParser.END_DOCUMENT) break
-            if (event == XmlPullParser.START_TAG && parser.name == "body") {
+            if (event == SafeXmlPullParser.END_DOCUMENT) break
+            if (event == SafeXmlPullParser.START_TAG && parser.name == "body") {
                 while (true) {
                     val bodyEvent = parser.nextToken()
-                    if (bodyEvent == XmlPullParser.END_TAG && parser.name == "body") break
-                    if (bodyEvent == XmlPullParser.END_DOCUMENT) break
-                    if (bodyEvent == XmlPullParser.START_TAG && parser.name == "tu") {
+                    if (bodyEvent == SafeXmlPullParser.END_TAG && parser.name == "body") break
+                    if (bodyEvent == SafeXmlPullParser.END_DOCUMENT) break
+                    if (bodyEvent == SafeXmlPullParser.START_TAG && parser.name == "tu") {
                         unitIndex += 1
                         require(unitIndex <= MAX_TRANSLATION_UNITS) {
                             "TMX contains more than $MAX_TRANSLATION_UNITS translation units."
@@ -132,7 +128,7 @@ object TmxCodec {
                                 )
                             }
                         }
-                    } else if (bodyEvent == XmlPullParser.START_TAG) {
+                    } else if (bodyEvent == SafeXmlPullParser.START_TAG) {
                         skipElement(parser)
                     }
                 }
@@ -157,7 +153,7 @@ object TmxCodec {
         }.sortedWith(compareBy<TranslationMemoryEngine.Segment>({ it.id }, { it.sourceText }))
 
         val writer = StringWriter()
-        val serializer = KXmlSerializer().apply {
+        val serializer = SafeXmlSerializer().apply {
             setOutput(writer)
             setPrefix("xml", XML_NAMESPACE)
             startDocument("UTF-8", true)
@@ -199,7 +195,7 @@ object TmxCodec {
         return writer.toString()
     }
 
-    private fun readUnit(parser: KXmlParser): UnitData {
+    private fun readUnit(parser: SafeXmlPullParser): UnitData {
         val tuid = parser.getAttributeValue(null, "tuid").orEmpty()
         val variants = mutableListOf<Variant>()
         val properties = linkedMapOf<String, String>()
@@ -208,9 +204,9 @@ object TmxCodec {
 
         while (true) {
             val event = parser.nextToken()
-            if (event == XmlPullParser.END_TAG && parser.name == "tu") break
-            if (event == XmlPullParser.END_DOCUMENT) break
-            if (event != XmlPullParser.START_TAG) continue
+            if (event == SafeXmlPullParser.END_TAG && parser.name == "tu") break
+            if (event == SafeXmlPullParser.END_DOCUMENT) break
+            if (event != SafeXmlPullParser.START_TAG) continue
             when (parser.name) {
                 "tuv" -> {
                     val variant = readVariant(parser)
@@ -228,7 +224,7 @@ object TmxCodec {
         return UnitData(tuid, variants, properties, duplicate)
     }
 
-    private fun readVariant(parser: KXmlParser): Variant {
+    private fun readVariant(parser: SafeXmlPullParser): Variant {
         val rawLocale = parser.getAttributeValue(null, "xml:lang")
             ?: parser.getAttributeValue(XML_NAMESPACE, "lang")
             ?: parser.getAttributeValue(null, "lang")
@@ -237,9 +233,9 @@ object TmxCodec {
         var hasInline = false
         while (true) {
             val event = parser.nextToken()
-            if (event == XmlPullParser.END_TAG && parser.name == "tuv") break
-            if (event == XmlPullParser.END_DOCUMENT) break
-            if (event != XmlPullParser.START_TAG) continue
+            if (event == SafeXmlPullParser.END_TAG && parser.name == "tuv") break
+            if (event == SafeXmlPullParser.END_DOCUMENT) break
+            if (event != SafeXmlPullParser.START_TAG) continue
             if (parser.name == "seg") {
                 val parsed = readSegmentText(parser)
                 if (text.isNotEmpty()) hasInline = true
@@ -252,16 +248,16 @@ object TmxCodec {
         return Variant(locale, text, hasInline)
     }
 
-    private fun readSegmentText(parser: KXmlParser): Pair<String, Boolean> {
+    private fun readSegmentText(parser: SafeXmlPullParser): Pair<String, Boolean> {
         val result = StringBuilder()
         var inline = false
         while (true) {
             when (val event = parser.nextToken()) {
-                XmlPullParser.END_TAG -> if (parser.name == "seg") return result.toString() to inline
-                XmlPullParser.END_DOCUMENT -> return result.toString() to inline
-                XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF ->
+                SafeXmlPullParser.END_TAG -> if (parser.name == "seg") return result.toString() to inline
+                SafeXmlPullParser.END_DOCUMENT -> return result.toString() to inline
+                SafeXmlPullParser.TEXT, SafeXmlPullParser.CDSECT, SafeXmlPullParser.ENTITY_REF ->
                     parser.text?.let(result::append)
-                XmlPullParser.START_TAG -> {
+                SafeXmlPullParser.START_TAG -> {
                     inline = true
                     skipElement(parser)
                 }
@@ -270,32 +266,32 @@ object TmxCodec {
         }
     }
 
-    private fun readSimpleText(parser: KXmlParser): String {
+    private fun readSimpleText(parser: SafeXmlPullParser): String {
         val result = StringBuilder()
         while (true) {
             when (parser.nextToken()) {
-                XmlPullParser.END_TAG -> if (parser.name == "prop") return result.toString()
-                XmlPullParser.END_DOCUMENT -> return result.toString()
-                XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF ->
+                SafeXmlPullParser.END_TAG -> if (parser.name == "prop") return result.toString()
+                SafeXmlPullParser.END_DOCUMENT -> return result.toString()
+                SafeXmlPullParser.TEXT, SafeXmlPullParser.CDSECT, SafeXmlPullParser.ENTITY_REF ->
                     parser.text?.let(result::append)
-                XmlPullParser.START_TAG -> skipElement(parser)
+                SafeXmlPullParser.START_TAG -> skipElement(parser)
             }
             require(result.length <= MAX_PROPERTY_CHARS) { "TMX property exceeds the text size limit." }
         }
     }
 
-    private fun skipElement(parser: KXmlParser) {
+    private fun skipElement(parser: SafeXmlPullParser) {
         var depth = 1
         while (depth > 0) {
             when (parser.nextToken()) {
-                XmlPullParser.START_TAG -> depth++
-                XmlPullParser.END_TAG -> depth--
-                XmlPullParser.END_DOCUMENT -> return
+                SafeXmlPullParser.START_TAG -> depth++
+                SafeXmlPullParser.END_TAG -> depth--
+                SafeXmlPullParser.END_DOCUMENT -> return
             }
         }
     }
 
-    private fun writeProperty(serializer: KXmlSerializer, type: String, value: String) {
+    private fun writeProperty(serializer: SafeXmlSerializer, type: String, value: String) {
         if (value.isEmpty()) return
         serializer.startTag("", "prop").attribute("", "type", type).text(value).endTag("", "prop")
     }

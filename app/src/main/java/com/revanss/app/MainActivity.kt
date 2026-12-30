@@ -14,6 +14,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.revanss.app.analysis.ApkArchiveInspector
 import com.revanss.app.analysis.ProjectZipInspector
 import com.revanss.app.analysis.ScanToTranslationMemoryMapper
 import com.revanss.app.analysis.TranslationMemoryDatabase
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
     private var pendingManifestJson: String? = null
     private var scanGeneration = 0
     private var scanJob: Job? = null
+    private var apkScanJob: Job? = null
     private var translationPreviewJob: Job? = null
     private var translationPreviewDialog: AlertDialog? = null
 
@@ -74,11 +76,115 @@ class MainActivity : ComponentActivity() {
     }
 
 
+
+    private val apkPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        apkScanJob?.cancel()
+        apkScanJob = null
+        scanJob?.cancel()
+        scanJob = null
+        translationPreviewJob?.cancel()
+        translationPreviewJob = null
+        translationPreviewDialog?.dismiss()
+        translationPreviewDialog = null
+        val currentGeneration = ++scanGeneration
+        latestManifestJson = null
+        latestScanReport = null
+        exportManifestButton.isEnabled = false
+        scanToMemoryButton.isEnabled = false
+        if (uri == null) {
+            selectedProjectText.text = getString(R.string.no_project_selected)
+            scanSummaryText.text = ""
+            return@registerForActivityResult
+        }
+
+        persistReadPermission(uri)
+        val name = queryDisplayName(uri) ?: uri.lastPathSegment ?: getString(R.string.unknown_file)
+        selectedProjectText.text = getString(R.string.apk_selected, name)
+        scanSummaryText.text = getString(R.string.apk_scan_in_progress)
+
+        apkScanJob = lifecycleScope.launch {
+            val scanContext = currentCoroutineContext()
+            val result = try {
+                val report = withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        ApkArchiveInspector().inspect(input) {
+                            scanContext.ensureActive()
+                        }
+                    } ?: error("The selected APK could not be opened.")
+                }
+                Result.success(report)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Result.failure(error)
+            }
+
+            if (isFinishing || isDestroyed || currentGeneration != scanGeneration) return@launch
+            result.onSuccess { report ->
+                scanSummaryText.text = buildString {
+                    append(getString(
+                        R.string.apk_scan_summary,
+                        report.entryCount,
+                        report.totalUncompressedBytes / (1024 * 1024),
+                        report.dexFiles.size,
+                        report.nativeAbis.size,
+                        report.assetFiles.size
+                    ))
+                    append("\nSHA-256: ")
+                    append(report.sha256)
+                    append("\nManifest: ")
+                    append(if (report.hasManifest) "found" else "missing")
+                    append(" · resources.arsc: ")
+                    append(if (report.hasResourceTable) "found" else "missing")
+                    append(" · classes.dex: ")
+                    append(if (report.hasClassesDex) "found" else "missing")
+                    report.resourceTableReport?.let { table ->
+                        append("\nResource entries: ")
+                        append(table.resourceCount)
+                        append(" · string values: ")
+                        append(table.stringValueCount)
+                        append(" · complex entries: ")
+                        append(table.complexEntryCount)
+                    }
+                    report.manifestMetadata?.let { metadata ->
+                        append("\n\nPackage: ")
+                        append(metadata.packageName ?: "unknown")
+                        append("\nVersion: ")
+                        append(metadata.versionName ?: metadata.versionCode?.toString() ?: "unknown")
+                        append("\nSDK: min ")
+                        append(metadata.minSdk ?: "?")
+                        append(", target ")
+                        append(metadata.targetSdk ?: "?")
+                        append("\nLabel: ")
+                        append(metadata.applicationLabel ?: "not declared")
+                        if (metadata.permissions.isNotEmpty()) {
+                            append("\nPermissions: ")
+                            append(metadata.permissions.joinToString())
+                        }
+                    }
+                    if (report.warnings.isNotEmpty()) {
+                        append("\n\n")
+                        append(report.warnings.joinToString("\n"))
+                    }
+                }
+            }.onFailure { error ->
+                scanSummaryText.text = getString(
+                    R.string.apk_scan_failed,
+                    error.message ?: getString(R.string.unknown_error)
+                )
+            }
+        }
+    }
+
     private val projectPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         scanJob?.cancel()
         scanJob = null
+        apkScanJob?.cancel()
+        apkScanJob = null
         translationPreviewJob?.cancel()
         translationPreviewJob = null
         translationPreviewDialog?.dismiss()
@@ -200,6 +306,9 @@ class MainActivity : ComponentActivity() {
         findViewById<Button>(R.id.translationMemoryButton).setOnClickListener {
             startActivity(Intent(this, TranslationMemoryActivity::class.java))
         }
+        findViewById<Button>(R.id.importApkButton).setOnClickListener {
+            apkPicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream"))
+        }
         findViewById<Button>(R.id.importProjectButton).setOnClickListener {
             projectPicker.launch(arrayOf("application/zip", "application/x-zip-compressed"))
         }
@@ -312,6 +421,8 @@ class MainActivity : ComponentActivity() {
         scanGeneration++
         scanJob?.cancel()
         scanJob = null
+        apkScanJob?.cancel()
+        apkScanJob = null
         translationPreviewJob?.cancel()
         translationPreviewJob = null
         translationPreviewDialog?.dismiss()
