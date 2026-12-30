@@ -91,7 +91,7 @@ flowchart LR
 
 **Progress · 2026-12-30**
 - A read-only ZIP stream inspector validates entry paths and enforces entry-count and uncompressed-size limits. It does not extract files; ZIP symlink metadata is not explicitly inspected yet.
-- Follow-up hardening: Gradle settings comment scanning now preserves comment-like markers inside quoted and triple-quoted strings, and rejects module paths containing separators or whitespace. Added regression coverage for quoted comment markers and triple-quoted strings.
+- Follow-up hardening: Gradle settings comment scanning now preserves comment-like markers inside quoted and triple-quoted strings, and rejects module paths containing separators or whitespace. Added regression coverage for quoted comment markers and triple-quoted strings. A follow-up parser fix now masks triple-quoted literal contents before directive matching, preventing fake `include` and `projectDir` statements inside those literals from being reported.
 - The import Activity now ignores stale scan callbacks after a newer selection or Activity destruction. The background scan itself is not yet cancellable; WorkManager/coroutine migration remains a Phase 1 item.
 - Expanded ZIP tests cover per-entry and aggregate uncompressed-byte limits plus absolute/platform-specific paths. JVM tests and Android build are still pending execution.
 - The Android import screen runs the inspector and shows inventory counts.
@@ -182,6 +182,8 @@ flowchart LR
 **Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, and values XML parser are present. Initial JVM tests are written but have not been run in this environment. Android build verification is also pending. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
+
+- **2026-12-30** — Hardened Gradle settings parsing against fake module declarations embedded in triple-quoted strings; regression coverage added, execution pending.
 
 - **2026-12-30** — Expanded Gradle plugin version detection for Kotlin/Groovy plugin declarations and legacy classpaths; added regression tests, not yet executed.
 
