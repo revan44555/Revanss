@@ -67,6 +67,7 @@ flowchart LR
 - Rebuilt the main screen around APK import with animated archive, metadata, resource, and report steps.
 - Successful inspection marks steps green; invalid input or inspection failure stops animation and keeps the error state red until another APK is selected.
 - APK archive reading still uses Java's ZIP container stream internally because an APK is a ZIP container; no source-project ZIP import remains.
+- Added a Revanss vector launcher logo and a branded splash activity with API 31+ system splash styling.
 
 **Progress update · 2026-12-30**
 - Replaced the raw ZIP-scanner thread with a lifecycle-owned coroutine job. A new project selection and Activity destruction cancel the previous scan; the ZIP inspector checks cancellation between entries and read chunks. Manifest JSON serialization runs on `Dispatchers.Default`. Regression test added; WorkManager/resumable job support remains open and CI verification is pending. Scan-to-TM mapping now runs on `Dispatchers.Default`, and scan-manifest output writes run on `Dispatchers.IO`; cancellation is rethrown instead of surfaced as an ordinary failure.

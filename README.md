@@ -39,7 +39,7 @@ flowchart LR
 
 <sub>Implementation is incremental. The roadmap is the source of truth.</sub>
 
-- **Native client:** Kotlin Android app with an APK-only picker, animated inspection steps, and a persistent error state.
+- **Native client:** Kotlin Android app with a branded launcher logo and splash screen, an APK-only picker, animated inspection steps, and a persistent error state.
 - **APK intake:** bounded, read-only streaming inventory with SHA-256, duplicate/path checks, entry and expanded-size limits, DEX/native/assets inventory, and cancellation support. No extraction or patching occurs in this first stage.
 - **APK metadata:** bounded AndroidManifest.xml and resources.arsc inspection, plus DEX string extraction for supported DEX versions. Reconstruction remains best-effort.
 - **Analyzer components:** bounded values XML parsing, configuration-aware resource QA, hardcoded-text scanning, and deterministic scan models are present for the next APK resource-analysis stage. Android parser-feature compatibility still needs device verification.

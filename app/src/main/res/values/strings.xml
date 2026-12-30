@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Revanss</string>
+    <string name="splash_tagline">Inspect. Translate. Preserve the original.</string>
     <string name="welcome_title">APK localization workspace</string>
     <string name="welcome_description">Add an Android game APK to inspect its resources and prepare a Turkish localization. Your original APK is never modified.</string>
     <string name="import_apk">Add APK</string>
