@@ -59,6 +59,30 @@ class ResourceQaAnalyzerTest {
     }
 
     @Test
+    fun comparesPluralPlaceholdersOnlyForSharedQuantityCategories() {
+        val compatible = analyzer.analyze(listOf(
+            pluralItem("gems", null, "one", "%d gem"),
+            pluralItem("gems", null, "other", "%d gems"),
+            pluralItem("gems", "tr", "other", "%d mücevher")
+        ))
+        assertTrue(compatible.none {
+            it.code == "PLACEHOLDER_MISMATCH" && it.resourceId == "res-gems"
+        })
+        assertTrue(compatible.none {
+            it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == "res-gems"
+        })
+
+        val incompatible = analyzer.analyze(listOf(
+            pluralItem("gems", null, "one", "%d gem"),
+            pluralItem("gems", null, "other", "%d gems"),
+            pluralItem("gems", "tr", "other", "%s mücevher")
+        ))
+        assertTrue(incompatible.any {
+            it.code == "PLACEHOLDER_MISMATCH" && it.resourceId == "res-gems"
+        })
+    }
+
+    @Test
     fun detectsDuplicatePluralQuantityWithinOneLocale() {
         val findings = analyzer.analyze(listOf(
             pluralItem("coins", null, "one", "%d coin"),
