@@ -33,6 +33,7 @@ class ProjectZipInspector(
 
     fun inspect(input: InputStream): Report {
         val paths = linkedSetOf<String>()
+        val seenFilePaths = mutableSetOf<String>()
         val resourceXml = linkedMapOf<String, ByteArray>()
         val settingsScripts = linkedMapOf<String, ByteArray>()
         val warnings = mutableListOf<String>()
@@ -46,12 +47,18 @@ class ProjectZipInspector(
                 require(entries <= limits.maxEntries) { "ZIP entry limit exceeded." }
                 val path = entry.name
                 require(isSafePath(path)) { "Unsafe ZIP entry path: $path" }
-                if (!entry.isDirectory) paths += path.trimEnd('/')
+                val normalizedPath = path.trimEnd('/')
+                val duplicatePath = !entry.isDirectory && !seenFilePaths.add(normalizedPath)
+                if (duplicatePath) {
+                    warnings += "Duplicate ZIP entry ignored: $normalizedPath"
+                } else if (!entry.isDirectory) {
+                    paths += normalizedPath
+                }
 
-                val captureValuesXml = !entry.isDirectory &&
+                val captureValuesXml = !duplicatePath && !entry.isDirectory &&
                     path.endsWith(".xml", ignoreCase = true) &&
                     Regex("(^|/)res/values[^/]*/").containsMatchIn(path)
-                val captureSettings = !entry.isDirectory &&
+                val captureSettings = !duplicatePath && !entry.isDirectory &&
                     path.substringAfterLast('/') in setOf("settings.gradle", "settings.gradle.kts")
                 val captured = if (captureValuesXml || captureSettings) ByteArrayOutputStream() else null
 
@@ -126,7 +133,7 @@ class ProjectZipInspector(
 
     private fun isSafePath(path: String): Boolean {
         if (path.isBlank() || path.startsWith('/') || path.startsWith('\\')) return false
-        if (path.contains('\\') || path.contains('\u0000') || Regex("^[A-Za-z]:").containsMatchIn(path)) return false
+        if (path.contains('\\') || path.contains('\\u0000') || Regex("^[A-Za-z]:").containsMatchIn(path)) return false
         return path.split('/').none { it == ".." || it == "." }
     }
 
