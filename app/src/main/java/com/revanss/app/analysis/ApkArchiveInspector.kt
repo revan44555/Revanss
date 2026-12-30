@@ -70,7 +70,7 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                 val path = validatePath(item.name)
                 if (!seenPaths.add(path)) throw InspectionException("Duplicate APK entry: $path")
                 if (entries.size >= limits.maxEntries) {
-                    throw InspectionException("APK entry count exceeds \${limits.maxEntries}")
+                    throw InspectionException("APK entry count exceeds ${limits.maxEntries}")
                 }
 
                 var entryBytes = 0L
