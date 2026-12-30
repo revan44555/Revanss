@@ -125,7 +125,7 @@ class ResourceQaAnalyzer {
     }
 
     private companion object {
-        val POSITIONAL_PRINTF_TOKEN = Regex("""^%\\d+\\$""")
+        val POSITIONAL_PRINTF_TOKEN = Regex("""^%\d+\$""")
     }
 
     private fun finding(
