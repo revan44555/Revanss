@@ -92,7 +92,7 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
 
                 val compressedBytes = item.compressedSize.takeIf { it >= 0L }
                 if (compressedBytes != null && compressedBytes > 0L &&
-                    entryBytes / compressedBytes.coerceAtLeast(1L) > limits.maxCompressionRatio
+                    entryBytes.toDouble() / compressedBytes.toDouble() > limits.maxCompressionRatio.toDouble()
                 ) {
                     throw InspectionException("APK compression ratio exceeds limit: $path")
                 }
@@ -114,8 +114,16 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
                 }
                 zip.closeEntry()
             }
+            // ZipInputStream stops at the central directory. Drain the remaining bytes
+            // through the digest stream so SHA-256 covers the complete APK file.
+            val drainBuffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                cancellationCheck()
+                if (digestInput.read(drainBuffer) < 0) break
+            }
         }
 
+        if (entries.isEmpty()) throw InspectionException("Input is not a readable ZIP/APK archive.")
         if (!hasManifest) warnings += "AndroidManifest.xml is missing; this may not be a complete APK."
         if (!hasResourceTable) warnings += "resources.arsc is missing; resource localization may be unavailable."
         if (!hasClassesDex) warnings += "classes.dex is missing; this may be a split or resource-only APK."
@@ -138,7 +146,7 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
     }
 
     private fun validatePath(rawPath: String): String {
-        if (rawPath.isBlank() || '\\u0000' in rawPath || '\\\\' in rawPath) {
+        if (rawPath.isBlank() || '\u0000' in rawPath || '\\' in rawPath) {
             throw InspectionException("Unsafe APK entry path")
         }
         if (rawPath.startsWith("/") || DRIVE_PREFIX.containsMatchIn(rawPath)) {
@@ -156,7 +164,7 @@ class ApkArchiveInspector(private val limits: Limits = Limits()) {
     }
 
     private companion object {
-        val DEX_PATTERN = Regex("classes(?:[2-9][0-9]*)?\\\\.dex")
+        val DEX_PATTERN = Regex("classes(?:[2-9]|[1-9][0-9]+)?\\.dex")
         val DRIVE_PREFIX = Regex("^[A-Za-z]:")
     }
 }
