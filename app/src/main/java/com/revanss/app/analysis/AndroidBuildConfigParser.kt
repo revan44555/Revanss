@@ -36,13 +36,21 @@ class AndroidBuildConfigParser {
             catalogs,
             Regex("""(?m)^\s*kotlin\s*=\s*["']([^"']+)["']""")
         )
-        val agp = agpFromCatalog ?: capture(
+        val agp = agpFromCatalog ?: firstCapture(
             scripts,
-            Regex("""(?:com\.android\.tools\.build:gradle|com\.android\.(?:application|library)["']?\s+version)[:\s=\("' ]+([0-9][A-Za-z0-9.+-]*)""")
+            listOf(
+                Regex("""com\\.android\\.tools\\.build:gradle:([0-9][A-Za-z0-9.+-]*)"""),
+                Regex("""id\\s*\\(\\s*["']com\\.android\\.(?:application|library)["']\\s*\\)\\s*version\\s*["']([0-9][A-Za-z0-9.+-]*)["']"""),
+                Regex("""id\\s+["']com\\.android\\.(?:application|library)["']\\s+version\\s+["']([0-9][A-Za-z0-9.+-]*)["']""")
+            )
         )
-        val kotlin = kotlinFromCatalog ?: capture(
+        val kotlin = kotlinFromCatalog ?: firstCapture(
             scripts,
-            Regex("""(?:org\.jetbrains\.kotlin\.(?:android|jvm)|kotlin["']?\s+version)[:\s=\("' ]+([0-9][A-Za-z0-9.+-]*)""")
+            listOf(
+                Regex("""id\\s*\\(\\s*["']org\\.jetbrains\\.kotlin\\.(?:android|jvm)["']\\s*\\)\\s*version\\s*["']([0-9][A-Za-z0-9.+-]*)["']"""),
+                Regex("""id\\s+["']org\\.jetbrains\\.kotlin\\.(?:android|jvm)["']\\s+version\\s+["']([0-9][A-Za-z0-9.+-]*)["']"""),
+                Regex("""kotlin\\s*\\(\\s*["'](?:android|jvm)["']\\s*\\)\\s*version\\s*["']([0-9][A-Za-z0-9.+-]*)["']""")
+            )
         )
 
         return Result(
