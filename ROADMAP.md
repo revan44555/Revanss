@@ -225,3 +225,9 @@ flowchart LR
 - **2026-12-30** — Added read-only ZIP inventory, path/size limits, import-screen summary, and initial JVM tests. Execution remains pending.
 - **2026-12-30** — Started the native Kotlin Android client scaffold and ZIP project picker.
 - **2026-12-30** — Replaced the OCR/overlay direction with source-first Android game localization and an AI-assisted APK pipeline.
+
+**Research update · 2026-12-30**
+- Expanded the implementation design for Translation Memory: context-exact/exact/fuzzy tiers, approved-only reuse, placeholder/markup compatibility, source-hash invalidation, Room persistence and TMX/TBX/XLIFF interchange. No TM engine or persistence is marked complete yet.
+- Specified a non-destructive Android resource writer that creates target-locale resources in a working copy, validates XML and formatting, and emits a reviewable diff/write report.
+- Tightened the build-worker threat model: uploaded Gradle projects are untrusted executable code; wrapper verification, isolated Gradle homes, no secrets/host mounts, network controls, resource limits and artifact signature/checksum verification are required.
+- CI Run #10 compiled the application and tests but failed two assertions; the test-only corrections in this batch address the Turkish word-boundary fixture and duplicate locale resource selection. Lint and APK assembly remain unverified until CI succeeds.

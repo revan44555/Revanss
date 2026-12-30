@@ -400,3 +400,84 @@ The initial glossary engine is deliberately provider-neutral and non-destructive
 - findings are stable and sorted, and no automatic replacement is performed.
 
 Future work: persist versioned glossary data, import/export a documented interchange format, attach screenshots/provenance, add a glossary editor, and feed approved terms into the AI translation context packet. Translation Memory remains a separate subsystem and should record the glossary version used for each approved translation.
+
+### 15.10 Translation Memory: data model, retrieval and trust policy
+
+Translation Memory (TM) is a reusable corpus of reviewed source/target segments, not an automatic translation engine. Keep the following states distinct:
+
+- **Draft:** generated or imported but not reviewed; never eligible for automatic reuse.
+- **Approved:** reviewed and eligible for exact/context retrieval.
+- **Rejected:** retained for audit and duplicate prevention, but never offered as a positive translation.
+- **Superseded:** an older approved translation retained after a source/context/glossary change.
+
+A translation unit should carry: stable ID; source and target locale tags; source and target text; resource ID and resource kind; module/screen/context key; optional preceding/following segment context; placeholder and markup signatures; source hash; glossary version; review status; provenance (manual, imported, AI provider/model); reviewer; created/updated timestamps; and schema version. Store the original text exactly. Keep a separate canonical lookup key rather than overwriting the original.
+
+**Retrieval tiers and ranking**
+
+1. **Context exact:** canonical source text and stable resource/context identity both match. Rank first.
+2. **Exact text:** canonical source text matches, but resource identity/context differs. Offer as a suggestion; the same sentence can have different meaning in different game screens.
+3. **Fuzzy:** source text is similar but not identical. Display score and differences; never auto-apply.
+4. **No match:** send a new segment to the translation workflow.
+
+Canonicalization should be conservative: Unicode NFC and consistent line endings are safe starting points. Do not strip diacritics, remove punctuation, lowercase all text, or collapse internal whitespace in the stored source. Such transformations can merge distinct game terms or change formatting. Placeholder signatures must match before a TM candidate is considered reusable. Resource kind, locale pair and glossary version are additional compatibility gates.
+
+For fuzzy ranking, use a deterministic, bounded algorithm over Unicode code points, with a combination of edit similarity and token overlap. Bound segment length and candidate count to prevent quadratic work from becoming a denial-of-service vector. Keep the score as a ranking aid, not a probability of correctness. A provisional candidate floor may be tuned against a reviewed game-string corpus; do not establish a universal auto-translation threshold. Show all fuzzy matches as review-required.
+
+**Persistence and interchange**
+
+Use Room for a growing translation corpus because TM needs indexed lookups, relationships, partial updates and schema migrations. DataStore is appropriate for small preferences (selected target locale, provider choice, UI options), not a large indexed segment corpus. Android's DataStore documentation explicitly recommends Room for large/complex datasets and referential integrity. [DataStore guidance](https://developer.android.com/topic/libraries/architecture/datastore)
+
+Plan explicit import/export adapters rather than serializing internal Kotlin classes directly:
+- TMX 1.4b for translation-memory interchange;
+- TBX for terminology/glossary interchange;
+- XLIFF 2.x for localization project/segment exchange.
+
+Validate file size, XML structure, locale tags, duplicate IDs and malformed units before import. Imports should be staged, previewed and committed transactionally; never silently overwrite an approved unit. Preserve unknown extension metadata when feasible and report fields that cannot be represented. Microsoft summarizes the purpose and current use of TMX, TBX and XLIFF and the distinction between exact, context and fuzzy matches. [Microsoft localization interchange formats](https://learn.microsoft.com/globalization/localization/translation-memories)
+
+**Incremental invalidation**
+
+Compare each current manifest record with the last reviewed manifest using stable resource ID and source hash. A changed source must not inherit the old approved translation as an exact match; it can appear as a fuzzy candidate. A changed placeholder signature, resource kind, context key or glossary version must downgrade or block reuse. Removed source strings should be marked inactive/superseded, not deleted from the TM. Keep a link from every applied translation back to the exact TM unit and source hash used.
+
+**Acceptance tests**
+- exact and context-exact ranking are deterministic;
+- exact source in another context is suggestion-only;
+- fuzzy score is stable, bounded and never auto-applied;
+- incompatible placeholder/markup signatures are excluded;
+- Turkish dotted/dotless I and NFC/NFD forms are covered;
+- rejected/draft entries never become approved matches;
+- duplicate import is idempotent and conflicting imports are reported;
+- source edits downgrade prior exact matches;
+- query limits protect against very long strings and large candidate sets.
+
+### 15.11 Safe Android resource write-back
+
+The writer should create a working copy/output archive and never mutate the uploaded original. First supported write-back scope should be deliberately narrow: generate or update target-locale Android values resources for resource kinds the analyzer fully understands. Preserve the base values resources and every unrelated locale/resource file byte-for-byte.
+
+Use stable resource identity plus resource kind/name/quantity to merge. For plurals, keep quantity entries grouped under one plurals element; do not flatten them into independent strings. Preserve translatable=false exclusions, formatting attributes, inline markup and placeholder signatures. XML text and attribute values must be escaped by an XML serializer, never string concatenation. Keep resource names unchanged and reject duplicate names/quantities before writing.
+
+A generated target file should be deterministic (stable ordering, UTF-8, predictable indentation) and include a machine-readable write report: created, updated, unchanged, skipped and rejected entries. Before applying, show a diff and require approval. Write to a temporary path, parse the result again, compare resource keys/placeholders/markup, then atomically move it into the working copy. If any validation fails, discard the temporary output. A backup and source/output checksums make rollback and provenance possible.
+
+Important edge cases for tests: apostrophes, quotes, ampersands, angle brackets, newlines and Unicode; inline markup and attributes; printf positional tokens and ICU arguments; string-array order and plural quantities; existing target-locale files with comments and unrelated resources; duplicate keys; translatable=false and formatted=false; idempotent second write; malformed output rejected before replacing the working copy.
+
+Do not claim arbitrary Android resource XML is round-trip safe until parser/serializer tests cover comments, namespaces, tools attributes and all supported resource types. Unsupported resource types should be copied unchanged and explicitly listed in the report.
+
+### 15.12 Isolated build worker and artifact verification
+
+A Gradle build is code execution, not a passive validation step. Gradle build scripts, settings scripts, plugins and buildSrc can run arbitrary code with the invoking user's permissions. Gradle's security guidance explicitly treats repositories, dependencies, wrapper/build tool, init scripts and caches as separate supply-chain boundaries. [Gradle build security](https://docs.gradle.org/current/userguide/security.html) · [Securing the Gradle build tool](https://docs.gradle.org/current/userguide/securing_build_tool.html)
+
+Build-worker requirements:
+- one ephemeral workspace and OS/container identity per build;
+- no privileged container, host filesystem mounts, Docker socket, SSH agent or production credentials;
+- non-root user, CPU/memory/disk/time limits and process-count limits;
+- network disabled by default or restricted to approved dependency repositories;
+- wrapper distribution version/checksum allowlist; do not blindly trust a wrapper URL from an uploaded project;
+- isolated Gradle User Home and no cache/daemon reuse across untrusted projects;
+- allowlisted tasks (tests, lint, debug assembly) and bounded log output;
+- terminate child processes and destroy workspace after completion;
+- collect APK, test/lint reports, build metadata and SHA-256 checksum;
+- verify APK structure and signing certificate with Android build tools before delivery;
+- report debug signing clearly; do not imply that a debug key can update the original game installation.
+
+The Android command-line build documentation confirms that assembleDebug creates a debug-signed APK in the module's build output directory. That artifact is suitable for testing/sharing, but release distribution and update compatibility require an owner-controlled signing identity. [Android command-line build](https://developer.android.com/build/building-cmdline) · [Android app signing](https://developer.android.com/studio/publish/app-signing)
+
+The current GitHub Actions workflow is a verification pipeline for the Revanss app itself. It is not yet an isolated worker for arbitrary imported game projects. Keep those two trust domains separate in the architecture and UI.

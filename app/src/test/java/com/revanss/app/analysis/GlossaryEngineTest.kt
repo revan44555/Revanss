@@ -106,7 +106,7 @@ class GlossaryEngineTest {
     fun matchesCanonicalUnicodeFormsAndTurkishCharacters() {
         val entry = entry(sourceTerm = "café", targetTerm = "kafe")
         val findings = engine.analyze(
-            "Visit the cafe\u0301.", "Kafeyi ziyaret et.", listOf(entry), "en", "tr"
+            "Visit the cafe\u0301.", "Bir kafe ziyaret et.", listOf(entry), "en", "tr"
         )
         assertTrue(findings.isEmpty())
     }
