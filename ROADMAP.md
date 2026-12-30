@@ -114,6 +114,12 @@ flowchart LR
 
 ## Phase 3 — Translation memory, glossary & AI
 
+**Progress update · 2026-12-30**
+- Translation Memory Activity operations now rethrow `CancellationException` rather than converting lifecycle cancellation into a normal failure and attempting UI updates after cancellation. CI verification pending.
+
+**Progress update · 2026-12-30**
+- Repository validation of imported Translation Memory batches now runs on `Dispatchers.Default`, preventing large TMX/XLIFF imports from doing CPU-heavy validation on the UI caller thread. CI verification pending.
+
 **Progress · 2026-12-30**
 - Fixed ranked Translation Memory retrieval so the Room query filters `APPROVED` rows before applying its candidate limit. Added a regression test against the DAO's shared SQL constant; execution remains pending.
 - Added a pure Kotlin glossary model, integrity/conflict validator, and deterministic source/target terminology QA. Approved terms are enforced; drafts are informational only when explicitly requested. Matching uses NFC normalization, locale-aware case folding, and Unicode code-point boundaries. The engine reports findings and never rewrites translations. Regression tests are committed; CI verification pending.
@@ -256,6 +262,7 @@ flowchart LR
 
 
 **Implementation progress · TMX interchange · 2026-12-30**
+- Moved TMX/XLIFF 1.2/2.x XML decoding/import and export serialization to `Dispatchers.Default`; document reads/writes remain on `Dispatchers.IO`. Translation Memory fuzzy matching also runs on `Dispatchers.Default` after Room retrieval. Regression coverage verifies the actual match operation's thread; CI verification pending.
 - Added a conservative TMX 1.4b Level 1 codec using XMLPull. It reads/writes the standard TMX container and selected language pair, preserves Revanss metadata in custom properties, rejects DTD declarations, and enforces document/unit/segment limits.
 - The review screen now supports system document-picker import with a preview and explicit commit, plus export of approved segments only.
 - Incoming translations always become Draft. Translation units with missing/duplicate locale variants, empty text or inline TMX markup are skipped with warnings; Level 2 markup is not flattened.
