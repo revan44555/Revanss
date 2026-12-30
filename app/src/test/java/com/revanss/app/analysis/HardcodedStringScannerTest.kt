@@ -60,6 +60,18 @@ class HardcodedStringScannerTest {
     }
 
     @Test
+    fun preservesSourceOrderAcrossNamedAndPositionalComposeCalls() {
+        val source = """
+            Text(text = "Named first")
+            Text("Positional second")
+        """.trimIndent()
+
+        val candidates = scanner.scan("src/main/java/Screen.kt", source)
+
+        assertEquals(listOf("Named first", "Positional second"), candidates.map { it.value })
+    }
+
+    @Test
     fun findsComposeAndViewTextLiteralsButSkipsTechnicalValues() {
         val source = """
             Text("Welcome")
