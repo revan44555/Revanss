@@ -31,6 +31,7 @@ class HardcodedStringScannerTest {
             button.setText("Continue")
             input.setHint("Player name")
             image.contentDescription = "Character portrait"
+            label.text = "Profile"
             Text("100%")
             Text(stringResource(R.string.title))
         """.trimIndent()
@@ -41,7 +42,7 @@ class HardcodedStringScannerTest {
             listOf("Welcome", "Continue", "Player name", "Character portrait"),
             candidates.map { it.value }
         )
-        assertEquals(4, candidates.size)
+        assertEquals(5, candidates.size)
     }
 
     @Test
