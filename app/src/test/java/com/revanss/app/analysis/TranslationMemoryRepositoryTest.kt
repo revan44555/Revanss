@@ -54,6 +54,37 @@ class TranslationMemoryRepositoryTest {
         assertTrue(matchThread.get().orEmpty().isNotBlank())
     }
 
+    @Test
+    fun runsBatchValidationOffTheCallingThread() = runBlocking {
+        val callingThread = Thread.currentThread().name
+        val validationThread = AtomicReference<String?>()
+        val engine = ValidationRecordingEngine(validationThread)
+        val repository = TranslationMemoryRepository(FakeTranslationMemoryDao(emptyList()), engine)
+        val segment = TranslationMemoryEngine.Segment(
+            id = "draft",
+            sourceLocale = "en",
+            targetLocale = "tr",
+            sourceText = "Open inventory",
+            targetText = "Envanteri aç",
+            status = TranslationMemoryEngine.Status.DRAFT
+        )
+
+        assertEquals(1, repository.addAll(listOf(segment)))
+        assertNotEquals(callingThread, validationThread.get())
+        assertTrue(validationThread.get().orEmpty().isNotBlank())
+    }
+
+    private class ValidationRecordingEngine(
+        private val validationThread: AtomicReference<String?>
+    ) : TranslationMemoryEngine() {
+        override fun validate(
+            segments: List<TranslationMemoryEngine.Segment>
+        ): List<TranslationMemoryEngine.ValidationFinding> {
+            validationThread.set(Thread.currentThread().name)
+            return super.validate(segments)
+        }
+    }
+
     private class ThreadRecordingEngine(
         private val matchThread: AtomicReference<String?>
     ) : TranslationMemoryEngine() {

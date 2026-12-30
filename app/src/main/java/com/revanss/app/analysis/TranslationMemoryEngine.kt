@@ -117,7 +117,7 @@ open class TranslationMemoryEngine {
             .toList()
     }
 
-    fun validate(segments: List<Segment>): List<ValidationFinding> {
+    open fun validate(segments: List<Segment>): List<ValidationFinding> {
         val findings = mutableListOf<ValidationFinding>()
         segments.filter { it.id.isBlank() }.forEach {
             findings += ValidationFinding("TM_MISSING_ID", Severity.ERROR, emptyList(),
