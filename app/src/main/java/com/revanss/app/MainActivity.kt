@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
                         append(" · translatable: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.TRANSLATABLE] ?: 0}")
                         append(" · protected: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.PROTECTED] ?: 0}")
                         append(" · technical: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.TECHNICAL] ?: 0}")
+                        append(" · duplicate: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.DUPLICATE] ?: 0}")
                         append(" · uncertain: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.UNCERTAIN] ?: 0}")
                         append("\n")
                         append(getString(R.string.scan_locales, report.localeQualifiers.joinToString().ifBlank { "—" }))
