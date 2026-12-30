@@ -25,7 +25,7 @@ object ScanToTranslationMemoryMapper {
         val resources = selectSourceResources(manifest.resources, sourceTag).mapNotNull { item ->
             if (!item.translatable || item.value.isBlank()) return@mapNotNull null
             val placeholders = if (item.formatted == false) "" else {
-                PLACEHOLDER_REGEX.findAll(item.value).joinToString("|") { it.value }
+                ResourceQaAnalyzer().placeholderSignature(item.value)
             }
             val segmentKey = if (item.kind == "PLURAL") {
                 item.id + ":" + item.quantity.orEmpty()
@@ -119,6 +119,4 @@ object ScanToTranslationMemoryMapper {
         return "scan-$hash"
     }
 
-    private val PLACEHOLDER_REGEX =
-        Regex("""%(?:\d+\$)?[a-zA-Z]|[$][{][^}]+}|[{][A-Za-z_][\w.]*}""")
 }
