@@ -245,6 +245,23 @@ class ProjectZipInspectorTest {
     }
 
     @Test
+    fun capsHardcodedCandidatesWithoutAccumulatingEveryScannedFile() {
+        val files = (0 until 1_667).map { index ->
+            "app/src/main/java/Screen$index.kt" to """
+                fun sample$index() {
+                    view.setText("Visible label number $index")
+                    view.setHint("Helpful hint number $index")
+                    view.contentDescription = "Accessible description number $index"
+                }
+            """.trimIndent()
+        }
+
+        val report = ProjectZipInspector().inspect(zipOf(*files.toTypedArray()))
+
+        assertEquals(5_000, report.hardcodedStringCandidates.size)
+    }
+
+    @Test
     fun reportsPlaceholderMarkupAndMissingLocaleResourceIssues() {
         val report = inspector.inspect(zipOf(
             "app/src/main/res/values/strings.xml" to

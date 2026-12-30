@@ -28,7 +28,7 @@ class ResourceQaAnalyzer {
             .forEach { item ->
                 findings += finding(
                     "PLURAL_INVALID_QUANTITY", Severity.ERROR, item,
-                    "Plural quantity '${'$'}{item.quantity}' is not a supported Android quantity category."
+                    "Plural quantity '${item.quantity}' is not a supported Android quantity category."
                 )
             }
         translatable.filter { it.kind == "PLURAL" }
@@ -63,7 +63,7 @@ class ResourceQaAnalyzer {
                 if (targetItems.isEmpty()) {
                     findings += finding(
                         "MISSING_LOCALE_RESOURCE", Severity.WARNING, source,
-                        "Resource is missing from locale '${'$'}locale'.", locale
+                        "Resource is missing from locale '${locale}'.", locale
                     )
                 } else {
                     val comparablePairs = if (sourceItems.any { it.kind == "PLURAL" }) {
@@ -84,13 +84,13 @@ class ResourceQaAnalyzer {
                         ) {
                             findings += finding(
                                 "PLACEHOLDER_MISMATCH", Severity.ERROR, targetItem,
-                                "Formatting placeholders differ from the default resource '${'$'}locale'."
+                                "Formatting placeholders differ from the default resource '${locale}'."
                             )
                         }
                         if (sourceItem.markupTags != targetItem.markupTags) {
                             findings += finding(
                                 "MARKUP_MISMATCH", Severity.ERROR, targetItem,
-                                "Inline markup tags differ from the default resource '${'$'}locale'."
+                                "Inline markup tags differ from the default resource '${locale}'."
                             )
                         }
                     }
@@ -110,18 +110,167 @@ class ResourceQaAnalyzer {
             .sortedWith(compareBy<Finding>({ it.severity.ordinal }, { it.code }, { it.path }, { it.locale.orEmpty() }))
     }
 
+    /** Canonical signature shared with Translation Memory matching. */
+    fun placeholderSignature(value: String): String = formatTokens(value).joinToString("|")
+
     private fun formatTokens(value: String): List<String> {
         val printf = Regex("""%(?:\d+\$)?[-#+ 0,(<]*\d*(?:\.\d+)?[tT]?[a-zA-Z]""")
             .findAll(value).map { it.value }.toList()
-        val messageFormat = Regex("""\{([A-Za-z_][\w.]*)\s*(?:,\s*(plural|select|selectordinal)\b)?""")
-            .findAll(value).map { match ->
-                val name = match.groupValues[1]
-                val type = match.groupValues[2]
-                if (type.isEmpty()) "{${'$'}name}" else "{${'$'}name,${'$'}type}"
-            }.toList()
+        val messageFormat = IcuMessageFormatScanner(value).scan()
+
         val positionalPrintf = printf.all { POSITIONAL_PRINTF_TOKEN.containsMatchIn(it) }
         val printfSignature = if (positionalPrintf) printf.sorted() else printf
         return printfSignature + messageFormat.sorted()
+    }
+
+    /**
+     * Scans ICU MessageFormat arguments without mistaking selector message bodies or
+     * apostrophe-quoted braces for argument placeholders.
+     */
+    private class IcuMessageFormatScanner(private val value: String) {
+        private val signatures = mutableListOf<String>()
+
+        fun scan(): List<String> {
+            scanMessage(0, stopAtClosingBrace = false)
+            return signatures.sorted()
+        }
+
+        private fun scanMessage(start: Int, stopAtClosingBrace: Boolean): Int {
+            var index = start
+            while (index < value.length) {
+                if (value[index].code == 36 && index + 1 < value.length && value[index + 1] == '{') {
+                    val close = value.indexOf('}', index + 2)
+                    if (close >= 0) {
+                        signatures += value.substring(index, close + 1)
+                        index = close + 1
+                    } else {
+                        index++
+                    }
+                    continue
+                }
+                when (value[index]) {
+                    '\'' -> {
+                        if (index + 1 < value.length && value[index + 1] == '\'') {
+                            index += 2
+                        } else if (index + 1 < value.length && value[index + 1] in "{}#|") {
+                            index++
+                            while (index < value.length) {
+                                if (value[index] == '\'' && index + 1 < value.length &&
+                                    value[index + 1] == '\''
+                                ) {
+                                    index += 2
+                                } else if (value[index] == '\'') {
+                                    index++
+                                    break
+                                } else {
+                                    index++
+                                }
+                            }
+                        } else {
+                            index++
+                        }
+                    }
+                    '{' -> index = parseArgument(index)
+                    '}' -> {
+                        if (stopAtClosingBrace) return index + 1
+                        index++
+                    }
+                    else -> index++
+                }
+            }
+            return index
+        }
+
+        private fun parseArgument(open: Int): Int {
+            var cursor = open + 1
+            while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+            val nameStart = cursor
+            if (cursor >= value.length ||
+                !(value[cursor].isLetter() || value[cursor] == '_' || value[cursor] in '0'..'9')
+            ) return open + 1
+
+            val numeric = value[cursor] in '0'..'9'
+            while (cursor < value.length && (
+                if (numeric) value[cursor] in '0'..'9'
+                else value[cursor].isLetterOrDigit() || value[cursor] == '_' ||
+                    value[cursor] == '.' || value[cursor] == '-'
+            )) {
+                cursor++
+            }
+            val name = value.substring(nameStart, cursor)
+            if (numeric && !name.all { it in '0'..'9' }) return open + 1
+            while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+
+            if (cursor >= value.length || value[cursor] == '}') {
+                signatures += "{$name}"
+                return if (cursor < value.length) cursor + 1 else cursor
+            }
+            if (value[cursor] != ',') {
+                signatures += "{$name}"
+                return skipSimpleArgument(cursor)
+            }
+
+            cursor++
+            while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+            val typeStart = cursor
+            while (cursor < value.length && value[cursor].isLetter()) cursor++
+            val type = value.substring(typeStart, cursor)
+            if (type.isNotEmpty()) signatures += "{$name,$type}" else signatures += "{$name}"
+            if (type == "plural" || type == "select" || type == "selectordinal") {
+                while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+                if (cursor < value.length && value[cursor] == ',') cursor++
+                return scanComplexStyle(cursor)
+            }
+
+            return skipSimpleArgument(cursor)
+        }
+
+        private fun scanComplexStyle(start: Int): Int {
+            var cursor = start
+            while (cursor < value.length) {
+                while (cursor < value.length &&
+                    (value[cursor].isWhitespace() || value[cursor] == ',')
+                ) cursor++
+                if (cursor >= value.length || value[cursor] == '}') {
+                    return if (cursor < value.length) cursor + 1 else cursor
+                }
+
+                // Selectors are keywords (one, other), exact values (=0), or offset:n.
+                while (cursor < value.length &&
+                    !value[cursor].isWhitespace() && value[cursor] != '{' &&
+                    value[cursor] != '}' && value[cursor] != ','
+                ) cursor++
+                while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+                if (cursor < value.length && value[cursor] == '{') {
+                    cursor = scanMessage(cursor + 1, stopAtClosingBrace = true)
+                } else if (cursor < value.length && value[cursor] == ',') {
+                    cursor++
+                } else if (cursor < value.length && value[cursor] == '}') {
+                    return cursor + 1
+                } else {
+                    return cursor
+                }
+            }
+            return cursor
+        }
+
+        private fun skipSimpleArgument(start: Int): Int {
+            var cursor = start
+            while (cursor < value.length) {
+                if (value[cursor] == '\'') {
+                    if (cursor + 1 < value.length && value[cursor + 1] == '\'') {
+                        cursor += 2
+                    } else {
+                        cursor++
+                    }
+                } else if (value[cursor] == '}') {
+                    return cursor + 1
+                } else {
+                    cursor++
+                }
+            }
+            return cursor
+        }
     }
 
     private companion object {
