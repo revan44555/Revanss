@@ -292,3 +292,12 @@ Implementation progress - XLIFF 1.2 adapter - 2026-12-30
 - Added SAF import preview/confirmation and export actions to the Translation Memory screen.
 - XLIFF 2.0 is deliberately rejected by this adapter and remains a separate follow-up.
 - CI verification pending.
+
+
+Implementation progress - XLIFF 2.0/2.1 adapter - 2026-12-30
+- Added XLIFF 2.0/2.1 plain-text import and XLIFF 2.0 export.
+- Import traverses nested file/group/unit structures and maps each segment source/target pair into a separate Draft TM record.
+- Honors inherited translate="no"; ignores ignorable content; skips inline-code segments instead of flattening placeholders or formatting.
+- Added SAF import preview/confirmation and export actions.
+- XLIFF extension metadata, inline-code round-trip, skeletons, notes, sub-flows and versions beyond 2.1 remain unsupported.
+- CI verification pending.

@@ -541,3 +541,14 @@ The adapter skips translate="no" units, missing/empty pairs and units containing
 XLIFF 2.0 has a different unit/segment structure and its own preservation requirements. It must be implemented as a separate adapter rather than accepted based on a permissive version check. [OASIS XLIFF 2.0 core specification](https://docs.oasis-open.org/xliff/xliff-core/v2.0/os/xliff-core-v2.0-os.html).
 
 Security limits cap input at 10 MiB, units at 100,000 and each segment at 100,000 characters; DTD declarations are rejected before parsing. All imports remain Draft, even if an incoming file claims approval. This initial implementation does not yet support nested groups, inline-code round-tripping, skeleton files, notes, alt-trans or XLIFF 2.x.
+
+
+### 15.19 XLIFF 2.0/2.1 interoperability boundary
+
+The XLIFF 2.x adapter traverses the file/group/unit/segment hierarchy. Nested groups are traversed and their names or IDs are retained as a context path. Each segment containing both source and target becomes an individual Translation Memory record. The inherited translate="no" setting is honored, while ignorable content is not treated as a translation pair.
+
+Inline elements are not flattened. XLIFF 2.x uses inline elements such as cp, ph, pc, sc, ec, mrk, sm and em to represent characters, placeholders, paired codes and annotations. They may carry non-linguistic content required for correct round trips; skipping affected segments is safer than silently dropping those codes. [OASIS XLIFF 2.1 core specification](https://docs.oasis-open.org/xliff/xliff-core/v2.1/xliff-core-v2.1.html).
+
+The adapter accepts XLIFF versions 2.0 and 2.1, imports all records as Draft and exports only Approved records. Export uses a conservative plain-text profile and does not yet preserve group structure or Revanss-specific metadata. Versions 2.2+, modules, notes, skeletons, originalData/data, sub-flows and inline-code round-trip are not supported.
+
+Android string resources require XML escaping plus Android-specific escaping and whitespace handling. Apostrophes, quotation marks, @, ? and whitespace preservation require dedicated treatment when implementing the Android resource writer. [Android string resources](https://developer.android.com/guide/topics/resources/string-resource.html).

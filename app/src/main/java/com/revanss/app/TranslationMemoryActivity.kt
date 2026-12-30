@@ -16,6 +16,7 @@ import com.revanss.app.analysis.TranslationMemoryEngine
 import com.revanss.app.analysis.TranslationMemoryRepository
 import com.revanss.app.analysis.TmxCodec
 import com.revanss.app.analysis.XliffCodec
+import com.revanss.app.analysis.Xliff2Codec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,6 +45,14 @@ class TranslationMemoryActivity : ComponentActivity() {
         ActivityResultContracts.CreateDocument("application/xliff+xml")
     ) { uri ->
         if (uri != null) writeXliffExport(uri)
+    }
+    private val importXliff2Launcher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) previewXliff2Import(uri)
+    }
+    private val exportXliff2Launcher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/xliff+xml")
+    ) { uri ->
+        if (uri != null) writeXliff2Export(uri)
     }
     private lateinit var repository: TranslationMemoryRepository
     private lateinit var sourceLocale: EditText
@@ -119,6 +128,14 @@ class TranslationMemoryActivity : ComponentActivity() {
         root.addView(Button(this).apply {
             text = getString(R.string.tm_export_xliff)
             setOnClickListener { prepareXliffExport() }
+        })
+        root.addView(Button(this).apply {
+            text = getString(R.string.tm_import_xliff2)
+            setOnClickListener { importXliff2Launcher.launch(arrayOf("application/xliff+xml", "application/xml", "text/xml", "application/octet-stream")) }
+        })
+        root.addView(Button(this).apply {
+            text = getString(R.string.tm_export_xliff2)
+            setOnClickListener { prepareXliff2Export() }
         })
         confirmImportButton = Button(this).apply {
             text = getString(R.string.tm_confirm_import)
@@ -353,6 +370,56 @@ class TranslationMemoryActivity : ComponentActivity() {
                 confirmImportButton.visibility = ViewGroup.GONE
                 message(getString(R.string.tm_import_failed, error.message ?: ""))
             }
+        }
+    }
+
+    private fun previewXliff2Import(uri: android.net.Uri) {
+        lifecycleScope.launch {
+            runCatching {
+                val xml = withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)?.use(::readBoundedTmx)
+                        ?: error("Could not open selected XLIFF 2.x document.")
+                }.let(Xliff2Codec::decode)
+                Xliff2Codec.import(xml, sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+            }.onSuccess { result ->
+                pendingImportFormat = "XLIFF 2.x"
+                pendingImport = result.segments
+                confirmImportButton.visibility = if (pendingImport.isNotEmpty()) ViewGroup.VISIBLE else ViewGroup.GONE
+                resultText.text = getString(R.string.tm_xliff_preview, result.segments.size, result.skippedUnits,
+                    result.warnings.take(8).joinToString("\\n"))
+            }.onFailure { error ->
+                pendingImport = emptyList()
+                confirmImportButton.visibility = ViewGroup.GONE
+                message(getString(R.string.tm_import_failed, error.message ?: ""))
+            }
+        }
+    }
+
+    private fun prepareXliff2Export() {
+        lifecycleScope.launch {
+            runCatching {
+                val segments = repository.list(sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+                require(segments.any { it.status == TranslationMemoryEngine.Status.APPROVED }) {
+                    getString(R.string.tm_tmx_no_approved)
+                }
+                pendingExportXml = Xliff2Codec.export(segments, sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+                exportXliff2Launcher.launch("revanss-translation-memory-2.xliff")
+            }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
+        }
+    }
+
+    private fun writeXliff2Export(uri: android.net.Uri) {
+        val xml = pendingExportXml ?: return
+        lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray(Charsets.UTF_8)) }
+                        ?: error("Could not create selected XLIFF 2.x document.")
+                }
+            }.onSuccess {
+                pendingExportXml = null
+                message(getString(R.string.tm_xliff2_exported))
+            }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
         }
     }
 

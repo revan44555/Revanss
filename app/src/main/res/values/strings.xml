@@ -37,6 +37,9 @@
     <string name="tm_export_tmx">Export approved TMX</string>
     <string name="tm_import_xliff">Import XLIFF 1.2</string>
     <string name="tm_export_xliff">Export approved XLIFF 1.2</string>
+    <string name="tm_import_xliff2">Import XLIFF 2.0 / 2.1</string>
+    <string name="tm_export_xliff2">Export approved XLIFF 2.0</string>
+    <string name="tm_xliff2_exported">Approved segments exported to XLIFF 2.0.</string>
     <string name="tm_xliff_preview">XLIFF preview: %1$d ready, %2$d skipped.\\n%3$s</string>
     <string name="tm_xliff_exported">Approved segments exported to XLIFF 1.2.</string>
     <string name="tm_imported_as_drafts">Imported %1$d %2$s segments as drafts. Review and approve them individually.</string>
