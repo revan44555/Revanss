@@ -16,6 +16,9 @@ Legend: [x] completed · [ ] not started. Durations are planning estimates, not 
 - Only user-owned or authorized projects are accepted.
 - Never bypass DRM, anti-cheat, anti-tamper, licensing, or signature checks.
 - Every roadmap change must be committed with the corresponding code/docs change.
+- Batch related implementation files, tests, and roadmap updates into one coherent change and one commit/push whenever practical; avoid noisy one-file commits for a single feature.
+- Do not create separate GitHub Actions workflows or automation for every small task. Add CI/Actions only when a roadmap requirement calls for it or it materially improves project verification.
+- Before pushing a batch, review the complete diff and run the relevant available checks; report checks that could not be run instead of implying they passed.
 
 ## Roadmap execution and status integrity
 
@@ -137,9 +140,10 @@ Legend: [x] completed · [ ] not started. Durations are planning estimates, not 
 
 ## Current status
 
-No Kotlin app, analyzer, AI provider, build worker, or APK pipeline has been implemented yet. The completed items above are product definition and research documentation only.
+A first native Android/Kotlin app scaffold and ZIP project picker have been added. The Android build has not yet been executed in this environment, so Phase 1 remains in progress and its exit gate is not met. No analyzer, AI provider, build worker, or APK pipeline has been implemented yet.
 
 ## Update log
 
-- 2026-12-30: Added mandatory roadmap execution and status-integrity rules: implementation, verification, roadmap checkboxes, and user-facing progress must stay synchronized.
+- 2026-12-30: Added mandatory roadmap execution/status integrity and cohesive batch delivery rules: related code/tests/docs are grouped into one reviewed commit/push; avoid unnecessary tiny commits and unnecessary GitHub Actions workflows.
+- 2026-12-30: Started Phase 1 with a native Kotlin Android app scaffold and ZIP project picker; build verification remains pending.
 - 2026-12-30: Replaced screen OCR/overlay roadmap with source-first Android game localization, AI glossary translation, validation, and APK build pipeline.

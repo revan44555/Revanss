@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Revanss</string>
+    <string name="welcome_title">Game localization workspace</string>
+    <string name="welcome_description">Import an Android game source project to begin inspecting its resources and preparing a Turkish localization.</string>
+    <string name="import_project">Choose ZIP project</string>
+    <string name="no_project_selected">No project selected yet.</string>
+    <string name="project_selected">Selected project: %1$s</string>
+    <string name="unknown_file">Unknown file</string>
+    <string name="next_steps">Next: safe project extraction, Gradle project detection, resource inventory, and source-language analysis.</string>
+</resources>
