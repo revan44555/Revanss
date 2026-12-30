@@ -161,6 +161,10 @@ flowchart LR
 
 ## Phase 5 — Localization QA & build validation
 
+**Progress update · 2026-12-30**
+- Placeholder comparison preserves occurrence order for unindexed printf tokens while treating fully positional printf tokens as reorderable by argument index. Regression tests cover both behaviors; CI verification pending.
+
+
 - [ ] Validate XML well-formedness and duplicate resource names.
 - [ ] Compare source/target keys; detect missing, extra, and empty translations.
 - [ ] Validate placeholders, format specifiers, plural categories, and markup balance.
