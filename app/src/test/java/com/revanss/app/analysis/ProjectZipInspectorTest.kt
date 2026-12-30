@@ -199,13 +199,13 @@ class ProjectZipInspectorTest {
 
         assertTrue(report.resourceQaFindings.any { it.code == "PLACEHOLDER_MISMATCH" })
         assertTrue(report.resourceQaFindings.any { it.code == "MARKUP_MISMATCH" })
+        val onlyDefaultId = report.resourceEntries.single { it.name == "only_default" }.id
+        val emptyResourceId = report.resourceEntries.single { it.name == "empty" }.id
         assertTrue(report.resourceQaFindings.any {
-            it.code == "MISSING_LOCALE_RESOURCE" &&
-                it.resourceId == ScanManifest.resourceId("app/res/values/STRING/only_default/")
+            it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == onlyDefaultId
         })
         assertTrue(report.resourceQaFindings.any {
-            it.code == "EMPTY_RESOURCE" &&
-                it.resourceId == ScanManifest.resourceId("app/res/values/STRING/empty/")
+            it.code == "EMPTY_RESOURCE" && it.resourceId == emptyResourceId
         })
     }
 

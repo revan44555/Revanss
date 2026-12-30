@@ -49,7 +49,7 @@ class ResourceQaAnalyzerTest {
             pluralItem("gems", null, "one", "%d gem"),
             pluralItem("gems", null, "other", "%d gems"),
             pluralItem("gems", "tr", "other", "%d mücevher"),
-            pluralItem("tokens", "tr", "many", "%d jeton")
+            pluralItem("tokens", "tr", "invalid", "%d jeton")
         )
         val findings = analyzer.analyze(resources)
         assertTrue(findings.none { it.code == "PLURAL_MISSING_OTHER" && it.resourceId.startsWith("res-gems") })

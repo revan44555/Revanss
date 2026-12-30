@@ -384,3 +384,19 @@ AI confidence is a routing hint, not a correctness guarantee. Keep proposed, edi
 - [Microsoft Translation Memory match types](https://learn.microsoft.com/globalization/localization/translation-memories)
 - [Game localization context checklist](https://alconost.com/en/blog/game-translation-context)
 - [IGDA high-quality localization guidance](https://igda.org/news-archive/high-quality-localization-help-loc-help-you/)
+
+
+### 15.9 Deterministic glossary matching implementation notes
+
+A glossary checker should not use a raw substring test: a term such as "soul" must not match inside "soulstone". The first Revanss implementation uses canonical NFC normalization, locale-aware case folding, and Unicode code-point checks around a phrase's start/end. Letters, digits, combining marks and underscore are treated as word continuations. This is a conservative deterministic matcher, not a full linguistic tokenizer; punctuation-bearing names and language-specific segmentation need dedicated test cases.
+
+Android exposes ICU BreakIterator for locale-sensitive word boundaries (API 24+), and ICU also supports collator-based StringSearch with optional boundary restriction. These APIs are promising for a later Android-runtime matcher, but should be adopted only with an explicit test strategy because local JVM unit tests do not execute Android framework ICU implementations. [Android ICU BreakIterator](https://developer.android.com/reference/kotlin/android/icu/text/BreakIterator) · [Android ICU StringSearch](https://developer.android.com/reference/android/icu/text/StringSearch) · [ICU boundary analysis](https://unicode-org.github.io/icu/userguide/boundaryanalysis/index.html)
+
+The initial glossary engine is deliberately provider-neutral and non-destructive:
+- only approved entries enforce terminology;
+- draft entries are ignored unless the caller requests draft suggestions;
+- conflicting approved mappings for one source term and locale pair are validation errors;
+- preserve-as-is terms and prohibited variants produce explicit QA findings;
+- findings are stable and sorted, and no automatic replacement is performed.
+
+Future work: persist versioned glossary data, import/export a documented interchange format, attach screenshots/provenance, add a glossary editor, and feed approved terms into the AI translation context packet. Translation Memory remains a separate subsystem and should record the glossary version used for each approved translation.
