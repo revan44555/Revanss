@@ -140,6 +140,22 @@ class ResourceQaAnalyzerTest {
     }
 
     @Test
+    fun ignoresSelectBranchTextButChecksNestedArguments() {
+        val findings = analyzer.analyze(listOf(
+            item("select_text", null, "{gender, select, male {Mr} other {Friend}}"),
+            item("select_text", "tr", "{gender, select, male {Bay} other {Arkadaş}}"),
+            item("select_arg", null, "{gender, select, male {Mr {firstName}} other {Friend}}"),
+            item("select_arg", "tr", "{gender, select, male {Bay {displayName}} other {Arkadaş}}")
+        ))
+        assertTrue(findings.none {
+            it.code == "PLACEHOLDER_MISMATCH" && it.resourceId == "res-select_text"
+        })
+        assertTrue(findings.any {
+            it.code == "PLACEHOLDER_MISMATCH" && it.resourceId == "res-select_arg"
+        })
+    }
+
+    @Test
     fun qaMessagesInterpolateLocaleAndPluralQuantity() {
         val findings = analyzer.analyze(listOf(
             item("missing", null, "Default only"),
