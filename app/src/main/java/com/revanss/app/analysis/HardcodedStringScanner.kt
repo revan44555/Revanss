@@ -57,13 +57,13 @@ class HardcodedStringScanner {
         val result = mutableListOf<Candidate>()
         val patterns = listOf(
             "Compose Text" to Regex("""\b(?:Text|BasicText)\s*\(\s*"((?:\\.|[^"\\])*)""""),
-            "Compose Text" to Regex("""\b(?:Text|BasicText)\s*\((?:[^()]|\([^()]*\))*?\btext\s*=\s*"((?:\\.|[^"\\])*)""""),
             "setText call" to Regex("""\bsetText\s*\(\s*"((?:\\.|[^"\\])*)""""),
             "setHint call" to Regex("""\bsetHint\s*\(\s*"((?:\\.|[^"\\])*)""""),
             "contentDescription assignment" to Regex("""\bcontentDescription\s*=\s*"((?:\\.|[^"\\])*)""""),
             "text property assignment" to Regex("""\.text\s*=\s*"((?:\\.|[^"\\])*)"""")
         )
-        linesWithoutCommentBodies(source, xml = false).forEachIndexed { index, line ->
+        val sanitizedLines = linesWithoutCommentBodies(source, xml = false)
+        sanitizedLines.forEachIndexed { index, line ->
             patterns.forEach { (label, pattern) ->
                 pattern.findAll(line).forEach { match ->
                     val value = match.groupValues[1].trim()
@@ -84,6 +84,27 @@ class HardcodedStringScanner {
                         )
                     }
                 }
+            }
+        }
+        val sanitizedSource = sanitizedLines.joinToString("\n")
+        val namedComposeArgument = Regex(
+            """\b(?:Text|BasicText)\s*\((?:[^()]|\([^()]*\))*?\btext\s*=\s*"((?:\\.|[^"\\])*)"""",
+            setOf(RegexOption.DOT_MATCHES_ALL)
+        )
+        namedComposeArgument.findAll(sanitizedSource).forEach { match ->
+            val value = match.groupValues[1].trim()
+            if (isLiteralCandidate(value)) {
+                val line = 1 + sanitizedSource.substring(0, match.range.first).count { it == '\n' }
+                result += Candidate(
+                    path = path,
+                    line = line,
+                    attribute = "Compose Text",
+                    value = value,
+                    confidence = Confidence.HIGH,
+                    classification = classify(value),
+                    reason = "String literal passed to a named Compose text argument",
+                    protectedTokens = extractProtectedTokens(value)
+                )
             }
         }
         return result.distinctBy { Triple(it.line, it.attribute, it.value) }
