@@ -25,17 +25,17 @@ internal class SafeXmlPullParser {
         val attributes: List<Attribute> = emptyList()
     )
 
-    private val events = mutableListOf(Event(START_DOCUMENT))
+    private val events = mutableListOf<Event>()
     private var index = 0
     private var totalTextChars = 0
 
-    val eventType: Int get() = events[index].type
+    val eventType: Int get() = events.getOrNull(index)?.type ?: START_DOCUMENT
     val name: String? get() = events[index].name
     val namespace: String? get() = events[index].namespace
     val text: String? get() = events[index].text
 
     fun setInput(reader: Reader) {
-        check(events.size == 1 && index == 0) { "XML input can only be set once." }
+        check(events.isEmpty() && index == 0) { "XML input can only be set once." }
         val factory = SAXParserFactory.newInstance().apply {
             isNamespaceAware = true
             isValidating = false
