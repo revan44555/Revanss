@@ -29,8 +29,9 @@ class TmxCodecTest {
     fun serializerEscapesXmlTextAndParserRestoresIt() {
         val original = sample(
             source = "A & <button>Start</button>",
-            target = "A & <knopka>"
-        ).copy(status = TranslationMemoryEngine.Status.APPROVED)
+            target = "A & <knopka>",
+            status = TranslationMemoryEngine.Status.APPROVED
+        )
         val xml = TmxCodec.export(listOf(original), "en", "tr")
         assertTrue(xml.contains("&amp;"))
         assertTrue(xml.contains("&lt;button&gt;"))
