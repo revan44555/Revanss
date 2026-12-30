@@ -131,6 +131,15 @@ class ResourceQaAnalyzerTest {
     }
 
     @Test
+    fun detectsIcuFormatTypeMismatch() {
+        val findings = analyzer.analyze(listOf(
+            item("typed", null, "Amount: {amount, number}"),
+            item("typed", "tr", "Tutar: {amount, date}")
+        ))
+        assertTrue(findings.any { it.code == "PLACEHOLDER_MISMATCH" })
+    }
+
+    @Test
     fun ignoresIcuArgumentsInsideQuotedLiterals() {
         val findings = analyzer.analyze(listOf(
             item("quoted", null, "Write '{count}' literally."),
