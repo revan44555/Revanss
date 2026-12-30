@@ -1,7 +1,5 @@
 package com.revanss.app.analysis
 
-import org.kxml2.io.KXmlParser
-import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
 import java.io.StringWriter
 import java.security.MessageDigest
@@ -32,13 +30,12 @@ object XliffCodec {
         require(!DOCTYPE_REGEX.containsMatchIn(xml)) { "DOCTYPE declarations are not accepted in XLIFF files." }
         val from = canonical(sourceLocale)
         val to = canonical(targetLocale)
-        val parser = KXmlParser().apply {
-            setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+        val parser = SafeXmlPullParser().apply {
             setInput(StringReader(xml))
         }
         var event = parser.eventType
-        while (event != XmlPullParser.START_TAG && event != XmlPullParser.END_DOCUMENT) event = parser.nextToken()
-        require(event == XmlPullParser.START_TAG && parser.name == "xliff") { "The document root must be <xliff>." }
+        while (event != SafeXmlPullParser.START_TAG && event != SafeXmlPullParser.END_DOCUMENT) event = parser.nextToken()
+        require(event == SafeXmlPullParser.START_TAG && parser.name == "xliff") { "The document root must be <xliff>." }
         require(parser.getAttributeValue(null, "version") == "1.2") {
             "Only XLIFF version 1.2 is supported by this adapter."
         }
@@ -51,20 +48,20 @@ object XliffCodec {
         var unitCount = 0
         while (true) {
             event = parser.nextToken()
-            if (event == XmlPullParser.END_DOCUMENT) break
-            if (event == XmlPullParser.START_TAG && parser.name == "file") {
+            if (event == SafeXmlPullParser.END_DOCUMENT) break
+            if (event == SafeXmlPullParser.START_TAG && parser.name == "file") {
                 val fileSource = parser.getAttributeValue(null, "source-language")?.let(::canonical).orEmpty()
                 val fileTarget = parser.getAttributeValue(null, "target-language")?.let(::canonical).orEmpty()
                 while (true) {
                     val fe = parser.nextToken()
-                    if (fe == XmlPullParser.END_TAG && parser.name == "file") break
-                    if (fe == XmlPullParser.END_DOCUMENT) break
-                    if (fe == XmlPullParser.START_TAG && parser.name == "body") {
+                    if (fe == SafeXmlPullParser.END_TAG && parser.name == "file") break
+                    if (fe == SafeXmlPullParser.END_DOCUMENT) break
+                    if (fe == SafeXmlPullParser.START_TAG && parser.name == "body") {
                         while (true) {
                             val be = parser.nextToken()
-                            if (be == XmlPullParser.END_TAG && parser.name == "body") break
-                            if (be == XmlPullParser.END_DOCUMENT) break
-                            if (be == XmlPullParser.START_TAG && parser.name == "trans-unit") {
+                            if (be == SafeXmlPullParser.END_TAG && parser.name == "body") break
+                            if (be == SafeXmlPullParser.END_DOCUMENT) break
+                            if (be == SafeXmlPullParser.START_TAG && parser.name == "trans-unit") {
                                 unitCount++
                                 require(unitCount <= MAX_UNITS) { "XLIFF contains more than $MAX_UNITS translation units." }
                                 val unit = readUnit(parser)
@@ -102,14 +99,14 @@ object XliffCodec {
                                         updatedAtEpochMillis = p[PROP_UPDATED]?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
                                     )
                                 }
-                            } else if (be == XmlPullParser.START_TAG) {
+                            } else if (be == SafeXmlPullParser.START_TAG) {
                                 // Groups are common in XLIFF; skip rather than accidentally losing hierarchy.
                                 skipElement(parser)
                                 skipped++
                                 if (warnings.size < MAX_WARNINGS) warnings += "Grouped or unsupported body element skipped."
                             }
                         }
-                    } else if (fe == XmlPullParser.START_TAG) skipElement(parser)
+                    } else if (fe == SafeXmlPullParser.START_TAG) skipElement(parser)
                 }
             }
         }
@@ -173,7 +170,7 @@ object XliffCodec {
         return out.toString()
     }
 
-    private fun readUnit(parser: KXmlParser): UnitData {
+    private fun readUnit(parser: SafeXmlPullParser): UnitData {
         val id = parser.getAttributeValue(null, "id").orEmpty()
         val name = parser.getAttributeValue(null, "resname").orEmpty()
         val kind = parser.getAttributeValue(null, "restype").orEmpty()
@@ -183,9 +180,9 @@ object XliffCodec {
         val props = linkedMapOf<String, String>()
         while (true) {
             val e = parser.nextToken()
-            if (e == XmlPullParser.END_TAG && parser.name == "trans-unit") break
-            if (e == XmlPullParser.END_DOCUMENT) break
-            if (e != XmlPullParser.START_TAG) continue
+            if (e == SafeXmlPullParser.END_TAG && parser.name == "trans-unit") break
+            if (e == SafeXmlPullParser.END_DOCUMENT) break
+            if (e != SafeXmlPullParser.START_TAG) continue
             when (parser.name) {
                 "source" -> {
                     val v = readText(parser, "source")
@@ -202,41 +199,41 @@ object XliffCodec {
         return UnitData(id, name, kind, translate, source, target, props)
     }
 
-    private fun readProps(parser: KXmlParser, props: MutableMap<String, String>) {
+    private fun readProps(parser: SafeXmlPullParser, props: MutableMap<String, String>) {
         while (true) {
             val e = parser.nextToken()
-            if (e == XmlPullParser.END_TAG && parser.name == "prop-group") return
-            if (e == XmlPullParser.END_DOCUMENT) return
-            if (e == XmlPullParser.START_TAG && parser.name == "prop") {
+            if (e == SafeXmlPullParser.END_TAG && parser.name == "prop-group") return
+            if (e == SafeXmlPullParser.END_DOCUMENT) return
+            if (e == SafeXmlPullParser.START_TAG && parser.name == "prop") {
                 val type = parser.getAttributeValue(null, "prop-type")
                     ?: parser.getAttributeValue(null, "type").orEmpty()
                 val value = readText(parser, "prop")
                 if (type.startsWith("x-revanss-")) props[type] = value.text
-            } else if (e == XmlPullParser.START_TAG) skipElement(parser)
+            } else if (e == SafeXmlPullParser.START_TAG) skipElement(parser)
         }
     }
 
-    private fun readText(parser: KXmlParser, end: String): TextValue {
+    private fun readText(parser: SafeXmlPullParser, end: String): TextValue {
         val text = StringBuilder()
         var inline = false
         while (true) {
             when (parser.nextToken()) {
-                XmlPullParser.END_TAG -> if (parser.name == end) return TextValue(text.toString(), inline)
-                XmlPullParser.END_DOCUMENT -> return TextValue(text.toString(), inline)
-                XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF -> parser.text?.let(text::append)
-                XmlPullParser.START_TAG -> { inline = true; skipElement(parser) }
+                SafeXmlPullParser.END_TAG -> if (parser.name == end) return TextValue(text.toString(), inline)
+                SafeXmlPullParser.END_DOCUMENT -> return TextValue(text.toString(), inline)
+                SafeXmlPullParser.TEXT, SafeXmlPullParser.CDSECT, SafeXmlPullParser.ENTITY_REF -> parser.text?.let(text::append)
+                SafeXmlPullParser.START_TAG -> { inline = true; skipElement(parser) }
             }
             require(text.length <= MAX_TEXT_CHARS) { "XLIFF segment exceeds the text size limit." }
         }
     }
 
-    private fun skipElement(parser: KXmlParser) {
+    private fun skipElement(parser: SafeXmlPullParser) {
         var depth = 1
         while (depth > 0) {
             when (parser.nextToken()) {
-                XmlPullParser.START_TAG -> depth++
-                XmlPullParser.END_TAG -> depth--
-                XmlPullParser.END_DOCUMENT -> return
+                SafeXmlPullParser.START_TAG -> depth++
+                SafeXmlPullParser.END_TAG -> depth--
+                SafeXmlPullParser.END_DOCUMENT -> return
             }
         }
     }
