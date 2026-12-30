@@ -33,17 +33,17 @@ class GlossaryEngineTest {
             "Soulstone is rare.", "Ruh taşı nadirdir.", listOf(entry), "en", "tr"
         )
         val match = engine.analyze(
-            "Find a soul!", "Bir ruh bul!", listOf(entry), "en", "tr"
+            "Find a soul!", "Bir taş bul!", listOf(entry), "en", "tr"
         )
 
         assertTrue(noMatch.isEmpty())
-        assertTrue(match.isEmpty())
+        assertEquals("MISSING_APPROVED_TERM", match.single().code)
     }
 
     @Test
     fun reportsMissingApprovedTermWhenSourceTermOccurs() {
         val findings = engine.analyze(
-            "Open the inventory.", "Envanteri aç.", listOf(entry("inventory", "çanta")),
+            "Open the inventory.", "Envanteri aç.", listOf(entry(sourceTerm = "inventory", targetTerm = "çanta")),
             "en", "tr"
         )
         assertEquals("MISSING_APPROVED_TERM", findings.single().code)
