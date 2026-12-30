@@ -15,6 +15,12 @@ internal class SafeXmlSerializer {
     fun setPrefix(prefix: String, namespace: String): SafeXmlSerializer {
         require(prefix.isEmpty() || prefix.matches(Regex("[A-Za-z_][A-Za-z0-9._-]*")))
         require(namespace.isNotBlank())
+        require((prefix != "xml" || namespace == XML_NAMESPACE) && (namespace != XML_NAMESPACE || prefix == "xml")) {
+            "The reserved xml prefix can only be used with the XML namespace."
+        }
+        require(prefixes.none { (existingNamespace, existingPrefix) ->
+            existingNamespace != namespace && existingPrefix == prefix
+        }) { "An XML namespace prefix cannot be assigned to multiple namespaces." }
         prefixes[namespace] = prefix
         return this
     }
@@ -52,7 +58,7 @@ internal class SafeXmlSerializer {
 
     fun text(value: String): SafeXmlSerializer {
         closeStartTag()
-        sink().write(escapeText(value))
+        sink().write(escape(value, attribute = false))
         return this
     }
 
@@ -83,25 +89,31 @@ internal class SafeXmlSerializer {
 
     private fun sink(): Writer = output ?: error("XML output has not been configured.")
 
-    private fun escapeText(value: String): String = buildString(value.length) {
-        value.forEach { ch ->
-            require(isXmlChar(ch)) { "Text contains a character that is not legal in XML 1.0." }
-            append(when (ch) { '&' -> "&amp;"; '<' -> "&lt;"; '>' -> "&gt;"; else -> ch })
+    private fun escapeAttribute(value: String): String = escape(value, attribute = true)
+
+    private fun escape(value: String, attribute: Boolean): String = buildString(value.length) {
+        var offset = 0
+        while (offset < value.length) {
+            val codePoint = value.codePointAt(offset)
+            require(isXmlCodePoint(codePoint)) { "XML content contains a character that is not legal in XML 1.0." }
+            when (codePoint) {
+                '&'.code -> append("&amp;")
+                '<'.code -> append("&lt;")
+                '>'.code -> append("&gt;")
+                '"'.code -> if (attribute) append("&quot;") else append('"')
+                '\''.code -> if (attribute) append("&apos;") else append('\'')
+                else -> appendCodePoint(codePoint)
+            }
+            offset += Character.charCount(codePoint)
         }
     }
 
-    private fun escapeAttribute(value: String): String = buildString(value.length) {
-        value.forEach { ch ->
-            require(isXmlChar(ch)) { "Attribute contains a character that is not legal in XML 1.0." }
-            append(when (ch) {
-                '&' -> "&amp;"; '<' -> "&lt;"; '>' -> "&gt;"
-                '"' -> "&quot;"; '\'' -> "&apos;"; else -> ch
-            })
-        }
-    }
+    private fun isXmlCodePoint(codePoint: Int): Boolean =
+        codePoint == 0x9 || codePoint == 0xA || codePoint == 0xD ||
+            codePoint in 0x20..0xD7FF || codePoint in 0xE000..0xFFFD ||
+            codePoint in 0x10000..0x10FFFF
 
     private fun isName(value: String): Boolean = value.matches(Regex("[A-Za-z_][A-Za-z0-9._-]*"))
-    private fun isXmlChar(ch: Char): Boolean = ch == '\t' || ch == '\n' || ch == '\r' || ch >= '\u0020'
 
     private companion object {
         const val XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
