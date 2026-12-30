@@ -151,13 +151,22 @@ class ProjectZipInspector(
                 .onFailure { warnings += "Could not parse values XML $path: ${it.message ?: "invalid XML"}" }
         }
 
-        val hardcodedCandidates = sourceFiles.flatMap { (path, bytes) ->
+        val scannedCandidates = sourceFiles.flatMap { (path, bytes) ->
             runCatching { HardcodedStringScanner().scan(path, bytes.toString(Charsets.UTF_8)) }
                 .getOrElse {
                     warnings += "Could not scan source file $path: ${it.message ?: "invalid source"}"
                     emptyList()
                 }
         }.take(5_000)
+        val duplicateValues = scannedCandidates.groupingBy { it.value }.eachCount()
+            .filterValues { it > 1 }.keys
+        val hardcodedCandidates = scannedCandidates.map { candidate ->
+            if (candidate.value in duplicateValues) {
+                candidate.copy(classification = HardcodedStringScanner.Classification.DUPLICATE)
+            } else {
+                candidate
+            }
+        }
 
         if (sourceScanLimited) {
             warnings += "Hardcoded-string scan was limited by source file/byte budget."
