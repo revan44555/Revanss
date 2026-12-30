@@ -63,11 +63,13 @@ class GradleSettingsParserTest {
     }
 
     @Test
-    fun preservesTripleQuotedStringContentsWhileRemovingFollowingComments() {
+    fun ignoresFakeDirectivesInsideTripleQuotedStrings() {
         val source = listOf(
             "rootProject.name = \"\"\"sample",
             "// this is part of the string",
             "/* this is also part of the string */",
+            "include(\":fake\")",
+            "project(\":fake\").projectDir = file(\"fake\")",
             "\"\"\"",
             "include(\":app\") // actual comment"
         ).joinToString("\n")
