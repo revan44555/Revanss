@@ -57,6 +57,7 @@ class HardcodedStringScanner {
         val result = mutableListOf<Candidate>()
         val patterns = listOf(
             "Compose Text" to Regex("""\b(?:Text|BasicText)\s*\(\s*"((?:\\.|[^"\\])*)""""),
+            "Compose Text" to Regex("""\b(?:Text|BasicText)\s*\((?:[^()]|\([^()]*\))*?\btext\s*=\s*"((?:\\.|[^"\\])*)""""),
             "setText call" to Regex("""\bsetText\s*\(\s*"((?:\\.|[^"\\])*)""""),
             "setHint call" to Regex("""\bsetHint\s*\(\s*"((?:\\.|[^"\\])*)""""),
             "contentDescription assignment" to Regex("""\bcontentDescription\s*=\s*"((?:\\.|[^"\\])*)""""),

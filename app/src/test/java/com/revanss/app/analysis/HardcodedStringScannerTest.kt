@@ -25,6 +25,26 @@ class HardcodedStringScannerTest {
     }
 
     @Test
+    fun findsPositionalAndNamedComposeTextArguments() {
+        val source = """
+            Text("Play")
+            Text(text = "Settings")
+            BasicText(text = "Inventory")
+            Text(modifier = Modifier.fillMaxWidth(), text = "Settings with modifier")
+            BasicText(style = TextStyle(fontSize = 16.sp), text = "Inventory with style")
+            Text(text = stringResource(R.string.title))
+        """.trimIndent()
+
+        val candidates = scanner.scan("app/src/main/java/GameScreen.kt", source)
+
+        assertEquals(
+            listOf("Play", "Settings", "Inventory", "Settings with modifier", "Inventory with style"),
+            candidates.map { it.value }
+        )
+        assertTrue(candidates.all { it.attribute == "Compose Text" })
+    }
+
+    @Test
     fun findsComposeAndViewTextLiteralsButSkipsTechnicalValues() {
         val source = """
             Text("Welcome")

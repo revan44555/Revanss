@@ -74,7 +74,7 @@ Produce a stable JSON manifest (schema versioned) containing:
 - manifests and package/application IDs;
 - existing locale folders and locale config;
 - resource entries with stable IDs, source file, module, key, text, format signature, comments, references and translatable flag;
-- hardcoded text candidates with source path, line, AST/call-site context and confidence;
+- hardcoded text candidates with source path, line, matched UI sink/call-site label and confidence;
 - detected source locale, evidence and confidence;
 - unsupported/uncertain assets;
 - analyzer warnings.
