@@ -27,7 +27,26 @@ class ValuesResourceParserTest {
         assertFalse(entries[1].translatable)
         assertTrue(entries[2].hasMarkup)
         assertEquals("modes[1]", entries[4].name)
-        assertEquals("other", entries[5].quantity)
+        assertEquals("one", entries[5].quantity)
+        assertEquals("other", entries[6].quantity)
+    }
+
+    @Test
+    fun distinguishesIntegerArraysFromTranslatableStringArrays() {
+        val xml = """
+            <resources>
+                <string-array name="labels"><item>Start</item></string-array>
+                <integer-array name="levels"><item>10</item><item>20</item></integer-array>
+            </resources>
+        """.trimIndent()
+
+        val entries = parser.parse(ByteArrayInputStream(xml.toByteArray()))
+        assertEquals(3, entries.size)
+        assertEquals(ValuesResourceParser.Kind.STRING_ARRAY, entries[0].kind)
+        assertTrue(entries[0].translatable)
+        assertEquals(ValuesResourceParser.Kind.INTEGER_ARRAY, entries[1].kind)
+        assertFalse(entries[1].translatable)
+        assertEquals("20", entries[2].value)
     }
 
     @Test
