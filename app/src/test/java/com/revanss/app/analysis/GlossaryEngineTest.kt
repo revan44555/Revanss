@@ -82,6 +82,30 @@ class GlossaryEngineTest {
     }
 
     @Test
+    fun canonicalizesBcp47LocaleSpellingsInValidationAndAnalysis() {
+        val sameLocale = engine.validate(listOf(
+            entry(sourceTerm = "Sword", targetTerm = "Kılıç").copy(
+                sourceLocale = "en_US",
+                targetLocale = "en-US"
+            )
+        ))
+        assertTrue(sameLocale.any { it.code == "GLOSSARY_IDENTICAL_LOCALES" })
+
+        val approved = entry(sourceTerm = "Sword", targetTerm = "Kılıç").copy(
+            sourceLocale = "en_US",
+            targetLocale = "tr_TR"
+        )
+        val findings = engine.analyze(
+            sourceText = "Equip the Sword",
+            translatedText = "Kılıç kuşan",
+            entries = listOf(approved),
+            sourceLocale = "en-US",
+            targetLocale = "tr-TR"
+        )
+        assertTrue(findings.isEmpty())
+    }
+
+    @Test
     fun validatesConflictingApprovedTargetsAndDuplicateIds() {
         val findings = engine.validate(listOf(
             entry(id = "same", sourceTerm = "Potion", targetTerm = "İksir"),

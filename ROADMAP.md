@@ -114,6 +114,9 @@ flowchart LR
 
 ## Phase 3 — Translation memory, glossary & AI
 
+**Progress update · 2026-12-30**
+- Glossary locale-pair validation, conflict grouping and matching now canonicalize BCP-47 tags, so underscore/hyphen and case variants resolve to the same locale pair. Regression coverage added; CI verification pending.
+
 **Progress · 2026-12-30**
 - Added a pure Kotlin glossary model, integrity/conflict validator, and deterministic source/target terminology QA. Approved terms are enforced; drafts are informational only when explicitly requested. Matching uses NFC normalization, locale-aware case folding, and Unicode code-point boundaries. The engine reports findings and never rewrites translations. Regression tests are committed; CI verification pending.
 
