@@ -109,7 +109,7 @@ class ScanToTranslationMemoryMapperTest {
                     "{count, plural, one {# file} other {# files}}"
                 ),
                 resource("res-number", null, "Item {0, number}"),
-                resource("res-template", null, "Hello ${user.name}")
+                resource("res-template", null, "Hello \${user.name}")
             ),
             sourceStrings = emptyList()
         )
@@ -121,7 +121,7 @@ class ScanToTranslationMemoryMapperTest {
 
         assertTrue(plural.placeholderSignature.contains("{count,plural}"))
         assertTrue(numeric.placeholderSignature.contains("{0,number}"))
-        assertTrue(template.placeholderSignature.contains("${user.name}"))
+        assertTrue(template.placeholderSignature.contains("\${user.name}"))
     }
 
     @Test
