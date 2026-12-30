@@ -17,6 +17,18 @@ Legend: [x] completed · [ ] not started. Durations are planning estimates, not 
 - Never bypass DRM, anti-cheat, anti-tamper, licensing, or signature checks.
 - Every roadmap change must be committed with the corresponding code/docs change.
 
+## Roadmap execution and status integrity
+
+- The roadmap is the single source of truth for project scope, sequence, progress, and completion status.
+- Every implementation task must map to an existing roadmap item. Work must follow the roadmap's order and exit gates unless the roadmap is deliberately revised first.
+- Keep the roadmap integrated with the actual project at all times: when code, tests, architecture, or documentation changes, update the relevant roadmap item/status in the same change or commit.
+- Mark an item [x] only after the work is actually implemented and its stated acceptance criteria/exit gate have been verified. Planning, partial implementation, or untested code is not completion.
+- If a step is only partly done, leave it [ ] and add a short progress note describing what is done and what remains; do not report it as completed.
+- After each completed step, update the checkbox and add concise evidence where useful (for example, test/build command and result).
+- At the end of each work session, reconcile the roadmap with the repository: no completed implementation may be missing from the roadmap, and no unchecked item may be described as done.
+- User-facing progress reports must use the same status as the committed roadmap. Say “completed/done” only for [x] items; clearly label ongoing, blocked, and planned work.
+- If implementation reveals a necessary scope or sequence change, revise the roadmap first (including rationale and impact), then proceed. Never silently drift away from it.
+
 ## Phase 0 — Product reset and research
 
 - [x] Replace live-screen OCR/overlay product definition with source-first localization.
@@ -129,4 +141,5 @@ No Kotlin app, analyzer, AI provider, build worker, or APK pipeline has been imp
 
 ## Update log
 
+- 2026-12-30: Added mandatory roadmap execution and status-integrity rules: implementation, verification, roadmap checkboxes, and user-facing progress must stay synchronized.
 - 2026-12-30: Replaced screen OCR/overlay roadmap with source-first Android game localization, AI glossary translation, validation, and APK build pipeline.
