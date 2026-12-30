@@ -49,4 +49,30 @@ class GradleSettingsParserTest {
 
         assertTrue(result.projectDirectories.isEmpty())
     }
+
+    @Test
+    fun preservesCommentMarkersInsideStringsAndRejectsInvalidModulePaths() {
+        val result = parser.parse(
+            """rootProject.name = "sample /* not a comment */"
+                |include(":app", ":bad/module", ":also\\bad")
+                |/* include(":commented") */
+            """.trimMargin()
+        )
+
+        assertEquals(listOf(":", ":app"), result.modules)
+    }
+
+    @Test
+    fun preservesTripleQuotedStringContentsWhileRemovingFollowingComments() {
+        val result = parser.parse(
+            """rootProject.name = \"\"\"sample
+                |// this is part of the string
+                |/* this is also part of the string */
+                |\"\"\"
+                |include(":app") // actual comment
+            """.trimMargin()
+        )
+
+        assertEquals(listOf(":", ":app"), result.modules)
+    }
 }
