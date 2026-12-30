@@ -42,8 +42,12 @@ class TranslationMemoryRepository(
 
     suspend fun count(): Int = dao.count()
 
+    suspend fun list(sourceLocale: String, targetLocale: String): List<TranslationMemoryEngine.Segment> =
+        dao.getLocalePair(canonicalLocale(sourceLocale), canonicalLocale(targetLocale))
+            .map(TranslationMemoryEntityMapper::toSegment)
+
     fun observe(sourceLocale: String, targetLocale: String): Flow<List<TranslationMemoryEngine.Segment>> =
-        dao.observeLocalePair(sourceLocale, targetLocale).map { entities ->
+        dao.observeLocalePair(canonicalLocale(sourceLocale), canonicalLocale(targetLocale)).map { entities ->
             entities.map(TranslationMemoryEntityMapper::toSegment)
         }
 
@@ -54,7 +58,14 @@ class TranslationMemoryRepository(
     ): List<TranslationMemoryEngine.Match> {
         val sourceTag = canonicalLocale(query.sourceLocale)
         val targetTag = canonicalLocale(query.targetLocale)
-        val candidates = dao.findApprovedCandidates(sourceTag, targetTag, MAX_CANDIDATES)
+        val candidates = dao.findApprovedCandidatesRanked(
+            sourceLocale = sourceTag,
+            targetLocale = targetTag,
+            resourceId = query.resourceId,
+            contextKey = query.contextKey,
+            sourceHash = TranslationMemoryEngine.fingerprint(sourceTag, query.sourceText),
+            limit = MAX_CANDIDATES
+        )
             .map(TranslationMemoryEntityMapper::toSegment)
         return engine.findMatches(query, candidates, limit, minimumFuzzyScore)
     }

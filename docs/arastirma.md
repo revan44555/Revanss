@@ -499,3 +499,12 @@ The first persistence schema stores a stable segment ID, locale pair, source/tar
 Writes are append-only by default: duplicate IDs abort instead of silently replacing reviewed translations. Explicit update/status operations are separate. Batch import uses Room's list-insert transaction and rejects duplicate IDs in the incoming batch. Approval is validated before status change; approved entries must have non-empty target text. Candidate lookup is capped at 500 rows before fuzzy ranking, and the pure engine continues to enforce its own output limit and compatibility checks.
 
 The current database is schema version 1 with no migration yet because this is its initial introduction. Before changing the schema, export and commit Room schema snapshots and add explicit Migration tests; never use destructive migration for user translation data. Repository methods are coroutine-based and expose locale-pair observation through Flow. This persistence layer is not yet connected to the main screen and does not implement TMX import/export or cloud sync.
+
+
+### 15.15 First local TM review workflow
+
+The Android client now exposes the Room-backed repository through a dedicated screen. New entries are saved as Draft; a user must explicitly approve a segment before it is eligible for retrieval. The screen supports locale-pair listing, approval revocation, deletion, and exact/context/fuzzy suggestion display. Suggestions are never applied automatically and are explicitly marked for human review.
+
+Locale tags are canonicalized when mapping domain segments to Room entities. This is important because the database uses equality filters for indexed locale-pair queries; values such as `en_us` and `en-US` must not end up in separate buckets. Candidate SQL prioritizes exact resource/context matches and source fingerprints before recency, then the pure engine applies compatibility gates and deterministic scoring.
+
+The current review screen is a first operational slice, not a full translation editor: it has no bulk import/export, no editing of an existing segment, no project scan-to-TM handoff, and no AI provider integration. It is local-only.

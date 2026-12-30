@@ -32,11 +32,14 @@ data class TranslationMemoryEntity(
 
 /** Explicit mapping keeps the Room schema independent from the retrieval engine model. */
 internal object TranslationMemoryEntityMapper {
+    private fun canonicalLocale(value: String): String =
+        java.util.Locale.forLanguageTag(value.trim().replace('_', '-')).toLanguageTag()
+
     fun fromSegment(segment: TranslationMemoryEngine.Segment): TranslationMemoryEntity =
         TranslationMemoryEntity(
             id = segment.id,
-            sourceLocale = segment.sourceLocale,
-            targetLocale = segment.targetLocale,
+            sourceLocale = canonicalLocale(segment.sourceLocale),
+            targetLocale = canonicalLocale(segment.targetLocale),
             sourceText = segment.sourceText,
             targetText = segment.targetText,
             resourceId = segment.resourceId,

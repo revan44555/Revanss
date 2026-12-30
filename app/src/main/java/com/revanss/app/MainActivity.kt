@@ -134,6 +134,9 @@ class MainActivity : ComponentActivity() {
                 manifestExporter.launch("revanss-scan-manifest.json")
             }
         }
+        findViewById<Button>(R.id.translationMemoryButton).setOnClickListener {
+            startActivity(Intent(this, TranslationMemoryActivity::class.java))
+        }
         findViewById<Button>(R.id.importProjectButton).setOnClickListener {
             projectPicker.launch(arrayOf("application/zip", "application/x-zip-compressed"))
         }

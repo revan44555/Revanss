@@ -30,6 +30,17 @@ class TranslationMemoryEntityMapperTest {
     }
 
     @Test
+    fun canonicalizesLocaleTagsForIndexedDatabaseQueries() {
+        val segment = TranslationMemoryEngine.Segment(
+            id = "locale-normalization", sourceLocale = "en_us", targetLocale = "tr_tr",
+            sourceText = "Hello", targetText = "Merhaba"
+        )
+        val entity = TranslationMemoryEntityMapper.fromSegment(segment)
+        assertEquals("en-US", entity.sourceLocale)
+        assertEquals("tr-TR", entity.targetLocale)
+    }
+
+    @Test
     fun recalculatesSourceFingerprintWhenPersisting() {
         val segment = TranslationMemoryEngine.Segment(
             id = "segment-2", sourceLocale = "en", targetLocale = "tr",

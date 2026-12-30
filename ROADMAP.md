@@ -243,3 +243,10 @@ flowchart LR
 
 
 - CI Run #14 exposed a Kotlin KAPT plugin classpath/version conflict before compilation. KAPT is now applied without a second version declaration; mapper test escape fixtures were corrected. Awaiting CI verification.
+
+
+**Implementation progress · Translation Memory review screen · 2026-12-30**
+- Added a dedicated native screen launched from the main workspace. Users can create draft segments, inspect saved entries for a locale pair, approve/revoke approval, delete entries, and search approved exact/fuzzy/context matches.
+- The screen labels all results as requiring human review and never inserts a match automatically. Data remains on-device in the Room database.
+- Canonicalized locale tags at the Room mapping boundary so database equality queries align with the retrieval engine; candidate SQL prioritizes matching resource context and source fingerprint before recency.
+- Added regression coverage for locale canonicalization. CI verification is pending.

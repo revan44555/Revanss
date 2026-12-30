@@ -36,6 +36,13 @@
             android:text="@string/import_project" />
 
         <Button
+            android:id="@+id/translationMemoryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/translation_memory" />
+
+        <Button
             android:id="@+id/exportManifestButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

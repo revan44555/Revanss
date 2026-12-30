@@ -53,6 +53,36 @@ interface TranslationMemoryDao {
     @Query("DELETE FROM translation_memory_segments WHERE id = :id")
     suspend fun deleteById(id: String): Int
 
+    @Query(
+        """
+        SELECT * FROM translation_memory_segments
+        WHERE sourceLocale = :sourceLocale AND targetLocale = :targetLocale
+        ORDER BY
+          CASE WHEN resourceId = :resourceId AND contextKey = :contextKey
+                    AND :resourceId != '' AND :contextKey != '' THEN 0 ELSE 1 END,
+          CASE WHEN sourceHash = :sourceHash THEN 0 ELSE 1 END,
+          updatedAtEpochMillis DESC, id ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun findApprovedCandidatesRanked(
+        sourceLocale: String,
+        targetLocale: String,
+        resourceId: String,
+        contextKey: String,
+        sourceHash: String,
+        limit: Int
+    ): List<TranslationMemoryEntity>
+
+    @Query(
+        """
+        SELECT * FROM translation_memory_segments
+        WHERE sourceLocale = :sourceLocale AND targetLocale = :targetLocale
+        ORDER BY updatedAtEpochMillis DESC, id ASC
+        """
+    )
+    suspend fun getLocalePair(sourceLocale: String, targetLocale: String): List<TranslationMemoryEntity>
+
     @Query("SELECT COUNT(*) FROM translation_memory_segments")
     suspend fun count(): Int
 }
