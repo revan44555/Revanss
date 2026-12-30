@@ -58,6 +58,23 @@ class ResourceQaAnalyzerTest {
     }
 
     @Test
+    fun preservesOrderForUnindexedPrintfTokensAndAllowsIndexedReordering() {
+        val findings = analyzer.analyze(listOf(
+            item("unindexed", null, "You have %s and %d"),
+            item("unindexed", "tr", "%d ve %s"),
+            item("indexed", null, "You have %1\$s and %2\$d"),
+            item("indexed", "tr", "%2\$d için %1\$s")
+        ))
+
+        assertTrue(findings.any {
+            it.code == "PLACEHOLDER_MISMATCH" && it.resourceId == "res-unindexed"
+        })
+        assertTrue(findings.none {
+            it.code == "PLACEHOLDER_MISMATCH" && it.resourceId == "res-indexed"
+        })
+    }
+
+    @Test
     fun comparesPrintfAndIcuMessageFormatArgumentSignatures() {
         val findings = analyzer.analyze(listOf(
             item("formatted", null, "Hello %1\$s, {count, plural, one {# coin} other {# coins}}"),

@@ -17,6 +17,7 @@ import com.revanss.app.analysis.TranslationMemoryRepository
 import com.revanss.app.analysis.TmxCodec
 import com.revanss.app.analysis.XliffCodec
 import com.revanss.app.analysis.Xliff2Codec
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -197,7 +198,7 @@ class TranslationMemoryActivity : ComponentActivity() {
             updatedAtEpochMillis = System.currentTimeMillis()
         )
         lifecycleScope.launch {
-            runCatching { repository.add(segment) }
+            runCatchingCancellable { repository.add(segment) }
                 .onSuccess {
                     message(getString(R.string.tm_saved_as_draft))
                     sourceText.text.clear()
@@ -222,7 +223,7 @@ class TranslationMemoryActivity : ComponentActivity() {
             contextKey = resourceId.text.toString().trim()
         )
         lifecycleScope.launch {
-            runCatching { repository.findMatches(query) }
+            runCatchingCancellable { repository.findMatches(query) }
                 .onSuccess { matches ->
                     resultText.text = if (matches.isEmpty()) getString(R.string.tm_no_matches)
                     else matches.joinToString("\n\n") { match ->
@@ -238,7 +239,7 @@ class TranslationMemoryActivity : ComponentActivity() {
         val from = sourceLocale.text.toString().trim()
         val to = targetLocale.text.toString().trim()
         lifecycleScope.launch {
-            runCatching { repository.list(from, to) }
+            runCatchingCancellable { repository.list(from, to) }
                 .onSuccess { segments ->
                     segmentsContainer.removeAllViews()
                     if (segments.isEmpty()) {
@@ -287,7 +288,7 @@ class TranslationMemoryActivity : ComponentActivity() {
 
     private fun changeStatus(id: String, status: TranslationMemoryEngine.Status) {
         lifecycleScope.launch {
-            runCatching { repository.setStatus(id, status) }
+            runCatchingCancellable { repository.setStatus(id, status) }
                 .onSuccess {
                     message(if (status == TranslationMemoryEngine.Status.APPROVED)
                         getString(R.string.tm_approved) else getString(R.string.tm_approval_revoked))
@@ -299,24 +300,24 @@ class TranslationMemoryActivity : ComponentActivity() {
 
     private fun deleteSegment(id: String) {
         lifecycleScope.launch {
-            runCatching { repository.remove(id) }
+            runCatchingCancellable { repository.remove(id) }
                 .onSuccess { refreshSegments() }
                 .onFailure { message(getString(R.string.tm_delete_failed, it.message ?: "")) }
         }
     }
 
     private fun previewTmxImport(uri: android.net.Uri) {
+        val from = sourceLocale.text.toString().trim()
+        val to = targetLocale.text.toString().trim()
         lifecycleScope.launch {
-            runCatching {
-                val xml = withContext(Dispatchers.IO) {
+            runCatchingCancellable {
+                val bytes = withContext(Dispatchers.IO) {
                     contentResolver.openInputStream(uri)?.use(::readBoundedTmx)
                         ?: error("Could not open selected TMX document.")
-                }.let(TmxCodec::decode)
-                TmxCodec.import(
-                    xml,
-                    sourceLocale.text.toString().trim(),
-                    targetLocale.text.toString().trim()
-                )
+                }
+                withContext(Dispatchers.Default) {
+                    TmxCodec.import(TmxCodec.decode(bytes), from, to)
+                }
             }.onSuccess { result ->
                 pendingImportFormat = "TMX"
                 pendingImport = result.segments
@@ -340,7 +341,7 @@ class TranslationMemoryActivity : ComponentActivity() {
         val batch = pendingImport
         if (batch.isEmpty()) return
         lifecycleScope.launch {
-            runCatching { repository.addAll(batch) }
+            runCatchingCancellable { repository.addAll(batch) }
                 .onSuccess { count ->
                     pendingImport = emptyList()
                     confirmImportButton.visibility = ViewGroup.GONE
@@ -352,13 +353,17 @@ class TranslationMemoryActivity : ComponentActivity() {
     }
 
     private fun previewXliffImport(uri: android.net.Uri) {
+        val from = sourceLocale.text.toString().trim()
+        val to = targetLocale.text.toString().trim()
         lifecycleScope.launch {
-            runCatching {
-                val xml = withContext(Dispatchers.IO) {
+            runCatchingCancellable {
+                val bytes = withContext(Dispatchers.IO) {
                     contentResolver.openInputStream(uri)?.use(::readBoundedTmx)
                         ?: error("Could not open selected XLIFF document.")
-                }.let(XliffCodec::decode)
-                XliffCodec.import(xml, sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+                }
+                withContext(Dispatchers.Default) {
+                    XliffCodec.import(XliffCodec.decode(bytes), from, to)
+                }
             }.onSuccess { result ->
                 pendingImportFormat = "XLIFF 1.2"
                 pendingImport = result.segments
@@ -374,13 +379,17 @@ class TranslationMemoryActivity : ComponentActivity() {
     }
 
     private fun previewXliff2Import(uri: android.net.Uri) {
+        val from = sourceLocale.text.toString().trim()
+        val to = targetLocale.text.toString().trim()
         lifecycleScope.launch {
-            runCatching {
-                val xml = withContext(Dispatchers.IO) {
+            runCatchingCancellable {
+                val bytes = withContext(Dispatchers.IO) {
                     contentResolver.openInputStream(uri)?.use(::readBoundedTmx)
                         ?: error("Could not open selected XLIFF 2.x document.")
-                }.let(Xliff2Codec::decode)
-                Xliff2Codec.import(xml, sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+                }
+                withContext(Dispatchers.Default) {
+                    Xliff2Codec.import(Xliff2Codec.decode(bytes), from, to)
+                }
             }.onSuccess { result ->
                 pendingImportFormat = "XLIFF 2.x"
                 pendingImport = result.segments
@@ -396,13 +405,17 @@ class TranslationMemoryActivity : ComponentActivity() {
     }
 
     private fun prepareXliff2Export() {
+        val from = sourceLocale.text.toString().trim()
+        val to = targetLocale.text.toString().trim()
         lifecycleScope.launch {
-            runCatching {
-                val segments = repository.list(sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+            runCatchingCancellable {
+                val segments = repository.list(from, to)
                 require(segments.any { it.status == TranslationMemoryEngine.Status.APPROVED }) {
                     getString(R.string.tm_tmx_no_approved)
                 }
-                pendingExportXml = Xliff2Codec.export(segments, sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+                pendingExportXml = withContext(Dispatchers.Default) {
+                    Xliff2Codec.export(segments, from, to)
+                }
                 exportXliff2Launcher.launch("revanss-translation-memory-2.xliff")
             }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
         }
@@ -411,7 +424,7 @@ class TranslationMemoryActivity : ComponentActivity() {
     private fun writeXliff2Export(uri: android.net.Uri) {
         val xml = pendingExportXml ?: return
         lifecycleScope.launch {
-            runCatching {
+            runCatchingCancellable {
                 withContext(Dispatchers.IO) {
                     contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray(Charsets.UTF_8)) }
                         ?: error("Could not create selected XLIFF 2.x document.")
@@ -424,13 +437,17 @@ class TranslationMemoryActivity : ComponentActivity() {
     }
 
     private fun prepareXliffExport() {
+        val from = sourceLocale.text.toString().trim()
+        val to = targetLocale.text.toString().trim()
         lifecycleScope.launch {
-            runCatching {
-                val segments = repository.list(sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+            runCatchingCancellable {
+                val segments = repository.list(from, to)
                 require(segments.any { it.status == TranslationMemoryEngine.Status.APPROVED }) {
                     getString(R.string.tm_tmx_no_approved)
                 }
-                pendingExportXml = XliffCodec.export(segments, sourceLocale.text.toString().trim(), targetLocale.text.toString().trim())
+                pendingExportXml = withContext(Dispatchers.Default) {
+                    XliffCodec.export(segments, from, to)
+                }
                 exportXliffLauncher.launch("revanss-translation-memory.xliff")
             }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
         }
@@ -439,7 +456,7 @@ class TranslationMemoryActivity : ComponentActivity() {
     private fun writeXliffExport(uri: android.net.Uri) {
         val xml = pendingExportXml ?: return
         lifecycleScope.launch {
-            runCatching {
+            runCatchingCancellable {
                 withContext(Dispatchers.IO) {
                     contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray(Charsets.UTF_8)) }
                         ?: error("Could not create selected XLIFF document.")
@@ -452,19 +469,16 @@ class TranslationMemoryActivity : ComponentActivity() {
     }
 
     private fun prepareTmxExport() {
+        val from = sourceLocale.text.toString().trim()
+        val to = targetLocale.text.toString().trim()
         lifecycleScope.launch {
-            runCatching {
-                val segments = repository.list(
-                    sourceLocale.text.toString().trim(),
-                    targetLocale.text.toString().trim()
-                )
+            runCatchingCancellable {
+                val segments = repository.list(from, to)
                 val approvedCount = segments.count { it.status == TranslationMemoryEngine.Status.APPROVED }
                 require(approvedCount > 0) { getString(R.string.tm_tmx_no_approved) }
-                pendingExportXml = TmxCodec.export(
-                    segments,
-                    sourceLocale.text.toString().trim(),
-                    targetLocale.text.toString().trim()
-                )
+                pendingExportXml = withContext(Dispatchers.Default) {
+                    TmxCodec.export(segments, from, to)
+                }
                 exportTmxLauncher.launch("revanss-translation-memory.tmx")
             }.onFailure { message(getString(R.string.tm_tmx_export_failed, it.message ?: "")) }
         }
@@ -473,7 +487,7 @@ class TranslationMemoryActivity : ComponentActivity() {
     private fun writeTmxExport(uri: android.net.Uri) {
         val xml = pendingExportXml ?: return
         lifecycleScope.launch {
-            runCatching {
+            runCatchingCancellable {
                 withContext(Dispatchers.IO) {
                     contentResolver.openOutputStream(uri)?.use { output ->
                         output.write(xml.toByteArray(Charsets.UTF_8))
@@ -499,6 +513,16 @@ class TranslationMemoryActivity : ComponentActivity() {
         }
         return output.toByteArray()
     }
+
+    /** Preserve coroutine cancellation instead of turning it into a user-visible operation failure. */
+    private suspend fun <T> runCatchingCancellable(block: suspend () -> T): Result<T> =
+        try {
+            Result.success(block())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Result.failure(error)
+        }
 
     private fun message(value: String) {
         Toast.makeText(this, value, Toast.LENGTH_LONG).show()

@@ -57,18 +57,7 @@ interface TranslationMemoryDao {
     @Query("DELETE FROM translation_memory_segments WHERE id = :id")
     suspend fun deleteById(id: String): Int
 
-    @Query(
-        """
-        SELECT * FROM translation_memory_segments
-        WHERE sourceLocale = :sourceLocale AND targetLocale = :targetLocale
-        ORDER BY
-          CASE WHEN resourceId = :resourceId AND contextKey = :contextKey
-                    AND :resourceId != '' AND :contextKey != '' THEN 0 ELSE 1 END,
-          CASE WHEN sourceHash = :sourceHash THEN 0 ELSE 1 END,
-          updatedAtEpochMillis DESC, id ASC
-        LIMIT :limit
-        """
-    )
+    @Query(FIND_APPROVED_CANDIDATES_RANKED_QUERY)
     suspend fun findApprovedCandidatesRanked(
         sourceLocale: String,
         targetLocale: String,
@@ -89,4 +78,15 @@ interface TranslationMemoryDao {
 
     @Query("SELECT COUNT(*) FROM translation_memory_segments")
     suspend fun count(): Int
+
+    companion object {
+        const val FIND_APPROVED_CANDIDATES_RANKED_QUERY =
+            "SELECT * FROM translation_memory_segments " +
+                "WHERE sourceLocale = :sourceLocale AND targetLocale = :targetLocale " +
+                "AND status = 'APPROVED' " +
+                "ORDER BY CASE WHEN resourceId = :resourceId AND contextKey = :contextKey " +
+                "AND :resourceId != '' AND :contextKey != '' THEN 0 ELSE 1 END, " +
+                "CASE WHEN sourceHash = :sourceHash THEN 0 ELSE 1 END, " +
+                "updatedAtEpochMillis DESC, id ASC LIMIT :limit"
+    }
 }

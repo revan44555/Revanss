@@ -56,13 +56,13 @@ class HardcodedStringScanner {
     private fun scanCode(path: String, source: String): List<Candidate> {
         val result = mutableListOf<Candidate>()
         val patterns = listOf(
-            "Compose Text" to Regex("""\b(?:Text|BasicText)\s*\(\s*"((?:\\.|[^"\\])*)""""),
             "setText call" to Regex("""\bsetText\s*\(\s*"((?:\\.|[^"\\])*)""""),
             "setHint call" to Regex("""\bsetHint\s*\(\s*"((?:\\.|[^"\\])*)""""),
             "contentDescription assignment" to Regex("""\bcontentDescription\s*=\s*"((?:\\.|[^"\\])*)""""),
             "text property assignment" to Regex("""\.text\s*=\s*"((?:\\.|[^"\\])*)"""")
         )
-        linesWithoutCommentBodies(source, xml = false).forEachIndexed { index, line ->
+        val sanitizedLines = linesWithoutCommentBodies(source, xml = false)
+        sanitizedLines.forEachIndexed { index, line ->
             patterns.forEach { (label, pattern) ->
                 pattern.findAll(line).forEach { match ->
                     val value = match.groupValues[1].trim()
@@ -85,7 +85,37 @@ class HardcodedStringScanner {
                 }
             }
         }
-        return result.distinctBy { Triple(it.line, it.attribute, it.value) }
+        val sanitizedSource = sanitizedLines.joinToString("\n")
+        val composeArgumentPatterns = listOf(
+            Regex(
+                """\b(?:Text|BasicText)\s*\(\s*"((?:\\.|[^"\\])*)"""",
+                setOf(RegexOption.DOT_MATCHES_ALL)
+            ) to "String literal passed as a positional Compose text argument",
+            Regex(
+                """\b(?:Text|BasicText)\s*\((?:[^()]|\([^()]*\))*?\btext\s*=\s*"((?:\\.|[^"\\])*)"""",
+                setOf(RegexOption.DOT_MATCHES_ALL)
+            ) to "String literal passed to a named Compose text argument"
+        )
+        composeArgumentPatterns.forEach { (pattern, reason) ->
+            pattern.findAll(sanitizedSource).forEach { match ->
+                val value = match.groupValues[1].trim()
+                if (isLiteralCandidate(value)) {
+                    val valueStart = match.groups[1]?.range?.first ?: match.range.first
+                    val line = 1 + sanitizedSource.substring(0, valueStart).count { it == '\n' }
+                    result += Candidate(
+                        path = path,
+                        line = line,
+                        attribute = "Compose Text",
+                        value = value,
+                        confidence = Confidence.HIGH,
+                        classification = classify(value),
+                        reason = reason,
+                        protectedTokens = extractProtectedTokens(value)
+                    )
+                }
+            }
+        }
+        return result.distinctBy { Triple(it.line, it.attribute, it.value) }.sortedBy { it.line }
     }
 
     /** Removes full-line XML/Kotlin/Java comment bodies while preserving line numbers. */
