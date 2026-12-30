@@ -94,7 +94,8 @@ class HardcodedStringScanner {
         namedComposeArgument.findAll(sanitizedSource).forEach { match ->
             val value = match.groupValues[1].trim()
             if (isLiteralCandidate(value)) {
-                val line = 1 + sanitizedSource.substring(0, match.range.first).count { it == '\n' }
+                val valueStart = match.groups[1]?.range?.first ?: match.range.first
+                val line = 1 + sanitizedSource.substring(0, valueStart).count { it == '\n' }
                 result += Candidate(
                     path = path,
                     line = line,
