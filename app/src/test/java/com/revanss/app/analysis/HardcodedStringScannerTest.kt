@@ -39,7 +39,7 @@ class HardcodedStringScannerTest {
         val candidates = scanner.scan("app/src/main/java/GameScreen.kt", source)
 
         assertEquals(
-            listOf("Welcome", "Continue", "Player name", "Character portrait"),
+            listOf("Welcome", "Continue", "Player name", "Character portrait", "Profile"),
             candidates.map { it.value }
         )
         assertEquals(5, candidates.size)
