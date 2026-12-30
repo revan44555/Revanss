@@ -124,6 +124,9 @@ flowchart LR
 ## Phase 3 — Translation memory, glossary & AI
 
 **Progress update · 2026-12-30**
+- Glossary locale-pair validation, conflict grouping and matching now canonicalize BCP-47 tags, so underscore/hyphen and case variants resolve to the same locale pair. Regression coverage added; CI verification pending.
+
+**Progress update · 2026-12-30**
 - Translation Memory Activity operations now rethrow `CancellationException` rather than converting lifecycle cancellation into a normal failure and attempting UI updates after cancellation. CI verification pending.
 
 **Progress update · 2026-12-30**

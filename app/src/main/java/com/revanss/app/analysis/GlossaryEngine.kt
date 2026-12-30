@@ -81,7 +81,7 @@ class GlossaryEngine {
         }
         entries.filter {
             it.sourceLocale.isNotBlank() && it.targetLocale.isNotBlank() &&
-                it.sourceLocale.equals(it.targetLocale, ignoreCase = true)
+                canonicalLocale(it.sourceLocale) == canonicalLocale(it.targetLocale)
         }.forEach {
             findings += ValidationFinding(
                 "GLOSSARY_IDENTICAL_LOCALES", Severity.ERROR, listOf(it.id),
@@ -104,7 +104,7 @@ class GlossaryEngine {
                 it.targetLocale.isNotBlank()
         }.groupBy { entry ->
             val term = normalize(entry.sourceTerm, entry.sourceLocale, entry.caseSensitive)
-            listOf(entry.sourceLocale.lowercase(Locale.ROOT), entry.targetLocale.lowercase(Locale.ROOT),
+            listOf(canonicalLocale(entry.sourceLocale), canonicalLocale(entry.targetLocale),
                 if (entry.caseSensitive) "case:$term" else "fold:$term")
         }.filterValues { it.size > 1 }.forEach { (_, group) ->
             val targets = group.map {
@@ -143,8 +143,8 @@ class GlossaryEngine {
         val findings = mutableListOf<Finding>()
 
         entries.asSequence()
-            .filter { it.sourceLocale.equals(sourceLocale, ignoreCase = true) }
-            .filter { it.targetLocale.equals(targetLocale, ignoreCase = true) }
+            .filter { canonicalLocale(it.sourceLocale) == canonicalLocale(sourceLocale) }
+            .filter { canonicalLocale(it.targetLocale) == canonicalLocale(targetLocale) }
             .filter { it.sourceTerm.isNotBlank() }
             .filter { it.status == Status.APPROVED || (includeDrafts && it.status == Status.DRAFT) }
             .sortedBy { it.id }
@@ -210,10 +210,14 @@ class GlossaryEngine {
         return false
     }
 
+    /** Canonicalizes equivalent BCP-47 spellings such as en_US and en-US. */
+    private fun canonicalLocale(value: String): String =
+        Locale.forLanguageTag(value.trim().replace('_', '-')).toLanguageTag()
+
     private fun normalize(value: String, localeTag: String, caseSensitive: Boolean): String {
         val canonical = Normalizer.normalize(value, Normalizer.Form.NFC)
         if (caseSensitive) return canonical
-        val locale = Locale.forLanguageTag(localeTag.ifBlank { "und" })
+        val locale = Locale.forLanguageTag(canonicalLocale(localeTag.ifBlank { "und" }))
         return Normalizer.normalize(canonical.lowercase(locale), Normalizer.Form.NFC)
     }
 
