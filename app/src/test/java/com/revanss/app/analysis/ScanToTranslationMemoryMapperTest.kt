@@ -108,7 +108,8 @@ class ScanToTranslationMemoryMapperTest {
                     "res-plural", null,
                     "{count, plural, one {# file} other {# files}}"
                 ),
-                resource("res-number", null, "Item {0, number}")
+                resource("res-number", null, "Item {0, number}"),
+                resource("res-template", null, "Hello ${user.name}")
             ),
             sourceStrings = emptyList()
         )
@@ -116,9 +117,11 @@ class ScanToTranslationMemoryMapperTest {
         val result = ScanToTranslationMemoryMapper.map(manifest, "en", "tr")
         val plural = result.segments.single { it.resourceId == "res-plural" }
         val numeric = result.segments.single { it.resourceId == "res-number" }
+        val template = result.segments.single { it.resourceId == "res-template" }
 
         assertTrue(plural.placeholderSignature.contains("{count,plural}"))
         assertTrue(numeric.placeholderSignature.contains("{0,number}"))
+        assertTrue(template.placeholderSignature.contains("${user.name}"))
     }
 
     @Test
