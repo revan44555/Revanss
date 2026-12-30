@@ -16,12 +16,14 @@ class MainActivity : ComponentActivity() {
     private lateinit var scanSummaryText: TextView
     private lateinit var exportManifestButton: Button
     private var latestManifestJson: String? = null
+    private var pendingManifestJson: String? = null
     private var scanGeneration = 0
 
     private val manifestExporter = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        val json = latestManifestJson
+        val json = pendingManifestJson
+        pendingManifestJson = null
         if (uri != null && json != null) {
             runCatching {
                 contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
@@ -123,7 +125,8 @@ class MainActivity : ComponentActivity() {
         scanSummaryText = findViewById(R.id.scanSummaryText)
         exportManifestButton = findViewById(R.id.exportManifestButton)
         exportManifestButton.setOnClickListener {
-            if (latestManifestJson != null) {
+            latestManifestJson?.let { snapshot ->
+                pendingManifestJson = snapshot
                 manifestExporter.launch("revanss-scan-manifest.json")
             }
         }

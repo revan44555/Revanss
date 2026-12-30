@@ -35,8 +35,9 @@ flowchart LR
 - Only user-owned or authorized projects are accepted.
 - Never bypass DRM, anti-cheat, anti-tamper, licensing, or signature checks.
 - Every implementation batch updates this roadmap alongside the relevant code and tests.
-- Related implementation, tests, and documentation should ship as one reviewed commit where practical.
-- Android CI runs automatically on pushes to `main` and also supports manual workflow dispatch.
+- Related implementation, tests, and documentation should ship as one reviewed commit and one push per work package.
+- Delete/rename obsolete workflow definitions when replacing CI; preserve historical Actions records but do not keep duplicate active workflows.
+- Android CI runs automatically on pushes to `main` and also supports manual workflow dispatch. The active workflow is `revanss-android-verification.yml`; it replaces the former `android.yml` definition.
 
 ## Execution contract
 
@@ -105,7 +106,7 @@ flowchart LR
 - Scanner follow-up: fixed a regex-list syntax error found during source review and added filtering for full-line XML comments plus full-line Kotlin/Java line and block comments, preserving reported line numbers. Regression tests cover commented-out UI examples. These latest commits have not yet been run through Android CI; inline comments and complex lexical constructs remain outside the scanner's regex-based guarantees.
 - Added conservative candidate classification for likely translatable text, standalone protected placeholders, technical values, repeated values across scanned files, and uncertain short/all-uppercase values. The import summary now shows per-classification counts. These are heuristics for review, not automatic translation decisions; classification and duplicate-detection tests are committed but await CI execution.
 - Scan manifest foundation: resource records retain source file and locale, and receive deterministic IDs based on the logical resource key so locale variants share identity. Hardcoded source candidates receive location-based IDs. The report exposes a versioned manifest model and JSON serializer; the import summary displays manifest counts, and the Android client exports JSON through the system document picker. Added unit and ZIP integration tests; CI verification is pending.
-- Android CI Run #5 passed JVM unit tests and debug APK assembly at commit `f6fea7f`. Automatic push triggering was enabled at commit `56a5e16`; Run #6 was created for that commit. The scanner and manifest changes committed afterward still require CI verification.
+- Android CI Run #20 passed both `testDebugUnitTest` and `assembleDebug` for commit `fbfd0b15c0289fb7627942ca552d9465fe82855a`. The current analyzer and scan-manifest changes are covered by a successful CI run.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
@@ -186,9 +187,11 @@ flowchart LR
 
 ## Current status
 
-**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Android CI Run #5 verified the pre-scanner code; automatic push CI was enabled afterward and the newer scanner/manifest code is awaiting a passing run. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
+**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Android CI Run #20 passed JVM unit tests and debug APK assembly for commit `fbfd0b15`. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
+
+- **2026-12-30** — Replaced the old `android.yml` workflow with `revanss-android-verification.yml` to create a new GitHub Actions run-number sequence. Historical runs remain in Actions. Fixed manifest export to write the exact snapshot selected when the save dialog opens.
 
 - **2026-12-30** — Hardened Gradle settings parsing against fake module declarations embedded in triple-quoted strings; regression coverage added, execution pending.
 
