@@ -13,7 +13,7 @@ class TranslationMemoryEngineTest {
     fun pluralMatchesNeverCrossQuantityCategories() {
         val one = segment(
             id = "plural-one",
-            sourceText = "You have many gems",
+            sourceText = "You have many gem",
             targetText = "Çok mücevherin var",
             resourceId = "res-gems",
             contextKey = "PLURAL:gems:one",
