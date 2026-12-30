@@ -1,7 +1,6 @@
 package com.revanss.app.analysis
 
 import org.kxml2.io.KXmlParser
-import org.kxml2.io.KXmlSerializer
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
 import java.io.StringWriter
@@ -157,7 +156,7 @@ object TmxCodec {
         }.sortedWith(compareBy<TranslationMemoryEngine.Segment>({ it.id }, { it.sourceText }))
 
         val writer = StringWriter()
-        val serializer = KXmlSerializer().apply {
+        val serializer = SafeXmlSerializer().apply {
             setOutput(writer)
             setPrefix("xml", XML_NAMESPACE)
             startDocument("UTF-8", true)
@@ -295,7 +294,7 @@ object TmxCodec {
         }
     }
 
-    private fun writeProperty(serializer: KXmlSerializer, type: String, value: String) {
+    private fun writeProperty(serializer: SafeXmlSerializer, type: String, value: String) {
         if (value.isEmpty()) return
         serializer.startTag("", "prop").attribute("", "type", type).text(value).endTag("", "prop")
     }
