@@ -104,7 +104,13 @@ class ResourceQaAnalyzer {
                 val type = match.groupValues[2]
                 if (type.isEmpty()) "{${'$'}name}" else "{${'$'}name,${'$'}type}"
             }.toList()
-        return (printf + messageFormat).sorted()
+        val positionalPrintf = printf.all { POSITIONAL_PRINTF_TOKEN.containsMatchIn(it) }
+        val printfSignature = if (positionalPrintf) printf.sorted() else printf
+        return printfSignature + messageFormat.sorted()
+    }
+
+    private companion object {
+        val POSITIONAL_PRINTF_TOKEN = Regex("""^%\d+\$""")
     }
 
     private fun finding(
