@@ -10,7 +10,7 @@ class ResourceQaAnalyzerTest {
     @Test
     fun detectsPlaceholderMarkupMissingExtraAndEmptyResources() {
         val resources = listOf(
-            item("title", null, "Welcome %1\u0024s <b>player</b>", listOf("b")),
+            item("title", null, "Welcome %1\$s <b>player</b>", listOf("b")),
             item("title", "tr", "Hoş geldin %s <i>oyuncu</i>", listOf("i")),
             item("empty", null, "   "),
             item("only_default", null, "Default only"),
@@ -60,7 +60,7 @@ class ResourceQaAnalyzerTest {
     @Test
     fun comparesPrintfAndIcuMessageFormatArgumentSignatures() {
         val findings = analyzer.analyze(listOf(
-            item("formatted", null, "Hello %1\u0024s, {count, plural, one {# coin} other {# coins}}"),
+            item("formatted", null, "Hello %1\$s, {count, plural, one {# coin} other {# coins}}"),
             item("formatted", "tr", "Merhaba %s, {amount, plural, one {# jeton} other {# jeton}}")
         ))
         assertTrue(findings.any { it.code == "PLACEHOLDER_MISMATCH" })
@@ -68,7 +68,7 @@ class ResourceQaAnalyzerTest {
 
     private fun pluralItem(name: String, locale: String?, quantity: String, value: String) =
         item(name, locale, value).copy(
-            id = "res-${'$'}name-${'$'}{locale ?: "default"}-${'$'}quantity",
+            id = "res-$name-${locale ?: "default"}-$quantity",
             kind = "PLURAL",
             quantity = quantity
         )
@@ -80,8 +80,8 @@ class ResourceQaAnalyzerTest {
         markupTags: List<String> = emptyList(),
         formatted: Boolean? = null
     ) = ScanManifest.ResourceItem(
-        id = "res-${'$'}name",
-        path = "app/src/main/res/values${'$'}{locale?.let { "-${'$'}it" }.orEmpty()}/strings.xml",
+        id = "res-$name",
+        path = "app/src/main/res/values${locale?.let { "-$it" }.orEmpty()}/strings.xml",
         locale = locale,
         name = name,
         kind = "STRING",
