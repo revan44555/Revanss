@@ -38,7 +38,7 @@ class ProjectZipInspectorTest {
             "app/src/main/res/values-night/strings.xml" to "<resources/>"
         ))
 
-        assertEquals(listOf("b+zh+Hans+CN", "en-rUS"), report.localeQualifiers)
+        assertEquals(listOf("en-US", "zh-Hans-CN"), report.localeQualifiers)
     }
 
     @Test

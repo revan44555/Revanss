@@ -279,3 +279,5 @@ Implementation progress - Project scan to Translation Memory - 2026-12-30
 - CI Run #22 found a positional ScanManifest test constructor missing the schemaVersion argument. Corrected the test to use named resource/source-string fields; also tightened mapper placeholder regex escaping and made scan provenance/context construction explicit.
 
 - Follow-up CI inspection: the first mapper patch had escaped Kotlin interpolation markers in generated provenance/context strings. Replaced them with explicit string concatenation and corrected the placeholder regex to match Android format tokens and named placeholders. The test fixture now uses named ScanManifest arguments.
+
+- CI Run #24 passed Kotlin compilation and all mapper tests; one existing ProjectZipInspector test still expected raw Android qualifier strings. Updated it to expect canonical BCP 47 tags and extended the locale parser to strip trailing resource qualifiers such as -night from BCP 47 folder names.
