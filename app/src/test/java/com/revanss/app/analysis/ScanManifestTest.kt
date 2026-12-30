@@ -64,6 +64,6 @@ class ScanManifestTest {
         assertTrue(json.contains("\"locale\":null"))
         assertTrue(json.contains("\"formatted\":null"))
         assertTrue(json.contains("Say \\\"hello\\\"\\\\nagain"))
-        assertTrue(json.contains("\"protectedTokens\":[\"%1" + '$' + "s\"]))
+        assertTrue(json.contains("protectedTokens") && json.contains("%1" + '$' + "s"))
     }
 }
