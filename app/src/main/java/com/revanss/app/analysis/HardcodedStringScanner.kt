@@ -1,0 +1,90 @@
+package com.revanss.app.analysis
+
+/**
+ * Best-effort detector for obvious UI string literals. It never evaluates or rewrites source code.
+ * Results are candidates for human review, not proof that a value needs translation.
+ */
+class HardcodedStringScanner {
+    data class Candidate(
+        val path: String,
+        val line: Int,
+        val attribute: String,
+        val value: String,
+        val confidence: Confidence,
+        val reason: String
+    )
+
+    enum class Confidence { HIGH, MEDIUM }
+
+    fun scan(path: String, source: String): List<Candidate> {
+        val extension = path.substringAfterLast('.', "").lowercase()
+        return when (extension) {
+            "xml" -> scanXml(path, source)
+            "kt", "kts", "java" -> scanCode(path, source)
+            else -> emptyList()
+        }
+    }
+
+    private fun scanXml(path: String, source: String): List<Candidate> {
+        val result = mutableListOf<Candidate>()
+        val attributePattern = Regex(
+            """\bandroid:(text|hint|contentDescription)\s*=\s*"([^"]*)""""
+        )
+        source.lineSequence().forEachIndexed { index, line ->
+            attributePattern.findAll(line).forEach { match ->
+                val value = match.groupValues[2].trim()
+                if (isLiteralCandidate(value)) {
+                    result += Candidate(
+                        path = path,
+                        line = index + 1,
+                        attribute = "android:${match.groupValues[1]}",
+                        value = value,
+                        confidence = Confidence.HIGH,
+                        reason = "Literal Android UI attribute"
+                    )
+                }
+            }
+        }
+        return result
+    }
+
+    private fun scanCode(path: String, source: String): List<Candidate> {
+        val result = mutableListOf<Candidate>()
+        val patterns = listOf(
+            "Compose Text" to Regex("""\b(?:Text|BasicText)\s*\(\s*"((?:\\.|[^"\\])*)""""),
+            "setText call" to Regex("""\bsetText\s*\(\s*"((?:\\.|[^"\\])*)""""),
+            "setHint call" to Regex("""\bsetHint\s*\(\s*"((?:\\.|[^"\\])*)""""),
+            "contentDescription assignment" to Regex("""\bcontentDescription\s*=\s*"((?:\\.|[^"\\])*)"""")
+        )
+        source.lineSequence().forEachIndexed { index, line ->
+            patterns.forEach { (label, pattern) ->
+                pattern.findAll(line).forEach { match ->
+                    val value = match.groupValues[1].trim()
+                    if (isLiteralCandidate(value)) {
+                        result += Candidate(
+                            path = path,
+                            line = index + 1,
+                            attribute = label,
+                            value = value,
+                            confidence = if (label == "Compose Text" || label == "setText call") {
+                                Confidence.HIGH
+                            } else {
+                                Confidence.MEDIUM
+                            },
+                            reason = "String literal passed to a common UI text sink"
+                        )
+                    }
+                }
+            }
+        }
+        return result.distinctBy { Triple(it.line, it.attribute, it.value) }
+    }
+
+    private fun isLiteralCandidate(value: String): Boolean {
+        if (value.isBlank()) return false
+        if (value.startsWith("@") || value.startsWith("?") || value.startsWith("@{")) return false
+        if (value.startsWith("\\u") && value.length <= 6) return false
+        if (value.matches(Regex("^[\\d\\s.,:%+*/()_-]+$"))) return false
+        return true
+    }
+}
