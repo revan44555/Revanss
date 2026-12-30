@@ -157,6 +157,6 @@ internal class SafeXmlPullParser {
         private const val MAX_ATTRIBUTES = 200_000
         private const val FEATURE_EXTERNAL_GENERAL_ENTITIES = "http://xml.org/sax/features/external-general-entities"
         private const val FEATURE_EXTERNAL_PARAMETER_ENTITIES = "http://xml.org/sax/features/external-parameter-entities"
-        private val DOCTYPE_REGEX = Regex("<!\\\\s*DOCTYPE", RegexOption.IGNORE_CASE)
+        private val DOCTYPE_REGEX = Regex("<!\\s*DOCTYPE", RegexOption.IGNORE_CASE)
     }
 }
