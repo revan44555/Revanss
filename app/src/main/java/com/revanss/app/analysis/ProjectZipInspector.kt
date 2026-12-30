@@ -197,7 +197,7 @@ class ProjectZipInspector(
     }
 
     private fun isUiSourcePath(path: String): Boolean {
-        val normalized = path.replace('\\\\', '/')
+        val normalized = path
         val isSourceTree = Regex("(^|/)src/").containsMatchIn(normalized)
         val extension = normalized.substringAfterLast('.', "").lowercase()
         if (!isSourceTree) return false
