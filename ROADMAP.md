@@ -37,7 +37,7 @@ flowchart LR
 - Every implementation batch updates this roadmap alongside the relevant code and tests.
 - Related implementation, tests, and documentation should ship as one reviewed commit and one push per work package.
 - Delete/rename obsolete workflow definitions when replacing CI; preserve historical Actions records but do not keep duplicate active workflows.
-- Android CI runs automatically on pushes to `main` and also supports manual workflow dispatch. The active workflow is `revanss-android-verification.yml`; it replaces the former `android.yml` definition.
+- Android CI runs automatically on pushes to `main`, pull requests targeting `main`, and manual workflow dispatch. The active workflow is `revanss-android-verification.yml`; it replaces the former `android.yml` definition.
 
 ## Execution contract
 
@@ -62,6 +62,9 @@ flowchart LR
 
 ## Phase 1 — Native Kotlin client
 
+**Progress update · 2026-12-30**
+- Replaced the raw ZIP-scanner thread with a lifecycle-owned coroutine job. A new project selection and Activity destruction cancel the previous scan; the ZIP inspector checks cancellation between entries and read chunks. Manifest JSON serialization runs on `Dispatchers.Default`. Regression test added; WorkManager/resumable job support remains open and CI verification is pending. Scan-to-TM mapping now runs on `Dispatchers.Default`, and scan-manifest output writes run on `Dispatchers.IO`; cancellation is rethrown instead of surfaced as an ordinary failure.
+
 - [ ] Create a standard Android Studio Kotlin project using XML Views.
 - [ ] Add project import with the Storage Access Framework.
 - [ ] Add workspace, scan progress, findings, translation review, and build history screens.
@@ -79,8 +82,10 @@ flowchart LR
 ## Phase 2 — Ingestion & deterministic analyzer
 
 **Progress update · 2026-12-30**
-- Gradle settings parsing now ignores `include`/`projectDir` lookalikes inside ordinary quoted strings and rejects absolute POSIX/Windows project-directory paths before normalizing relative paths. Added regression tests; CI verification pending.
+- Gradle settings parsing now ignores `include`/`projectDir` look-alikes inside ordinary quoted strings and rejects absolute POSIX/Windows project-directory paths before normalizing relative paths. Added regression tests; CI verification pending.
 
+**Progress update · 2026-12-30**
+- Extended Compose hardcoded-string detection to recognize both positional calls and `Text(text = "…")` / `BasicText(text = "…")`; resource-backed expressions remain excluded. Regression test added; CI verification pending.
 
 **Progress · 2026-12-30**
 - Added a static Gradle settings parser for common Groovy/Kotlin include syntax and custom `projectDir = file(...)` mappings. ZIP inventory now reports included module paths and resolved project directories; the import summary displays discovered module names. Tests cover Kotlin/Groovy includes, nested module paths, custom mappings, and comment handling. Test execution and Android build verification remain pending.
@@ -106,9 +111,9 @@ flowchart LR
 - Extended AGP/Kotlin version discovery to recognize Kotlin DSL and Groovy `plugins` declarations plus the legacy AGP classpath notation. Added regression tests for both DSL forms; test execution remains pending.
 - Gradle build metadata scanning now removes line/block comments and masks triple-quoted literal bodies before extracting plugin and SDK versions, preventing commented-out examples from being reported as active configuration. Added regression coverage; test execution remains pending.
 - Locale inventory now extracts language/region/script tags from resource directories even when additional qualifiers such as `night` follow them (for example, `values-en-rUS-night` and `values-b+zh+Hans+CN-night`). Added ZIP-level regression coverage; execution remains pending.
-- Added a conservative hardcoded UI-string candidate scanner for Android XML `text`/`hint`/`contentDescription` attributes and common Kotlin/Java Compose/View text sinks. ZIP inventory scans only source-tree Kotlin/Java and layout XML files, with configurable source-file and aggregate-byte budgets; results include path, line, UI sink, confidence, and reason. The import summary displays the candidate count. Scanner and ZIP integration tests are added but have not yet run in CI.
+- Added a conservative hardcoded UI-string candidate scanner for Android XML `text`/`hint`/`contentDescription` attributes and common Kotlin/Java Compose/View text sinks, including positional and named Compose `Text`/`BasicText` arguments. ZIP inventory scans only source-tree Kotlin/Java and layout XML files, with configurable source-file and aggregate-byte budgets; results include path, line, UI sink, confidence, and reason. The import summary displays the candidate count. Scanner and ZIP integration tests are added but have not yet run in CI.
 - Scanner follow-up: fixed a regex-list syntax error found during source review and added filtering for full-line XML comments plus full-line Kotlin/Java line and block comments, preserving reported line numbers. Regression tests cover commented-out UI examples. These latest commits have not yet been run through Android CI; inline comments and complex lexical constructs remain outside the scanner's regex-based guarantees.
-- Added conservative candidate classification for likely translatable text, standalone protected placeholders, technical values, repeated values across scanned files, and uncertain short/all-uppercase values. The import summary now shows per-classification counts. These are heuristics for review, not automatic translation decisions; classification and duplicate-detection tests are committed but await CI execution.
+- Added conservative candidate classification for likely translatable text, standalone protected placeholders, technical values, repeated translatable values across scanned files, and uncertain short/all-uppercase values. Repeated-value tagging does not override protected, technical, or uncertain classifications. The import summary shows per-classification counts. These are heuristics for review, not automatic translation decisions; classification and duplicate-detection tests are committed but await CI execution.
 - Scan manifest foundation: resource records retain source file and locale, and receive deterministic IDs based on the logical resource key so locale variants share identity. Hardcoded source candidates receive location-based IDs and protected placeholder tokens. The report exposes a versioned manifest model and JSON serializer; the import summary displays manifest counts, and the Android client exports JSON through the system document picker.
 - Resource QA foundation: compare default resources against discovered locale folders; report missing/extra keys, duplicate keys, empty translatable values, printf/ICU placeholder mismatches, and inline markup tag mismatches. Findings are shown in the import summary. This is a deterministic first pass; locale completeness policy, pseudolocale visual QA and Android Lint remain future work.
 - Research update: added context packets, approval-gated translation memory, glossary constraints, source-hash change detection, locale-aware plural policy, pseudolocale/RTL checks and risk-based human review to `docs/arastirma.md`. New analyzer checks validate plural quantity names and warn when `other` is absent; locale category sets are deliberately not forced to match because CLDR rules differ by language.
@@ -118,7 +123,14 @@ flowchart LR
 
 ## Phase 3 — Translation memory, glossary & AI
 
+**Progress update · 2026-12-30**
+- Translation Memory Activity operations now rethrow `CancellationException` rather than converting lifecycle cancellation into a normal failure and attempting UI updates after cancellation. CI verification pending.
+
+**Progress update · 2026-12-30**
+- Repository validation of imported Translation Memory batches now runs on `Dispatchers.Default`, preventing large TMX/XLIFF imports from doing CPU-heavy validation on the UI caller thread. CI verification pending.
+
 **Progress · 2026-12-30**
+- Fixed ranked Translation Memory retrieval so the Room query filters `APPROVED` rows before applying its candidate limit. Added a regression test against the DAO's shared SQL constant; execution remains pending.
 - Added a pure Kotlin glossary model, integrity/conflict validator, and deterministic source/target terminology QA. Approved terms are enforced; drafts are informational only when explicitly requested. Matching uses NFC normalization, locale-aware case folding, and Unicode code-point boundaries. The engine reports findings and never rewrites translations. Regression tests are committed; CI verification pending.
 
 - [ ] Define a provider-neutral translation interface.
@@ -151,6 +163,10 @@ flowchart LR
 **Exit gate:** original locale remains unchanged; Turkish resolves translated resources and missing keys fall back safely.
 
 ## Phase 5 — Localization QA & build validation
+
+**Progress update · 2026-12-30**
+- Placeholder comparison preserves occurrence order for unindexed printf tokens while treating fully positional printf tokens as reorderable by argument index. Regression tests cover both behaviors; CI verification pending.
+
 
 - [ ] Validate XML well-formedness and duplicate resource names.
 - [ ] Compare source/target keys; detect missing, extra, and empty translations.
@@ -205,6 +221,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-30** — Extended the active Android verification workflow to run on pull requests targeting `main`, in addition to `main` pushes and manual dispatch. CI result for this change remains pending.
+
 - **2026-12-30** — Deepened localization research with context packets, approval-gated TM match tiers, glossary enforcement, source-hash change detection, locale-aware CLDR plural handling, Android pseudolocale/RTL preflight, CI Lint and risk-based review. Fixed the malformed ZIP QA test fixture that caused CI Run #5 to fail at Kotlin test compilation; corrected printf/ICU placeholder signature parsing and added plural quantity validation plus regression tests. Latest CI verification pending.
 
 - **2026-12-30** — Added a first deterministic resource QA pass for locale key coverage, duplicate keys, empty translatable values, formatting placeholder parity, and inline markup tag parity. Values parsing now retains markup tag sequences, the import summary shows QA finding counts, and regression tests cover the new checks. CI verification pending.
@@ -257,6 +275,7 @@ flowchart LR
 
 
 **Implementation progress · TMX interchange · 2026-12-30**
+- Moved TMX/XLIFF 1.2/2.x XML decoding/import and export serialization to `Dispatchers.Default`; document reads/writes remain on `Dispatchers.IO`. Translation Memory fuzzy matching also runs on `Dispatchers.Default` after Room retrieval. Regression coverage verifies the actual match operation's thread; CI verification pending.
 - Added a conservative TMX 1.4b Level 1 codec using XMLPull. It reads/writes the standard TMX container and selected language pair, preserves Revanss metadata in custom properties, rejects DTD declarations, and enforces document/unit/segment limits.
 - The review screen now supports system document-picker import with a preview and explicit commit, plus export of approved segments only.
 - Incoming translations always become Draft. Translation units with missing/duplicate locale variants, empty text or inline TMX markup are skipped with warnings; Level 2 markup is not flattened.
@@ -273,8 +292,9 @@ flowchart LR
 
 
 Implementation progress - Project scan to Translation Memory - 2026-12-30
+- Follow-up fix: repeated translatable hardcoded values now enter the Translation Memory as separate context-bearing Draft records. Duplicate detection no longer overrides `TECHNICAL`, `PROTECTED`, or `UNCERTAIN` classifications; regression coverage protects all four cases. CI verification pending.
 - Added deterministic mapping of scan resources and translatable hardcoded UI candidates into empty-target Draft segments.
-- Source resource selection prefers exact locale, then language-only, then default values. Non-translatable resources and non-TRANSLATABLE hardcoded candidates are excluded.
+- Source resource selection prefers exact locale, then language-only, then default values. Non-translatable resources plus protected, technical, and uncertain hardcoded candidates are excluded. Repeated translatable use-sites are retained as separate Draft entries so each UI context remains reviewable.
 - Added Android locale qualifier conversion for legacy values-en-rUS and BCP 47 values-b+zh+Hans+CN.
 - Added main-screen locale selection, preview and confirmation. Import runs off the UI thread and never writes to project files.
 - Scan imports use Room INSERT IGNORE by stable ID; repeated scans skip existing entries and never overwrite reviewed translations. TMX imports remain strict.
