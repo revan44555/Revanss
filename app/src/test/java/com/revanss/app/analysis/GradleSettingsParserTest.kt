@@ -64,15 +64,15 @@ class GradleSettingsParserTest {
 
     @Test
     fun preservesTripleQuotedStringContentsWhileRemovingFollowingComments() {
-        val result = parser.parse(
-            """rootProject.name = \"\"\"sample
-                |// this is part of the string
-                |/* this is also part of the string */
-                |\"\"\"
-                |include(":app") // actual comment
-            """.trimMargin()
-        )
+        val source = listOf(
+            "rootProject.name = \"\"\"sample",
+            "// this is part of the string",
+            "/* this is also part of the string */",
+            "\"\"\"",
+            "include(\":app\") // actual comment"
+        ).joinToString("\n")
 
+        val result = parser.parse(source)
         assertEquals(listOf(":", ":app"), result.modules)
     }
 }
