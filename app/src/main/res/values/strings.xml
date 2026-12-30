@@ -26,11 +26,16 @@
     <string name="tm_target_text">Translated text</string>
     <string name="tm_resource_id">Resource ID / context (optional)</string>
     <string name="tm_save_draft">Save as draft</string>
+    <string name="tm_save_changes">Save changes</string>
+    <string name="tm_cancel_edit">Cancel edit</string>
+    <string name="tm_edit">Edit</string>
+    <string name="tm_segment_updated">Segment updated.</string>
+    <string name="tm_segment_not_found">Segment not found.</string>
     <string name="tm_find_matches">Find approved matches</string>
     <string name="tm_refresh">Refresh list</string>
     <string name="tm_results">Match results</string>
     <string name="tm_saved_segments">Saved segments</string>
-    <string name="tm_required_fields">Locale pair, source text and translation are required.</string>
+    <string name="tm_required_fields">Locale pair and source text are required. Translation can be blank in a draft.</string>
     <string name="tm_saved_as_draft">Saved as draft. Approve it before reuse.</string>
     <string name="tm_save_failed">Could not save segment: %1$s</string>
     <string name="tm_enter_source">Enter source text before searching.</string>

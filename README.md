@@ -43,7 +43,7 @@ flowchart LR
 - **APK intake:** bounded, read-only streaming inventory with SHA-256, duplicate/path checks, entry and expanded-size limits, DEX/native/assets inventory, and cancellation support. No extraction or patching occurs in this first stage.
 - **APK metadata:** bounded AndroidManifest.xml and resources.arsc inspection, plus DEX string extraction for supported DEX versions. Reconstruction remains best-effort.
 - **Analyzer components:** bounded values XML parsing, configuration-aware resource QA, hardcoded-text scanning, and deterministic scan models are present for the next APK resource-analysis stage. Android parser-feature compatibility still needs device verification.
-- **Translation memory:** on-device Room storage, review actions, and TMX/XLIFF interchange are present in the standalone screen. Draft editing and TM query/validation alignment remain follow-ups.
+- **Translation memory:** on-device Room storage, draft editing and approval, wildcard search, approved-target parity validation, and TMX/XLIFF interchange are present in the standalone screen. Real-device verification remains a follow-up.
 - **Verification:** the Android workflow defines JVM tests, Android Lint, and debug APK assembly for pushes to `main`, pull requests targeting `main`, and manual dispatch. Local Java/Gradle were unavailable in this environment.
 
 <sub>APK-only import and animated progress UI are the current design focus. See [Current status](ROADMAP.md#current-status) for implementation status and follow-ups.</sub>

@@ -128,6 +128,42 @@ class TranslationMemoryEngineTest {
         assertTrue(findings.any { it.code == "TM_INVALID_GLOSSARY_VERSION" })
     }
 
+    @Test fun blankFiltersMatchAllResourceKindsAndSignatures() {
+        val candidate = segment(
+            id = "plural",
+            resourceKind = "PLURAL",
+            contextKey = "PLURAL:gems:other",
+            placeholderSignature = "%d",
+            markupSignature = "b"
+        )
+        val wildQuery = query().copy(
+            resourceKind = "",
+            placeholderSignature = "",
+            markupSignature = ""
+        )
+
+        assertEquals(
+            listOf("plural"),
+            engine.findMatches(wildQuery, listOf(candidate)).map { it.segment.id }
+        )
+    }
+
+    @Test fun approvedTargetMustPreservePlaceholdersAndMarkup() {
+        val valid = segment(
+            sourceText = "Hello %s <b>player</b>",
+            targetText = "Merhaba %s <b>oyuncu</b>",
+            placeholderSignature = "%s",
+            markupSignature = "b"
+        )
+        assertTrue(engine.validate(listOf(valid)).none {
+            it.code == "TM_APPROVED_PLACEHOLDER_MISMATCH" || it.code == "TM_APPROVED_MARKUP_MISMATCH"
+        })
+
+        val findings = engine.validate(listOf(valid.copy(targetText = "Merhaba <i>oyuncu</i>")))
+        assertTrue(findings.any { it.code == "TM_APPROVED_PLACEHOLDER_MISMATCH" })
+        assertTrue(findings.any { it.code == "TM_APPROVED_MARKUP_MISMATCH" })
+    }
+
     @Test fun rejectsInvalidQueryLimits() {
         assertTrue(runCatching { engine.findMatches(query(), emptyList(), limit = 201) }.exceptionOrNull() is IllegalArgumentException)
         assertTrue(runCatching { engine.findMatches(query(), emptyList(), minimumFuzzyScore = 101) }.exceptionOrNull() is IllegalArgumentException)

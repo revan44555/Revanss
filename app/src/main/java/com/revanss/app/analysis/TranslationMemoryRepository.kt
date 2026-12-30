@@ -76,6 +76,10 @@ class TranslationMemoryRepository(
             targetLocale = targetTag,
             resourceId = query.resourceId,
             contextKey = query.contextKey,
+            resourceKind = query.resourceKind,
+            placeholderSignature = query.placeholderSignature,
+            markupSignature = query.markupSignature,
+            glossaryVersion = query.glossaryVersion,
             sourceHash = TranslationMemoryEngine.fingerprint(sourceTag, query.sourceText),
             limit = MAX_CANDIDATES
         )

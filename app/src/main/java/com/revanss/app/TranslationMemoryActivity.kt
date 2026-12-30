@@ -63,6 +63,9 @@ class TranslationMemoryActivity : ComponentActivity() {
     private lateinit var resourceId: EditText
     private lateinit var resultText: TextView
     private lateinit var segmentsContainer: LinearLayout
+    private lateinit var saveSegmentButton: Button
+    private lateinit var cancelEditButton: Button
+    private var editingSegment: TranslationMemoryEngine.Segment? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,10 +103,17 @@ class TranslationMemoryActivity : ComponentActivity() {
         sourceText.minLines = 2
         targetText.minLines = 2
 
-        root.addView(Button(this).apply {
+        saveSegmentButton = Button(this).apply {
             text = getString(R.string.tm_save_draft)
-            setOnClickListener { saveDraft() }
-        })
+            setOnClickListener { saveSegment() }
+        }
+        root.addView(saveSegmentButton)
+        cancelEditButton = Button(this).apply {
+            text = getString(R.string.tm_cancel_edit)
+            visibility = ViewGroup.GONE
+            setOnClickListener { resetEditor() }
+        }
+        root.addView(cancelEditButton)
         root.addView(Button(this).apply {
             text = getString(R.string.tm_find_matches)
             setOnClickListener { findMatches() }
@@ -176,37 +186,93 @@ class TranslationMemoryActivity : ComponentActivity() {
         }
     }
 
-    private fun saveDraft() {
+    private fun saveSegment() {
         val source = sourceText.text.toString()
         val target = targetText.text.toString()
         val from = sourceLocale.text.toString().trim()
         val to = targetLocale.text.toString().trim()
-        if (source.isBlank() || target.isBlank() || from.isBlank() || to.isBlank()) {
+        val resource = resourceId.text.toString().trim()
+        if (source.isBlank() || from.isBlank() || to.isBlank()) {
             message(getString(R.string.tm_required_fields))
             return
         }
-        val segment = TranslationMemoryEngine.Segment(
-            id = UUID.randomUUID().toString(),
-            sourceLocale = from,
-            targetLocale = to,
-            sourceText = source,
-            targetText = target,
-            resourceId = resourceId.text.toString().trim(),
-            contextKey = resourceId.text.toString().trim(),
-            status = TranslationMemoryEngine.Status.DRAFT,
-            provenance = "MANUAL",
-            updatedAtEpochMillis = System.currentTimeMillis()
-        )
+        val existing = editingSegment
+        val sourceChanged = existing == null ||
+            existing.sourceText != source || existing.sourceLocale != from
+        val segment = if (existing == null) {
+            TranslationMemoryEngine.Segment(
+                id = UUID.randomUUID().toString(),
+                sourceLocale = from,
+                targetLocale = to,
+                sourceText = source,
+                targetText = target,
+                resourceId = resource,
+                contextKey = resource,
+                status = TranslationMemoryEngine.Status.DRAFT,
+                provenance = "MANUAL",
+                updatedAtEpochMillis = System.currentTimeMillis()
+            )
+        } else {
+            existing.copy(
+                sourceLocale = from,
+                targetLocale = to,
+                sourceText = source,
+                targetText = target,
+                resourceId = resource,
+                contextKey = if (existing.contextKey == existing.resourceId) resource else existing.contextKey,
+                placeholderSignature = if (sourceChanged) {
+                    TranslationMemoryEngine.placeholderSignature(source)
+                } else {
+                    existing.placeholderSignature
+                },
+                markupSignature = if (sourceChanged) {
+                    TranslationMemoryEngine.markupSignature(source)
+                } else {
+                    existing.markupSignature
+                },
+                sourceHash = TranslationMemoryEngine.fingerprint(from, source),
+                updatedAtEpochMillis = System.currentTimeMillis()
+            )
+        }
         lifecycleScope.launch {
-            runCatchingCancellable { repository.add(segment) }
-                .onSuccess {
-                    message(getString(R.string.tm_saved_as_draft))
-                    sourceText.text.clear()
-                    targetText.text.clear()
+            val result = if (existing == null) {
+                runCatchingCancellable {
+                    repository.add(segment)
+                    true
+                }
+            } else {
+                runCatchingCancellable { repository.update(segment) }
+            }
+            result.onSuccess { updated ->
+                if (existing != null && !updated) {
+                    message(getString(R.string.tm_save_failed, getString(R.string.tm_segment_not_found)))
+                } else {
+                    message(getString(if (existing == null) R.string.tm_saved_as_draft else R.string.tm_segment_updated))
+                    resetEditor()
                     refreshSegments()
                 }
-                .onFailure { message(getString(R.string.tm_save_failed, it.message ?: "")) }
+            }.onFailure { message(getString(R.string.tm_save_failed, it.message ?: "")) }
         }
+    }
+
+    private fun startEditing(segment: TranslationMemoryEngine.Segment) {
+        editingSegment = segment
+        sourceLocale.setText(segment.sourceLocale)
+        targetLocale.setText(segment.targetLocale)
+        sourceText.setText(segment.sourceText)
+        targetText.setText(segment.targetText)
+        resourceId.setText(segment.resourceId)
+        saveSegmentButton.setText(R.string.tm_save_changes)
+        cancelEditButton.visibility = ViewGroup.VISIBLE
+    }
+
+    private fun resetEditor() {
+        editingSegment = null
+        saveSegmentButton.setText(R.string.tm_save_draft)
+        cancelEditButton.visibility = ViewGroup.GONE
+        sourceText.text.clear()
+        targetText.text.clear()
+        resourceId.text.clear()
     }
 
     private fun findMatches() {
@@ -220,7 +286,8 @@ class TranslationMemoryActivity : ComponentActivity() {
             targetLocale = targetLocale.text.toString().trim(),
             sourceText = source,
             resourceId = resourceId.text.toString().trim(),
-            contextKey = resourceId.text.toString().trim()
+            contextKey = resourceId.text.toString().trim(),
+            resourceKind = ""
         )
         lifecycleScope.launch {
             runCatchingCancellable { repository.findMatches(query) }
@@ -264,7 +331,11 @@ class TranslationMemoryActivity : ComponentActivity() {
             textSize = 14f
         })
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        if (segment.status != TranslationMemoryEngine.Status.APPROVED) {
+        actions.addView(Button(this).apply {
+            text = getString(R.string.tm_edit)
+            setOnClickListener { startEditing(segment) }
+        })
+        if (segment.status != TranslationMemoryEngine.Status.APPROVED && segment.targetText.isNotBlank()) {
             actions.addView(Button(this).apply {
                 text = getString(R.string.tm_approve)
                 setOnClickListener { changeStatus(segment.id, TranslationMemoryEngine.Status.APPROVED) }

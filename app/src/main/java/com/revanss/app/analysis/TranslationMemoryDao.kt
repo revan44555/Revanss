@@ -63,6 +63,10 @@ interface TranslationMemoryDao {
         targetLocale: String,
         resourceId: String,
         contextKey: String,
+        resourceKind: String,
+        placeholderSignature: String,
+        markupSignature: String,
+        glossaryVersion: Int?,
         sourceHash: String,
         limit: Int
     ): List<TranslationMemoryEntity>
@@ -84,6 +88,10 @@ interface TranslationMemoryDao {
             "SELECT * FROM translation_memory_segments " +
                 "WHERE sourceLocale = :sourceLocale AND targetLocale = :targetLocale " +
                 "AND status = 'APPROVED' " +
+                "AND (:resourceKind = '' OR resourceKind = :resourceKind) " +
+                "AND (:placeholderSignature = '' OR placeholderSignature = :placeholderSignature) " +
+                "AND (:markupSignature = '' OR markupSignature = :markupSignature) " +
+                "AND (:glossaryVersion IS NULL OR glossaryVersion = :glossaryVersion) " +
                 "ORDER BY CASE WHEN resourceId = :resourceId AND contextKey = :contextKey " +
                 "AND :resourceId != '' AND :contextKey != '' THEN 0 ELSE 1 END, " +
                 "CASE WHEN sourceHash = :sourceHash THEN 0 ELSE 1 END, " +

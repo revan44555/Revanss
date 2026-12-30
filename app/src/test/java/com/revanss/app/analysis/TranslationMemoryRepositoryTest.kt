@@ -55,6 +55,32 @@ class TranslationMemoryRepositoryTest {
     }
 
     @Test
+    fun editedDraftCanBeCompletedAndApproved() = runBlocking {
+        val draft = TranslationMemoryEngine.Segment(
+            id = "scan-draft",
+            sourceLocale = "en",
+            targetLocale = "tr",
+            sourceText = "You have %d gems",
+            targetText = "",
+            resourceId = "res-gems",
+            contextKey = "PLURAL:gems:other",
+            resourceKind = "PLURAL",
+            placeholderSignature = "%d",
+            status = TranslationMemoryEngine.Status.DRAFT
+        )
+        val dao = FakeTranslationMemoryDao(listOf(TranslationMemoryEntityMapper.fromSegment(draft)))
+        val repository = TranslationMemoryRepository(dao)
+        val edited = draft.copy(targetText = "Senin %d mücevherin var")
+
+        assertTrue(repository.update(edited))
+        assertTrue(repository.setStatus(draft.id, TranslationMemoryEngine.Status.APPROVED))
+
+        val saved = TranslationMemoryEntityMapper.toSegment(dao.findById(draft.id)!!)
+        assertEquals(TranslationMemoryEngine.Status.APPROVED, saved.status)
+        assertEquals(edited.targetText, saved.targetText)
+    }
+
+    @Test
     fun runsBatchValidationOffTheCallingThread() = runBlocking {
         val callingThread = Thread.currentThread().name
         val validationThread = AtomicReference<String?>()
@@ -100,25 +126,45 @@ class TranslationMemoryRepositoryTest {
     }
 
     private class FakeTranslationMemoryDao(
-        private val rows: List<TranslationMemoryEntity>
+        rows: List<TranslationMemoryEntity>
     ) : TranslationMemoryDao {
+        private val rows = rows.toMutableList()
         override suspend fun insert(segment: TranslationMemoryEntity) = Unit
         override suspend fun insertAll(segments: List<TranslationMemoryEntity>) = Unit
         override suspend fun insertAllIfAbsent(segments: List<TranslationMemoryEntity>): List<Long> =
             segments.map { 1L }
-        override suspend fun update(segment: TranslationMemoryEntity): Int = 0
+        override suspend fun update(segment: TranslationMemoryEntity): Int {
+            val index = rows.indexOfFirst { it.id == segment.id }
+            if (index < 0) return 0
+            rows[index] = segment
+            return 1
+        }
         override suspend fun findById(id: String): TranslationMemoryEntity? = rows.firstOrNull { it.id == id }
         override fun observeLocalePair(sourceLocale: String, targetLocale: String): Flow<List<TranslationMemoryEntity>> =
             flowOf(rows)
         override suspend fun findApprovedCandidates(sourceLocale: String, targetLocale: String, limit: Int) =
             rows.take(limit)
-        override suspend fun updateStatus(id: String, status: String): Int = 0
-        override suspend fun deleteById(id: String): Int = 0
+        override suspend fun updateStatus(id: String, status: String): Int {
+            val index = rows.indexOfFirst { it.id == id }
+            if (index < 0) return 0
+            rows[index] = rows[index].copy(status = status)
+            return 1
+        }
+        override suspend fun deleteById(id: String): Int {
+            val index = rows.indexOfFirst { it.id == id }
+            if (index < 0) return 0
+            rows.removeAt(index)
+            return 1
+        }
         override suspend fun findApprovedCandidatesRanked(
             sourceLocale: String,
             targetLocale: String,
             resourceId: String,
             contextKey: String,
+            resourceKind: String,
+            placeholderSignature: String,
+            markupSignature: String,
+            glossaryVersion: Int?,
             sourceHash: String,
             limit: Int
         ): List<TranslationMemoryEntity> = rows.take(limit)

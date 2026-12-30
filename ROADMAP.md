@@ -156,6 +156,12 @@ flowchart LR
 
 ## Phase 3 — Translation memory, glossary & AI
 
+**TM review workflow update · 2026-12-30**
+- Added edit/cancel/save actions for existing segments so empty-target scan drafts can be completed before approval.
+- Blank TM query filters now act as wildcards in the engine and DAO, allowing the standalone search to include plural and signature-bearing segments.
+- Added approved-target placeholder and markup parity validation, with source-signature refresh when source text is edited.
+- Added regression coverage for wildcard matching, parity validation, DAO filter ordering, and the draft edit/approve repository flow.
+
 **Progress update · 2026-12-30**
 - Plural Translation Memory retrieval now requires a matching quantity category, preventing exact/fuzzy candidates from crossing `one`, `other`, `few`, etc. Regression test added; CI verification pending.
 
@@ -264,7 +270,7 @@ flowchart LR
 - The main screen now provides APK-only import, animated inspection stages, green success states, and persistent red errors until another APK is selected.
 - APK container reading retains Java's ZIP stream internally because an APK is a ZIP container; no source-project ZIP support remains.
 - Local Java/Gradle were unavailable for this change; current-head CI verification is required.
-- Remaining follow-ups: real APK/device fixtures, Android parser compatibility, TM draft editing and query/validation alignment, and XLIFF export fidelity.
+- Remaining follow-ups: real APK/device fixtures, Android parser compatibility, and XLIFF export fidelity.
 
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 

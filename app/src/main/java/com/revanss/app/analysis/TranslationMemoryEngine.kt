@@ -6,6 +6,8 @@ import java.util.Locale
 
 /** Deterministic, provider-independent Translation Memory retrieval. Never rewrites project files. */
 open class TranslationMemoryEngine {
+    private val resourceQaAnalyzer = ResourceQaAnalyzer()
+
     enum class Status { DRAFT, APPROVED, REJECTED, SUPERSEDED }
     enum class MatchTier { CONTEXT_EXACT, EXACT, FUZZY }
     enum class Severity { ERROR, WARNING }
@@ -80,7 +82,7 @@ open class TranslationMemoryEngine {
             .filter { canonicalLocale(it.sourceLocale) == sourceLocale }
             .filter { canonicalLocale(it.targetLocale) == targetLocale }
             .filter { it.targetText.isNotBlank() && it.sourceText.isNotEmpty() }
-            .filter { it.resourceKind.equals(query.resourceKind, ignoreCase = true) }
+            .filter { query.resourceKind.isBlank() || it.resourceKind.equals(query.resourceKind, ignoreCase = true) }
             .filter {
                 if (!query.resourceKind.equals("PLURAL", ignoreCase = true)) {
                     true
@@ -89,8 +91,8 @@ open class TranslationMemoryEngine {
                     queryQuantity != null && pluralQuantity(it.contextKey) == queryQuantity
                 }
             }
-            .filter { it.placeholderSignature == query.placeholderSignature }
-            .filter { it.markupSignature == query.markupSignature }
+            .filter { query.placeholderSignature.isBlank() || it.placeholderSignature == query.placeholderSignature }
+            .filter { query.markupSignature.isBlank() || it.markupSignature == query.markupSignature }
             .filter { query.glossaryVersion == null || it.glossaryVersion == query.glossaryVersion }
             .mapNotNull { segment ->
                 val candidateText = canonicalText(segment.sourceText)
@@ -143,6 +145,16 @@ open class TranslationMemoryEngine {
             findings += ValidationFinding("TM_APPROVED_MISSING_TARGET", Severity.ERROR, listOf(it.id),
                 "An approved segment must contain translated text.")
         }
+        segments.filter { it.status == Status.APPROVED && it.targetText.isNotBlank() }.forEach { segment ->
+            if (placeholderTokens(segment.sourceText) != placeholderTokens(segment.targetText)) {
+                findings += ValidationFinding("TM_APPROVED_PLACEHOLDER_MISMATCH", Severity.ERROR, listOf(segment.id),
+                    "Approved target placeholders must match the source segment.")
+            }
+            if (markupTokens(segment.sourceText) != markupTokens(segment.targetText)) {
+                findings += ValidationFinding("TM_APPROVED_MARKUP_MISMATCH", Severity.ERROR, listOf(segment.id),
+                    "Approved target markup must match the source segment.")
+            }
+        }
         segments.filter { it.glossaryVersion != null && it.glossaryVersion < 1 }.forEach {
             findings += ValidationFinding("TM_INVALID_GLOSSARY_VERSION", Severity.ERROR, listOf(it.id),
                 "Glossary version must be positive when supplied.")
@@ -156,6 +168,15 @@ open class TranslationMemoryEngine {
             .sortedWith(compareBy<ValidationFinding>({ it.severity.ordinal }, { it.code },
                 { it.segmentIds.joinToString("|") }))
     }
+
+    private fun placeholderTokens(value: String): List<String> =
+        resourceQaAnalyzer.placeholderSignature(value)
+            .split('|')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
+    private fun markupTokens(value: String): List<String> =
+        MARKUP_TAG.findAll(value).map { it.groupValues[1] }.toList()
 
     private fun similarity(left: String, right: String, leftTokens: Set<String>): Int {
         val leftPoints = left.codePoints().toArray()
@@ -213,6 +234,13 @@ open class TranslationMemoryEngine {
         const val DEFAULT_MINIMUM_FUZZY_SCORE = 55
         const val MAX_FUZZY_CODE_POINTS = 512
         private val TOKEN_REGEX = Regex("[\\p{L}\\p{M}\\p{N}]+")
+        private val MARKUP_TAG = Regex("""<\s*([A-Za-z_][A-Za-z0-9_.-]*)(?:\s[^<>]*)?>""")
+
+        fun placeholderSignature(value: String): String =
+            ResourceQaAnalyzer().placeholderSignature(value)
+
+        fun markupSignature(value: String): String =
+            MARKUP_TAG.findAll(value).joinToString("/") { it.groupValues[1] }
 
         fun fingerprint(locale: String, sourceText: String): String {
             val canonical = Normalizer.normalize(
