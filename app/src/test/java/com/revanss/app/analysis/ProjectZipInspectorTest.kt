@@ -144,6 +144,19 @@ class ProjectZipInspectorTest {
     }
 
     @Test
+    fun classifiesRepeatedHardcodedUiValuesAsDuplicates() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/java/One.kt" to """Text("Continue")""",
+            "app/src/main/java/Two.kt" to """Text("Continue")"""
+        ))
+
+        assertEquals(2, report.hardcodedStringCandidates.size)
+        assertTrue(report.hardcodedStringCandidates.all {
+            it.classification == HardcodedStringScanner.Classification.DUPLICATE
+        })
+    }
+
+    @Test
     fun enforcesSourceScanByteBudget() {
         val limited = ProjectZipInspector(
             ProjectZipInspector.Limits(maxSourceScanBytes = 8)
