@@ -78,6 +78,26 @@ class AndroidBuildConfigParserTest {
         assertEquals("2.0.20", result.kotlinVersion)
     }
 
+
+    @Test
+    fun ignoresPluginAndSdkValuesInsideCommentsAndTripleQuotedLiterals() {
+        val source = listOf(
+            "// id(\"com.android.application\") version \"9.9.9\"",
+            "/* id(\"org.jetbrains.kotlin.android\") version \"9.9.9\" */",
+            "val sample = \"\"\"",
+            "id(\"com.android.application\") version \"9.9.9\"",
+            "compileSdk = 99",
+            "\"\"\"",
+            "id(\"com.android.application\") version \"8.5.2\"",
+            "android { compileSdk = 34 }"
+        ).joinToString("\n")
+        val result = parser.parse(mapOf("app/build.gradle.kts" to source))
+
+        assertEquals("8.5.2", result.androidGradlePluginVersion)
+        assertEquals(null, result.kotlinVersion)
+        assertEquals("34", result.compileSdk)
+    }
+
     @Test
     fun returnsUnknownForDynamicOrMissingValues() {
         val result = parser.parse(
