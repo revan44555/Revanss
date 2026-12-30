@@ -81,6 +81,7 @@ class GradleSettingsParserTest {
     fun ignoresDirectivesInsideGroovySlashyStringsAndKeepsFollowingIncludes() {
         val result = parser.parse("""
             def pattern = /'include(":fake")'/
+            def commentMarkers = /\\/\\/ include(":alsoFake")/
             include ":app"
         """.trimIndent())
 

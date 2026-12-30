@@ -167,6 +167,22 @@ class GradleSettingsParser {
                 index++
                 continue
             }
+            if (current == '/' && isGroovySlashyStringStart(source, index)) {
+                output.append('/')
+                index++
+                while (index < source.length) {
+                    val literalChar = source[index]
+                    output.append(literalChar)
+                    if (literalChar == '\\' && index + 1 < source.length) {
+                        output.append(source[index + 1])
+                        index += 2
+                        continue
+                    }
+                    index++
+                    if (literalChar == '/') break
+                }
+                continue
+            }
             if (current == '/' && index + 1 < source.length && source[index + 1] == '/') {
                 while (index < source.length && source[index] != '\n') {
                     output.append(' ')
