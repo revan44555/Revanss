@@ -53,6 +53,35 @@ class ProjectZipInspectorTest {
         assertTrue(failure?.message?.contains("entry limit") == true)
     }
 
+    @Test
+    fun enforcesPerEntryAndTotalUncompressedByteLimits() {
+        val perEntryLimited = ProjectZipInspector(
+            ProjectZipInspector.Limits(maxEntryBytes = 4)
+        )
+        val perEntryFailure = runCatching {
+            perEntryLimited.inspect(zipOf("large.txt" to "12345"))
+        }.exceptionOrNull()
+        assertTrue(perEntryFailure is IllegalArgumentException)
+        assertTrue(perEntryFailure?.message?.contains("entry exceeds") == true)
+
+        val totalLimited = ProjectZipInspector(
+            ProjectZipInspector.Limits(maxTotalBytes = 5)
+        )
+        val totalFailure = runCatching {
+            totalLimited.inspect(zipOf("one.txt" to "123", "two.txt" to "456"))
+        }.exceptionOrNull()
+        assertTrue(totalFailure is IllegalArgumentException)
+        assertTrue(totalFailure?.message?.contains("total uncompressed size") == true)
+    }
+
+    @Test
+    fun rejectsAbsoluteAndPlatformSpecificEntryPaths() {
+        listOf("/outside.txt", "C:/outside.txt", "folder\\outside.txt").forEach { path ->
+            val failure = runCatching { inspector.inspect(zipOf(path to "bad")) }.exceptionOrNull()
+            assertTrue("Expected unsafe path rejection for $path", failure is IllegalArgumentException)
+        }
+    }
+
     private fun zipOf(vararg files: Pair<String, String>): ByteArrayInputStream {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
