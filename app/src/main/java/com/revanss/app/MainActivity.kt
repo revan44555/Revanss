@@ -14,6 +14,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.revanss.app.analysis.ApkArchiveInspector
 import com.revanss.app.analysis.ProjectZipInspector
 import com.revanss.app.analysis.ScanToTranslationMemoryMapper
 import com.revanss.app.analysis.TranslationMemoryDatabase
@@ -93,7 +94,11 @@ class MainActivity : ComponentActivity() {
         latestScanReport = null
         exportManifestButton.isEnabled = false
         scanToMemoryButton.isEnabled = false
-        if (uri == null) return@registerForActivityResult
+        if (uri == null) {
+            selectedProjectText.text = getString(R.string.no_project_selected)
+            scanSummaryText.text = ""
+            return@registerForActivityResult
+        }
 
         persistReadPermission(uri)
         val name = queryDisplayName(uri) ?: uri.lastPathSegment ?: getString(R.string.unknown_file)
@@ -105,7 +110,7 @@ class MainActivity : ComponentActivity() {
             val result = try {
                 val report = withContext(Dispatchers.IO) {
                     contentResolver.openInputStream(uri)?.use { input ->
-                        com.revanss.app.analysis.ApkArchiveInspector().inspect(input) {
+                        ApkArchiveInspector().inspect(input) {
                             scanContext.ensureActive()
                         }
                     } ?: error("The selected APK could not be opened.")
@@ -393,6 +398,8 @@ class MainActivity : ComponentActivity() {
         scanGeneration++
         scanJob?.cancel()
         scanJob = null
+        apkScanJob?.cancel()
+        apkScanJob = null
         translationPreviewJob?.cancel()
         translationPreviewJob = null
         translationPreviewDialog?.dismiss()
