@@ -1,51 +1,90 @@
 # Revanss
 
-**Revanss is an AI-assisted Android game localization workbench.** It opens an authorized Android/Kotlin source project, audits its text, detects the original language, adds Turkish as an additional locale without replacing the original, proposes context-aware glossary translations, validates the result, and builds a new APK.
+<div align="center">
 
-> Product direction (30 Dec 2026): source-first localization and APK generation. The previous live-screen OCR/overlay translator is no longer the product roadmap.
+**Localize Android games. Preserve the original. Ship a Turkish build.**
 
-## What it should do
+A source-first workbench for inspecting Android projects, preparing context-aware translations, validating resources, and producing a localized APK.
 
-1. Open an Android Gradle source project from ZIP, workspace, or connected Git repository.
-2. Inspect modules, manifests, Gradle configuration, resource folders, and source files.
-3. Detect the original/default language from project metadata and existing resources; use language identification as supporting evidence and ask for confirmation when uncertain.
-4. Inventory localizable text: Android string resources, arrays, plurals, Compose/UI literals, XML attributes, and selected structured assets.
-5. Let AI translate with game context, a persistent glossary, protected names/terms, and translation memory.
-6. Add res/values-tr/strings.xml and related Turkish resources while preserving original values/ resources and all existing locales.
-7. Validate placeholders, XML, plurals, formatting, missing keys, layout length, and Android Lint results.
-8. Build and sign an installable APK; return the artifact and a report of changes, warnings, and build logs.
+[![Platform](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/) [![Language](https://img.shields.io/badge/language-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/) [![Status](https://img.shields.io/badge/status-in%20development-f0b44d?style=flat-square)](ROADMAP.md)
 
-## Important boundaries
+</div>
 
-- Source project is the supported primary input. Kotlin/Java literals and text embedded in images, audio, native libraries, remote content, or game engines need separate handling; they cannot all be safely converted into Android string resources automatically.
-- APK-only input is a restricted, best-effort route. JADX can produce approximate Java from DEX and explicitly warns that it cannot decompile every app completely. Apktool can decode/rebuild resources and smali, but this is not restoration of the original Kotlin source or Gradle project.
-- Rebuilding an APK changes its signing identity unless the owner supplies the original signing key. A differently signed APK generally cannot update the original installed app in place.
-- Only process projects/APKs the user owns or is authorized to modify. Do not bypass DRM, anti-tamper, anti-cheat, license checks, or online integrity controls.
-- Arbitrary Gradle builds must run in an isolated build worker, not inside the Android client app. Uploaded Gradle projects can execute build scripts and must be treated as untrusted input.
+---
+
+## The workflow
+
+```mermaid
+flowchart LR
+    A[Android project] --> B[Inspect]
+    B --> C[Find text]
+    C --> D[Translate with context]
+    D --> E[Validate]
+    E --> F[Build APK]
+```
+
+## What Revanss is building
+
+| | Capability |
+|---|---|
+| **01 · Import** | Open an authorized Android Gradle project from a ZIP. |
+| **02 · Analyze** | Inspect modules, manifests, resources, locales, and source files. |
+| **03 · Understand** | Detect the original language and collect translation context. |
+| **04 · Localize** | Prepare Turkish resources with a game-specific glossary and translation memory. |
+| **05 · Verify** | Check placeholders, XML, plurals, missing keys, and layout risks. |
+| **06 · Deliver** | Build a signed APK with a clear change and validation report. |
+
+## Current build
+
+<sub>Implementation is incremental. The roadmap is the source of truth.</sub>
+
+- **Native client:** Kotlin Android app scaffold with a ZIP project picker.
+- **Project inspection:** read-only ZIP inventory with path and size limits.
+- **Resource parsing:** secure parsing for strings, string arrays, and plurals, integrated into the inventory report.
+- **Verification:** initial JVM tests are written; execution and Android build verification are still pending.
+
+<sub>Phase 1 and Phase 2 are in progress. Their exit gates have not been met.</sub>
+
+## Design principles
+
+- **Preserve first.** The original locale and source files are never silently overwritten.
+- **Reviewable AI.** Suggestions remain editable; deterministic checks gate delivery.
+- **Safe by design.** Uploaded projects are untrusted input and builds belong in an isolated worker.
+- **Honest compatibility.** APK-only reconstruction is experimental and cannot restore an exact original source project.
 
 ## Architecture
 
-- **Client:** classic native Android app, Kotlin, XML Views, AndroidX, coroutines, WorkManager, Storage Access Framework.
-- **Project analyzer:** deterministic parsers for Gradle, AndroidManifest.xml, resource XML, and source inventory; Android Lint plus targeted static analysis.
-- **AI localization:** provider-neutral translation interface, context bundles, glossary, translation memory, human review.
-- **Build worker:** isolated Linux/Android SDK/JDK/Gradle environment; executes approved build tasks, tests, signs, and packages APKs.
-- **Output:** APK + localization diff + validation report + build log.
+```text
+Native Android client
+        │
+        ▼
+Project ingestion & deterministic analysis
+        │
+        ▼
+Translation provider + game glossary
+        │
+        ▼
+Turkish resource integration & QA
+        │
+        ▼
+Isolated Android build worker
+        │
+        ▼
+APK · localization diff · validation report
+```
 
-See:
-- [Roadmap](ROADMAP.md)
-- [Technical research and sources](docs/arastirma.md)
-- [Architecture and pipeline](docs/architecture.md)
+## Scope and safety
 
-## MVP acceptance criteria
+Revanss is intended for projects you own or are authorized to modify. It will not bypass DRM, anti-cheat, anti-tamper, licensing, or integrity checks.
 
-- Open a small, authorized Kotlin Android Gradle project.
-- Detect and display the original locale with confidence and evidence.
-- Extract all supported strings.xml, string-array, and plurals entries.
-- Generate Turkish translations in a separate values-tr resource set; original text remains unchanged unless the user explicitly approves a refactor.
-- Preserve placeholders, formatting tokens, XML escaping, comments, and translatable=false entries.
-- Run resource validation, Android Lint, and a Gradle build.
-- Produce a signed APK and a report. The report must distinguish translated, skipped, uncertain, and manually-review-required strings.
+The primary input is an Android source project. APK-only mode is a later, restricted best-effort feature. A rebuilt APK normally needs the original signing key to update an existing installation.
 
-## Status
+## Project map
 
-This repository currently contains planning and research documents. The product direction has been redesigned; the Kotlin client, analyzer, AI pipeline, and build worker have not yet been implemented.
+- [Roadmap & implementation status](ROADMAP.md)
+- [Technical research](docs/arastirma.md)
+- [Architecture](docs/architecture.md)
+
+---
+
+<div align="center"><sub>Built carefully. One verified step at a time.</sub></div>
