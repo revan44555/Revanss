@@ -85,9 +85,11 @@ class TranslationMemoryRepository(
         }
     }
 
-    private fun requireValid(segments: List<TranslationMemoryEngine.Segment>) {
-        val errors = engine.validate(segments).filter {
-            it.severity == TranslationMemoryEngine.Severity.ERROR
+    private suspend fun requireValid(segments: List<TranslationMemoryEngine.Segment>) {
+        val errors = withContext(Dispatchers.Default) {
+            engine.validate(segments).filter {
+                it.severity == TranslationMemoryEngine.Severity.ERROR
+            }
         }
         require(errors.isEmpty()) {
             errors.joinToString("; ") { "${it.code}: ${it.message}" }
