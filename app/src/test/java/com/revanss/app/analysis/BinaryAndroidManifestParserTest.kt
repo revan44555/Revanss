@@ -19,6 +19,12 @@ class BinaryAndroidManifestParserTest {
         assertEquals(listOf("android.permission.INTERNET"), result.permissions)
     }
 
+    @Test fun parsesUtf16StringPool() {
+        val result = BinaryAndroidManifestParser().parse(manifestFixture(utf8 = false))
+        assertEquals("com.example.game", result.packageName)
+        assertEquals("Example Game", result.applicationLabel)
+    }
+
     @Test fun leavesResourceReferencesUnresolvedUntilResourceTableParsing() {
         val result = BinaryAndroidManifestParser().parse(manifestFixture(labelAsResource = true))
         assertEquals("@0x7f010001", result.applicationLabel)
@@ -32,11 +38,11 @@ class BinaryAndroidManifestParserTest {
         assertTrue(runCatching { BinaryAndroidManifestParser(maxBytes = 8).parse(manifestFixture()) }.exceptionOrNull() is BinaryAndroidManifestParser.ParseException)
     }
 
-    private fun manifestFixture(labelAsResource: Boolean = false): ByteArray {
+    private fun manifestFixture(labelAsResource: Boolean = false, utf8: Boolean = true): ByteArray {
         val strings = listOf("manifest", "package", "com.example.game", "split", "demo", "versionCode", "42",
             "versionName", "1.2.3", "uses-sdk", "minSdkVersion", "23", "targetSdkVersion", "35",
             "application", "label", "Example Game", "uses-permission", "name", "android.permission.INTERNET")
-        val pool = stringPool(strings)
+        val pool = stringPool(strings, utf8)
         val root = startElement(strings.indexOf("manifest"), listOf(
             strAttr(strings.indexOf("package"), strings.indexOf("com.example.game")),
             strAttr(strings.indexOf("split"), strings.indexOf("demo")),
@@ -71,12 +77,22 @@ class BinaryAndroidManifestParserTest {
         return out.toByteArray()
     }
 
-    private fun stringPool(strings: List<String>): ByteArray {
+    private fun stringPool(strings: List<String>, utf8: Boolean): ByteArray {
         val encoded = strings.map { value ->
-            val bytes = value.toByteArray(Charsets.UTF_8)
             ByteArrayOutputStream().also { out ->
                 val d = DataOutputStream(out)
-                d.writeLength8(value.length); d.writeLength8(bytes.size); d.write(bytes); d.writeByte(0)
+                if (utf8) {
+                    val bytes = value.toByteArray(Charsets.UTF_8)
+                    d.writeLength8(value.length)
+                    d.writeLength8(bytes.size)
+                    d.write(bytes)
+                    d.writeByte(0)
+                } else {
+                    val bytes = value.toByteArray(Charsets.UTF_16LE)
+                    d.writeShortLe(value.length)
+                    d.write(bytes)
+                    d.writeShortLe(0)
+                }
             }.toByteArray()
         }
         val offsets = mutableListOf<Int>()
@@ -87,7 +103,7 @@ class BinaryAndroidManifestParserTest {
         val out = ByteArrayOutputStream()
         val d = DataOutputStream(out)
         d.writeShortLe(1); d.writeShortLe(header); d.writeIntLe(start + cursor)
-        d.writeIntLe(strings.size); d.writeIntLe(0); d.writeIntLe(0x100)
+        d.writeIntLe(strings.size); d.writeIntLe(0); d.writeIntLe(if (utf8) 0x100 else 0)
         d.writeIntLe(start); d.writeIntLe(0)
         offsets.forEach(d::writeIntLe)
         encoded.forEach(d::write)
