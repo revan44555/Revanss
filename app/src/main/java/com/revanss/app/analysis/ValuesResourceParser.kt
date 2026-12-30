@@ -6,7 +6,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
-/** Secure, read-only parser for Android values XML string resources. */
+/** Secure, read-only parser for Android values XML resources. */
 class ValuesResourceParser {
     data class Entry(
         val name: String,
@@ -18,7 +18,7 @@ class ValuesResourceParser {
         val hasMarkup: Boolean = false
     )
 
-    enum class Kind { STRING, STRING_ARRAY, PLURAL }
+    enum class Kind { STRING, STRING_ARRAY, INTEGER_ARRAY, PLURAL }
 
     fun parse(input: InputStream): List<Entry> {
         val factory = DocumentBuilderFactory.newInstance().apply {
@@ -57,13 +57,18 @@ class ValuesResourceParser {
                     formatted, hasMarkup = hasElementChild(element)
                 )
                 "string-array", "integer-array" -> {
+                    val kind = if (element.tagName == "integer-array") {
+                        Kind.INTEGER_ARRAY
+                    } else {
+                        Kind.STRING_ARRAY
+                    }
                     val values = childElements(element).filter { it.tagName == "item" }
                     values.forEachIndexed { itemIndex, item ->
                         result += Entry(
                             name = "$name[$itemIndex]",
-                            kind = Kind.STRING_ARRAY,
+                            kind = kind,
                             value = item.textContent.orEmpty(),
-                            translatable = translatable,
+                            translatable = translatable && kind != Kind.INTEGER_ARRAY,
                             formatted = formatted,
                             hasMarkup = hasElementChild(item)
                         )
