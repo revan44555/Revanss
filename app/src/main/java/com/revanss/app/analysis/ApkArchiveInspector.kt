@@ -1,0 +1,162 @@
+package com.revanss.app.analysis
+
+import java.io.BufferedInputStream
+import java.io.InputStream
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.zip.ZipInputStream
+
+/** Bounded, read-only inventory of a single APK. Does not extract or decode entries. */
+class ApkArchiveInspector(private val limits: Limits = Limits()) {
+    data class Limits(
+        val maxEntries: Int = 40_000,
+        val maxEntryUncompressedBytes: Long = 64L * 1024 * 1024,
+        val maxTotalUncompressedBytes: Long = 1024L * 1024 * 1024,
+        val maxCompressionRatio: Long = 1_000L
+    ) {
+        init {
+            require(maxEntries > 0)
+            require(maxEntryUncompressedBytes > 0)
+            require(maxTotalUncompressedBytes > 0)
+            require(maxCompressionRatio > 0)
+        }
+    }
+
+    data class Entry(
+        val path: String,
+        val uncompressedBytes: Long,
+        val compressedBytes: Long?,
+        val isDirectory: Boolean
+    )
+
+    data class Report(
+        val sha256: String,
+        val entryCount: Int,
+        val totalUncompressedBytes: Long,
+        val entries: List<Entry>,
+        val dexFiles: List<String>,
+        val nativeAbis: List<String>,
+        val assetFiles: List<String>,
+        val hasManifest: Boolean,
+        val hasResourceTable: Boolean,
+        val hasClassesDex: Boolean,
+        val warnings: List<String>
+    ) {
+        val isLikelyApk: Boolean
+            get() = hasManifest && (hasResourceTable || hasClassesDex)
+    }
+
+    class InspectionException(message: String) : IllegalArgumentException(message)
+
+    fun inspect(input: InputStream, cancellationCheck: () -> Unit = {}): Report {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val digestInput = DigestInputStream(BufferedInputStream(input), digest)
+        val entries = mutableListOf<Entry>()
+        val seenPaths = HashSet<String>()
+        val dexFiles = sortedSetOf<String>()
+        val nativeAbis = sortedSetOf<String>()
+        val assetFiles = mutableListOf<String>()
+        val warnings = mutableListOf<String>()
+        var totalUncompressed = 0L
+        var hasManifest = false
+        var hasResourceTable = false
+        var hasClassesDex = false
+
+        ZipInputStream(digestInput).use { zip ->
+            while (true) {
+                cancellationCheck()
+                val item = zip.nextEntry ?: break
+                val path = validatePath(item.name)
+                if (!seenPaths.add(path)) throw InspectionException("Duplicate APK entry: $path")
+                if (entries.size >= limits.maxEntries) {
+                    throw InspectionException("APK entry count exceeds \${limits.maxEntries}")
+                }
+
+                var entryBytes = 0L
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                while (true) {
+                    cancellationCheck()
+                    val read = zip.read(buffer)
+                    if (read < 0) break
+                    if (read == 0) continue
+                    entryBytes += read
+                    totalUncompressed += read
+                    if (entryBytes > limits.maxEntryUncompressedBytes) {
+                        throw InspectionException("APK entry exceeds expanded-size limit: $path")
+                    }
+                    if (totalUncompressed > limits.maxTotalUncompressedBytes) {
+                        throw InspectionException("APK exceeds total expanded-size limit")
+                    }
+                }
+
+                val compressedBytes = item.compressedSize.takeIf { it >= 0L }
+                if (compressedBytes != null && compressedBytes > 0L &&
+                    entryBytes / compressedBytes.coerceAtLeast(1L) > limits.maxCompressionRatio
+                ) {
+                    throw InspectionException("APK compression ratio exceeds limit: $path")
+                }
+
+                val directory = item.isDirectory || path.endsWith("/")
+                entries += Entry(path, entryBytes, compressedBytes, directory)
+                if (!directory) {
+                    when {
+                        path == "AndroidManifest.xml" -> hasManifest = true
+                        path == "resources.arsc" -> hasResourceTable = true
+                        DEX_PATTERN.matches(path) -> {
+                            dexFiles += path
+                            if (path == "classes.dex") hasClassesDex = true
+                        }
+                        path.startsWith("lib/") && path.endsWith(".so") ->
+                            path.split('/').getOrNull(1)?.let(nativeAbis::add)
+                        path.startsWith("assets/") -> assetFiles += path
+                    }
+                }
+                zip.closeEntry()
+            }
+        }
+
+        if (!hasManifest) warnings += "AndroidManifest.xml is missing; this may not be a complete APK."
+        if (!hasResourceTable) warnings += "resources.arsc is missing; resource localization may be unavailable."
+        if (!hasClassesDex) warnings += "classes.dex is missing; this may be a split or resource-only APK."
+        if (dexFiles.size > 1) warnings += "Multiple DEX files detected."
+        if (nativeAbis.isNotEmpty()) warnings += "Native libraries detected; ABI and ELF compatibility need separate checks."
+
+        return Report(
+            sha256 = digest.digest().toHex(),
+            entryCount = entries.size,
+            totalUncompressedBytes = totalUncompressed,
+            entries = entries,
+            dexFiles = dexFiles.toList(),
+            nativeAbis = nativeAbis.toList(),
+            assetFiles = assetFiles.sorted(),
+            hasManifest = hasManifest,
+            hasResourceTable = hasResourceTable,
+            hasClassesDex = hasClassesDex,
+            warnings = warnings
+        )
+    }
+
+    private fun validatePath(rawPath: String): String {
+        if (rawPath.isBlank() || '\\u0000' in rawPath || '\\\\' in rawPath) {
+            throw InspectionException("Unsafe APK entry path")
+        }
+        if (rawPath.startsWith("/") || DRIVE_PREFIX.containsMatchIn(rawPath)) {
+            throw InspectionException("Absolute APK entry path is not allowed: $rawPath")
+        }
+        val normalized = rawPath.removeSuffix("/")
+        if (normalized.split('/').any { it.isEmpty() || it == "." || it == ".." }) {
+            throw InspectionException("Unsafe APK entry path: $rawPath")
+        }
+        return rawPath
+    }
+
+    private fun ByteArray.toHex(): String = joinToString("") { byte ->
+        "%02x".format(Locale.ROOT, byte.toInt() and 0xff)
+    }
+
+    private companion object {
+        val DEX_PATTERN = Regex("classes(?:[2-9][0-9]*)?\\\\.dex")
+        val DRIVE_PREFIX = Regex("^[A-Za-z]:")
+    }
+}
