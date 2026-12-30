@@ -1,0 +1,60 @@
+package com.revanss.app.analysis
+
+/**
+ * Extracts common Android build versions from Gradle metadata without executing build scripts.
+ * Values are best-effort hints: arbitrary Gradle expressions are intentionally not evaluated.
+ */
+class AndroidBuildConfigParser {
+    data class Result(
+        val gradleVersion: String?,
+        val androidGradlePluginVersion: String?,
+        val kotlinVersion: String?,
+        val compileSdk: String?,
+        val minSdk: String?,
+        val targetSdk: String?
+    )
+
+    fun parse(files: Map<String, String>): Result {
+        val ordered = files.toSortedMap()
+        val wrapper = ordered.entries.firstOrNull {
+            it.key.substringAfterLast('/') == "gradle-wrapper.properties"
+        }?.value.orEmpty()
+        val catalogs = ordered.filterKeys { it.endsWith("libs.versions.toml") }.values.joinToString("\n")
+        val scripts = ordered.filterKeys {
+            it.endsWith(".gradle") || it.endsWith(".gradle.kts")
+        }.values.joinToString("\n")
+
+        val gradleVersion = capture(
+            wrapper,
+            Regex("""distributionUrl\s*=\s*[^\r\n]*gradle-([0-9][A-Za-z0-9.+-]*)-(?:bin|all)\.zip""")
+        )
+        val agpFromCatalog = capture(
+            catalogs,
+            Regex("""(?m)^\s*agp\s*=\s*["']([^"']+)["']""")
+        )
+        val kotlinFromCatalog = capture(
+            catalogs,
+            Regex("""(?m)^\s*kotlin\s*=\s*["']([^"']+)["']""")
+        )
+        val agp = agpFromCatalog ?: capture(
+            scripts,
+            Regex("""(?:com\.android\.tools\.build:gradle|com\.android\.(?:application|library)["']?\s+version)[:\s=\("' ]+([0-9][A-Za-z0-9.+-]*)""")
+        )
+        val kotlin = kotlinFromCatalog ?: capture(
+            scripts,
+            Regex("""(?:org\.jetbrains\.kotlin\.(?:android|jvm)|kotlin["']?\s+version)[:\s=\("' ]+([0-9][A-Za-z0-9.+-]*)""")
+        )
+
+        return Result(
+            gradleVersion,
+            agp,
+            kotlin,
+            capture(scripts, Regex("""\bcompileSdk(?:Version)?\s*(?:=\s*)?["']?(\d+)""")),
+            capture(scripts, Regex("""\bminSdk(?:Version)?\s*(?:=\s*)?["']?(\d+)""")),
+            capture(scripts, Regex("""\btargetSdk(?:Version)?\s*(?:=\s*)?["']?(\d+)"""))
+        )
+    }
+
+    private fun capture(source: String, pattern: Regex): String? =
+        pattern.find(source)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
+}
