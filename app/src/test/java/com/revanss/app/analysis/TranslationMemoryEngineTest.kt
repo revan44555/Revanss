@@ -9,15 +9,10 @@ import org.junit.Test
 class TranslationMemoryEngineTest {
     private val engine = TranslationMemoryEngine()
 
-    @Test
-    fun ranksContextExactBeforeExactText() {
+    @Test fun ranksContextExactBeforeExactText() {
         val context = segment(id = "context", resourceId = "menu.start", contextKey = "main-menu")
         val other = segment(id = "other", resourceId = "quest.start", contextKey = "quest")
-        val matches = engine.findMatches(
-            query(resourceId = "menu.start", contextKey = "main-menu"),
-            listOf(other, context)
-        )
-
+        val matches = engine.findMatches(query(resourceId = "menu.start", contextKey = "main-menu"), listOf(other, context))
         assertEquals(listOf("context", "other"), matches.map { it.segment.id })
         assertEquals(TranslationMemoryEngine.MatchTier.CONTEXT_EXACT, matches.first().tier)
         assertTrue(matches.first().safePrefill)
@@ -50,9 +45,7 @@ class TranslationMemoryEngineTest {
             contextKey = "PLURAL:gems:other",
             resourceKind = "PLURAL"
         )
-
         val matches = engine.findMatches(query, listOf(one, other))
-
         assertEquals(listOf("plural-other"), matches.map { it.segment.id })
     }
 

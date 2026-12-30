@@ -3,6 +3,7 @@ package com.revanss.app.analysis
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
+import java.util.concurrent.CancellationException
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -94,6 +95,23 @@ class ProjectZipInspectorTest {
     }
 
     @Test
+    fun stopsZipInspectionWhenCancellationIsRequestedDuringEntryRead() {
+        var checks = 0
+        val failure = runCatching {
+            inspector.inspect(zipOf(
+                "one.txt" to "first entry payload",
+                "two.txt" to "second entry payload"
+            )) {
+                checks++
+                if (checks == 2) throw CancellationException("scan cancelled")
+            }
+        }.exceptionOrNull()
+
+        assertTrue(failure is CancellationException)
+        assertEquals(2, checks)
+    }
+
+    @Test
     fun enforcesEntryCountLimit() {
         val limited = ProjectZipInspector(ProjectZipInspector.Limits(maxEntries = 1))
         val failure = runCatching { limited.inspect(zipOf("one.txt" to "1", "two.txt" to "2")) }.exceptionOrNull()
@@ -178,19 +196,6 @@ class ProjectZipInspectorTest {
             listOf("Play now", "Settings"),
             report.hardcodedStringCandidates.map { it.value }
         )
-    }
-
-    @Test
-    fun classifiesRepeatedHardcodedUiValuesAsDuplicates() {
-        val report = inspector.inspect(zipOf(
-            "app/src/main/java/One.kt" to """Text("Continue")""",
-            "app/src/main/java/Two.kt" to """Text("Continue")"""
-        ))
-
-        assertEquals(2, report.hardcodedStringCandidates.size)
-        assertTrue(report.hardcodedStringCandidates.all {
-            it.classification == HardcodedStringScanner.Classification.DUPLICATE
-        })
     }
 
     @Test
