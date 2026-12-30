@@ -36,7 +36,7 @@ flowchart LR
 - Never bypass DRM, anti-cheat, anti-tamper, licensing, or signature checks.
 - Every implementation batch updates this roadmap alongside the relevant code and tests.
 - Related implementation, tests, and documentation should ship as one reviewed commit where practical.
-- Add CI/Actions only when required by the roadmap or materially useful for verification.
+- Android CI is available only through manual workflow dispatch; routine pushes do not start Actions.
 
 ## Execution contract
 
@@ -97,7 +97,7 @@ flowchart LR
 - The Android import screen runs the inspector and shows inventory counts.
 - A secure values XML parser handles strings, string arrays, and plurals; records names, values, quantity, translatable/formatted flags, and markup presence; and rejects DOCTYPE/external-entity payloads.
 - Initial JVM tests cover ZIP inventory, traversal rejection, entry limits, resource parsing, and XML external-entity rejection. Tests have not been executed in this environment.
-- Gradle wrapper/AGP/Kotlin/SDK discovery, hardcoded-string scanning, source-locale confidence, placeholder validation, and full fixture verification remain open.
+- Added best-effort static discovery for Gradle Wrapper, AGP, Kotlin, compileSdk, minSdk, and targetSdk from wrapper properties, version catalogs, and Gradle build scripts. ZIP inventory captures these metadata files and the import summary displays detected values; dynamic Gradle expressions remain unknown rather than being evaluated. Regression tests cover direct numeric SDK values and version-catalog metadata; execution remains pending.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
@@ -182,7 +182,7 @@ flowchart LR
 
 ## Update log
 
-- **2026-12-30** — Refreshed README and roadmap presentation; corrected implementation status and consolidated analyzer progress without changing completion checkboxes.
+- **2026-12-30** — Made Android CI manual-only and added Gradle/AGP/Kotlin/SDK metadata discovery; JVM tests and build have not yet been executed.\n- **2026-12-30** — Refreshed README and roadmap presentation; corrected implementation status and consolidated analyzer progress without changing completion checkboxes.
 - **2026-12-30** — Added secure values XML parsing for strings, arrays, and plurals; integrated it into ZIP inventory and expanded JVM test coverage. Execution remains pending.
 - **2026-12-30** — Added read-only ZIP inventory, path/size limits, import-screen summary, and initial JVM tests. Execution remains pending.
 - **2026-12-30** — Started the native Kotlin Android client scaffold and ZIP project picker.
