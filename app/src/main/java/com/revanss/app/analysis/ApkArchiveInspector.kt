@@ -9,7 +9,7 @@ import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.zip.ZipInputStream
 
-/** Bounded, read-only inventory of a single APK. Does not extract or decode entries. */
+/** Bounded, read-only inventory of a single APK. Does not extract entries or execute embedded code; it decodes selected metadata and DEX string tables. */
 class ApkArchiveInspector(private val limits: Limits = Limits()) {
     data class Limits(
         val maxEntries: Int = 40_000,

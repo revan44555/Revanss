@@ -57,6 +57,26 @@ References:
 - https://developer.android.com/reference/javax/xml/parsers/SAXParserFactory
 - https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html
 
+## DEX string-table reader decision
+
+DEX is a structured binary format. The string table consists of a fixed-width `string_ids` section whose entries point to variable-length `string_data_item` records in the data section. Each string-data record begins with a ULEB128 UTF-16 code-unit count and stores null-terminated Modified UTF-8 (MUTF-8).
+
+The first in-app implementation is a small native read-only parser rather than an immediate dexlib2 dependency:
+- Supports DEX versions 035 and 037–040; DEX 041 container format and reverse-endian files are rejected explicitly.
+- Reads only the header, string_ids table and referenced string_data items.
+- Validates file/header sizes, table/data bounds, offsets, ULEB128 values, MUTF-8 sequences and declared UTF-16 lengths.
+- Bounds each DEX to 32 MiB, APK-wide DEX scan input to 64 MiB, APK-wide strings to 500,000 and decoded text to 4 MiB.
+- Does not parse instructions, infer method usage, execute bytecode or modify DEX.
+- String IDs include descriptors, method names, debug metadata and technical constants, not only player-visible text. Context attribution and candidate classification are a separate next step.
+
+For future method-level usage context, the Google-maintained smali fork publishes `com.android.tools.smali:smali-dexlib2` through Google Maven. The older `org.smali:dexlib2:2.5.2` artifact is from 2021. The Google fork changed package namespaces and continues to release updates, but its dependency graph must be audited before adoption; the 3.0.10 artifact currently brings Guava 31.1-android, so do not add it without reviewing and overriding vulnerable transitive versions.
+
+References:
+- https://source.android.com/docs/core/runtime/dex-format
+- https://github.com/google/smali
+- https://mvnrepository.com/artifact/com.android.tools.smali/smali-dexlib2/3.0.10
+- https://mvnrepository.com/artifact/org.smali/dexlib2/2.5.2
+
 ## Resource-table complexity that the implementation must handle
 
 resources.arsc is a chunked little-endian binary format, not a flat string list. A complete parser needs to account for:
@@ -65,6 +85,7 @@ resources.arsc is a chunked little-endian binary format, not a flat string list.
 - Type-spec and type chunks with configuration-qualified variants.
 - Dense, sparse and compact entry-offset encodings.
 - Simple scalar values and complex map entries.
+- Configuration-aware scalar and complex string-reference resolution.
 - String references, resource references, dynamic references and staged aliases.
 - Locale, region, script, density, SDK, orientation and other configuration qualifiers.
 - Plurals and arrays as complex map entries rather than ordinary scalar strings.
