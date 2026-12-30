@@ -40,6 +40,19 @@ class DexStringTableInspectorTest {
     }
 
     @Test
+    fun rejectsStringTableOverlapAndInvalidDataSectionBounds() {
+        val overlapping = buildDex(listOf("text"))
+        ByteBuffer.wrap(overlapping).order(ByteOrder.LITTLE_ENDIAN).putInt(108, 112)
+        assertTrue(runCatching { DexStringTableInspector().inspect(overlapping) }.exceptionOrNull()
+            is DexStringTableInspector.ParseException)
+
+        val truncatedDataSection = buildDex(listOf("text"))
+        ByteBuffer.wrap(truncatedDataSection).order(ByteOrder.LITTLE_ENDIAN).putInt(104, 1)
+        assertTrue(runCatching { DexStringTableInspector().inspect(truncatedDataSection) }.exceptionOrNull()
+            is DexStringTableInspector.ParseException)
+    }
+
+    @Test
     fun propagatesCancellationBetweenStrings() {
         var checks = 0
         val failure = runCatching {

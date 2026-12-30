@@ -1,6 +1,5 @@
 package com.revanss.app.analysis
 
-import java.util.concurrent.CancellationException
 
 /**
  * Read-only, bounded DEX string_ids/string_data reader.
@@ -61,15 +60,17 @@ class DexStringTableInspector(
         val dataSize = readUInt(bytes, DATA_SIZE_OFFSET).toIntChecked("data_size")
         val dataOffset = readUInt(bytes, DATA_OFF_OFFSET).toIntChecked("data_off")
         if (stringCount > maxStrings) throw ParseException("DEX string count exceeds the configured limit.")
-        if (dataOffset < HEADER_SIZE || dataOffset.toLong() + dataSize > fileSize) {
+        val dataEndLong = dataOffset.toLong() + dataSize.toLong()
+        if (dataOffset < HEADER_SIZE || dataOffset % 4 != 0 || dataEndLong != fileSize.toLong()) {
             throw ParseException("DEX data section is outside the file bounds.")
         }
+        val dataEnd = dataEndLong.toInt()
         if (stringCount == 0) {
             if (stringIdsOffset != 0) throw ParseException("Empty DEX string table has a non-zero offset.")
             return Report(version, 0, emptyList(), 0)
         }
         if (stringIdsOffset < HEADER_SIZE || stringIdsOffset % 4 != 0 ||
-            stringIdsOffset.toLong() + stringCount.toLong() * 4L > fileSize
+            stringIdsOffset.toLong() + stringCount.toLong() * 4L > dataOffset.toLong()
         ) {
             throw ParseException("DEX string_ids table is outside the file bounds.")
         }
@@ -83,7 +84,7 @@ class DexStringTableInspector(
             if (stringDataOffset < dataOffset || stringDataOffset >= dataOffset + dataSize) {
                 throw ParseException("DEX string_data offset is outside the data section.")
             }
-            val decoded = decodeStringData(bytes, stringDataOffset, fileSize)
+            val decoded = decodeStringData(bytes, stringDataOffset, dataEnd)
             if (decoded.length > maxTotalCharacters - totalCharacters) {
                 throw ParseException("DEX decoded string data exceeds the configured character limit.")
             }
@@ -93,15 +94,15 @@ class DexStringTableInspector(
         return Report(version, stringCount, result, totalCharacters)
     }
 
-    private fun decodeStringData(bytes: ByteArray, offset: Int, fileSize: Int): String {
+    private fun decodeStringData(bytes: ByteArray, offset: Int, dataEnd: Int): String {
         val cursor = Cursor(offset)
-        val declaredLength = readUleb128(bytes, cursor, fileSize)
+        val declaredLength = readUleb128(bytes, cursor, dataEnd)
         if (declaredLength > maxStringCodeUnits) {
             throw ParseException("DEX string exceeds the configured UTF-16 length limit.")
         }
         val output = StringBuilder(declaredLength)
         val start = cursor.offset
-        while (cursor.offset < fileSize && cursor.offset - start <= maxStringBytes) {
+        while (cursor.offset < dataEnd && cursor.offset - start <= maxStringBytes) {
             val first = readUnsignedByte(bytes, cursor.offset++)
             if (first == 0) {
                 if (output.length != declaredLength) {
@@ -112,7 +113,7 @@ class DexStringTableInspector(
             when {
                 first in 0x01..0x7f -> output.append(first.toChar())
                 first in 0xc0..0xdf -> {
-                    val second = readContinuation(bytes, cursor, fileSize)
+                    val second = readContinuation(bytes, cursor, dataEnd)
                     val codeUnit = ((first and 0x1f) shl 6) or (second and 0x3f)
                     if (codeUnit == 0) {
                         if (first != 0xc0 || second != 0x80) {
@@ -140,18 +141,18 @@ class DexStringTableInspector(
         throw ParseException("DEX string is unterminated or exceeds the encoded-byte limit.")
     }
 
-    private fun readContinuation(bytes: ByteArray, cursor: Cursor, fileSize: Int): Int {
-        if (cursor.offset >= fileSize) throw ParseException("Truncated modified UTF-8 sequence.")
+    private fun readContinuation(bytes: ByteArray, cursor: Cursor, dataEnd: Int): Int {
+        if (cursor.offset >= dataEnd) throw ParseException("Truncated modified UTF-8 sequence.")
         val value = readUnsignedByte(bytes, cursor.offset++)
         if (value !in 0x80..0xbf) throw ParseException("Invalid modified UTF-8 continuation byte.")
         return value
     }
 
-    private fun readUleb128(bytes: ByteArray, cursor: Cursor, fileSize: Int): Int {
+    private fun readUleb128(bytes: ByteArray, cursor: Cursor, dataEnd: Int): Int {
         var result = 0L
         var shift = 0
         repeat(5) { index ->
-            if (cursor.offset >= fileSize) throw ParseException("Truncated DEX ULEB128 value.")
+            if (cursor.offset >= dataEnd) throw ParseException("Truncated DEX ULEB128 value.")
             val value = readUnsignedByte(bytes, cursor.offset++)
             result = result or ((value and 0x7f).toLong() shl shift)
             if ((value and 0x80) == 0) {
