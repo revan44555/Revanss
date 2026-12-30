@@ -110,6 +110,9 @@ class ResourceQaAnalyzer {
             .sortedWith(compareBy<Finding>({ it.severity.ordinal }, { it.code }, { it.path }, { it.locale.orEmpty() }))
     }
 
+    /** Canonical signature shared with Translation Memory matching. */
+    fun placeholderSignature(value: String): String = formatTokens(value).joinToString("|")
+
     private fun formatTokens(value: String): List<String> {
         val printf = Regex("""%(?:\d+\$)?[-#+ 0,(<]*\d*(?:\.\d+)?[tT]?[a-zA-Z]""")
             .findAll(value).map { it.value }.toList()
