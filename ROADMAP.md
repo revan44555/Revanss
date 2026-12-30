@@ -275,3 +275,5 @@ Implementation progress - Project scan to Translation Memory - 2026-12-30
 - Added main-screen locale selection, preview and confirmation. Import runs off the UI thread and never writes to project files.
 - Scan imports use Room INSERT IGNORE by stable ID; repeated scans skip existing entries and never overwrite reviewed translations. TMX imports remain strict.
 - Added mapper and locale qualifier tests. CI verification pending.
+
+- CI Run #22 found a positional ScanManifest test constructor missing the schemaVersion argument. Corrected the test to use named resource/source-string fields; also tightened mapper placeholder regex escaping and made scan provenance/context construction explicit.

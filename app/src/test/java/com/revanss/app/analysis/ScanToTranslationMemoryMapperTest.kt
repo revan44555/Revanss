@@ -32,7 +32,7 @@ class ScanToTranslationMemoryMapperTest {
   assertFalse(a.segments.any{it.provenance.startsWith("HARDCODED_SCAN:")})
  }
  @Test fun rejectsSameLocale(){
-  try{ScanToTranslationMemoryMapper.map(ScanManifest(emptyList(),emptyList()),"en","en");throw AssertionError("expected invalid pair")}
+  try{ScanToTranslationMemoryMapper.map(ScanManifest(resources = emptyList(), sourceStrings = emptyList()),"en","en");throw AssertionError("expected invalid pair")}
   catch(e:IllegalArgumentException){assertTrue(e.message.orEmpty().contains("locale"))}
  }
  private fun r(id:String,locale:String?,value:String,translatable:Boolean=true)=ScanManifest.ResourceItem(id,"values/strings.xml",locale,"title","STRING",value,translatable,true,null,false,emptyList())
