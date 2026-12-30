@@ -199,13 +199,261 @@ class ProjectZipInspectorTest {
             "app/src/main/java/One.kt" to """
                 Text("Continue")
                 Text("https://example.com/help")
-                Text("%1$s")
+                Text("%1${'
                 Text("OK")
             """.trimIndent(),
             "app/src/main/java/Two.kt" to """
                 Text("Continue")
                 Text("https://example.com/help")
                 Text("%1$s")
+                Text("OK")
+            """.trimIndent()
+        ))
+
+        val byValue = report.hardcodedStringCandidates.groupBy { it.value }
+        assertEquals(2, byValue.getValue("Continue").size)
+        assertTrue(byValue.getValue("Continue").all {
+            it.classification == HardcodedStringScanner.Classification.DUPLICATE
+        })
+        assertTrue(byValue.getValue("https://example.com/help").all {
+            it.classification == HardcodedStringScanner.Classification.TECHNICAL
+        })
+        assertTrue(byValue.getValue("%1\$s").all {
+            it.classification == HardcodedStringScanner.Classification.PROTECTED
+        })
+        assertTrue(byValue.getValue("OK").all {
+            it.classification == HardcodedStringScanner.Classification.UNCERTAIN
+        })
+    }
+
+    @Test
+    fun enforcesSourceScanByteBudget() {
+        val limited = ProjectZipInspector(
+            ProjectZipInspector.Limits(maxSourceScanBytes = 8)
+        )
+        val report = limited.inspect(zipOf(
+            "app/src/main/java/Example.kt" to """Text("This text is longer than the scan budget")"""
+        ))
+
+        assertTrue(report.hardcodedStringCandidates.isEmpty())
+        assertTrue(report.warnings.any { it.contains("source scan byte limit") || it.contains("source file/byte budget") })
+    }
+
+    @Test
+    fun reportsPlaceholderMarkupAndMissingLocaleResourceIssues() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/values/strings.xml" to
+                """<resources><string name="coins">You have %1${'$'}d <b>coins</b></string><string name="empty">   </string><string name="only_default">Default only</string></resources>""",
+            "app/src/main/res/values-tr/strings.xml" to
+                """<resources><string name="coins">%s <i>jeton</i></string><string name="empty">Dolu</string></resources>"""
+        ))
+
+        assertTrue(report.resourceQaFindings.any { it.code == "PLACEHOLDER_MISMATCH" })
+        assertTrue(report.resourceQaFindings.any { it.code == "MARKUP_MISMATCH" })
+        val onlyDefaultId = report.scanManifest.resources.single { it.name == "only_default" }.id
+        val emptyResourceId = report.scanManifest.resources.first { it.name == "empty" && it.locale == null }.id
+        assertTrue(report.resourceQaFindings.any {
+            it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == onlyDefaultId
+        })
+        assertTrue(report.resourceQaFindings.any {
+            it.code == "EMPTY_RESOURCE" && it.resourceId == emptyResourceId
+        })
+    }
+
+    private fun zipOf(vararg files: Pair<String, String>): ByteArrayInputStream {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            files.forEach { (name, content) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(content.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        return ByteArrayInputStream(bytes.toByteArray())
+    }
+}
+}s").all {
+            it.classification == HardcodedStringScanner.Classification.PROTECTED
+        })
+        assertTrue(byValue.getValue("OK").all {
+            it.classification == HardcodedStringScanner.Classification.UNCERTAIN
+        })
+    }
+
+    @Test
+    fun enforcesSourceScanByteBudget() {
+        val limited = ProjectZipInspector(
+            ProjectZipInspector.Limits(maxSourceScanBytes = 8)
+        )
+        val report = limited.inspect(zipOf(
+            "app/src/main/java/Example.kt" to """Text("This text is longer than the scan budget")"""
+        ))
+
+        assertTrue(report.hardcodedStringCandidates.isEmpty())
+        assertTrue(report.warnings.any { it.contains("source scan byte limit") || it.contains("source file/byte budget") })
+    }
+
+    @Test
+    fun reportsPlaceholderMarkupAndMissingLocaleResourceIssues() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/values/strings.xml" to
+                """<resources><string name="coins">You have %1${'$'}d <b>coins</b></string><string name="empty">   </string><string name="only_default">Default only</string></resources>""",
+            "app/src/main/res/values-tr/strings.xml" to
+                """<resources><string name="coins">%s <i>jeton</i></string><string name="empty">Dolu</string></resources>"""
+        ))
+
+        assertTrue(report.resourceQaFindings.any { it.code == "PLACEHOLDER_MISMATCH" })
+        assertTrue(report.resourceQaFindings.any { it.code == "MARKUP_MISMATCH" })
+        val onlyDefaultId = report.scanManifest.resources.single { it.name == "only_default" }.id
+        val emptyResourceId = report.scanManifest.resources.first { it.name == "empty" && it.locale == null }.id
+        assertTrue(report.resourceQaFindings.any {
+            it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == onlyDefaultId
+        })
+        assertTrue(report.resourceQaFindings.any {
+            it.code == "EMPTY_RESOURCE" && it.resourceId == emptyResourceId
+        })
+    }
+
+    private fun zipOf(vararg files: Pair<String, String>): ByteArrayInputStream {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            files.forEach { (name, content) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(content.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        return ByteArrayInputStream(bytes.toByteArray())
+    }
+}
+}s")
+                Text("OK")
+            """.trimIndent(),
+            "app/src/main/java/Two.kt" to """
+                Text("Continue")
+                Text("https://example.com/help")
+                Text("%1${'
+                Text("OK")
+            """.trimIndent()
+        ))
+
+        val byValue = report.hardcodedStringCandidates.groupBy { it.value }
+        assertEquals(2, byValue.getValue("Continue").size)
+        assertTrue(byValue.getValue("Continue").all {
+            it.classification == HardcodedStringScanner.Classification.DUPLICATE
+        })
+        assertTrue(byValue.getValue("https://example.com/help").all {
+            it.classification == HardcodedStringScanner.Classification.TECHNICAL
+        })
+        assertTrue(byValue.getValue("%1\$s").all {
+            it.classification == HardcodedStringScanner.Classification.PROTECTED
+        })
+        assertTrue(byValue.getValue("OK").all {
+            it.classification == HardcodedStringScanner.Classification.UNCERTAIN
+        })
+    }
+
+    @Test
+    fun enforcesSourceScanByteBudget() {
+        val limited = ProjectZipInspector(
+            ProjectZipInspector.Limits(maxSourceScanBytes = 8)
+        )
+        val report = limited.inspect(zipOf(
+            "app/src/main/java/Example.kt" to """Text("This text is longer than the scan budget")"""
+        ))
+
+        assertTrue(report.hardcodedStringCandidates.isEmpty())
+        assertTrue(report.warnings.any { it.contains("source scan byte limit") || it.contains("source file/byte budget") })
+    }
+
+    @Test
+    fun reportsPlaceholderMarkupAndMissingLocaleResourceIssues() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/values/strings.xml" to
+                """<resources><string name="coins">You have %1${'$'}d <b>coins</b></string><string name="empty">   </string><string name="only_default">Default only</string></resources>""",
+            "app/src/main/res/values-tr/strings.xml" to
+                """<resources><string name="coins">%s <i>jeton</i></string><string name="empty">Dolu</string></resources>"""
+        ))
+
+        assertTrue(report.resourceQaFindings.any { it.code == "PLACEHOLDER_MISMATCH" })
+        assertTrue(report.resourceQaFindings.any { it.code == "MARKUP_MISMATCH" })
+        val onlyDefaultId = report.scanManifest.resources.single { it.name == "only_default" }.id
+        val emptyResourceId = report.scanManifest.resources.first { it.name == "empty" && it.locale == null }.id
+        assertTrue(report.resourceQaFindings.any {
+            it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == onlyDefaultId
+        })
+        assertTrue(report.resourceQaFindings.any {
+            it.code == "EMPTY_RESOURCE" && it.resourceId == emptyResourceId
+        })
+    }
+
+    private fun zipOf(vararg files: Pair<String, String>): ByteArrayInputStream {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            files.forEach { (name, content) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(content.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        return ByteArrayInputStream(bytes.toByteArray())
+    }
+}
+}s").all {
+            it.classification == HardcodedStringScanner.Classification.PROTECTED
+        })
+        assertTrue(byValue.getValue("OK").all {
+            it.classification == HardcodedStringScanner.Classification.UNCERTAIN
+        })
+    }
+
+    @Test
+    fun enforcesSourceScanByteBudget() {
+        val limited = ProjectZipInspector(
+            ProjectZipInspector.Limits(maxSourceScanBytes = 8)
+        )
+        val report = limited.inspect(zipOf(
+            "app/src/main/java/Example.kt" to """Text("This text is longer than the scan budget")"""
+        ))
+
+        assertTrue(report.hardcodedStringCandidates.isEmpty())
+        assertTrue(report.warnings.any { it.contains("source scan byte limit") || it.contains("source file/byte budget") })
+    }
+
+    @Test
+    fun reportsPlaceholderMarkupAndMissingLocaleResourceIssues() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/values/strings.xml" to
+                """<resources><string name="coins">You have %1${'$'}d <b>coins</b></string><string name="empty">   </string><string name="only_default">Default only</string></resources>""",
+            "app/src/main/res/values-tr/strings.xml" to
+                """<resources><string name="coins">%s <i>jeton</i></string><string name="empty">Dolu</string></resources>"""
+        ))
+
+        assertTrue(report.resourceQaFindings.any { it.code == "PLACEHOLDER_MISMATCH" })
+        assertTrue(report.resourceQaFindings.any { it.code == "MARKUP_MISMATCH" })
+        val onlyDefaultId = report.scanManifest.resources.single { it.name == "only_default" }.id
+        val emptyResourceId = report.scanManifest.resources.first { it.name == "empty" && it.locale == null }.id
+        assertTrue(report.resourceQaFindings.any {
+            it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == onlyDefaultId
+        })
+        assertTrue(report.resourceQaFindings.any {
+            it.code == "EMPTY_RESOURCE" && it.resourceId == emptyResourceId
+        })
+    }
+
+    private fun zipOf(vararg files: Pair<String, String>): ByteArrayInputStream {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            files.forEach { (name, content) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(content.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        return ByteArrayInputStream(bytes.toByteArray())
+    }
+}
+}s")
                 Text("OK")
             """.trimIndent()
         ))
