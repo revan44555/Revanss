@@ -105,7 +105,7 @@ class BinaryAndroidManifestParserTest {
         d.writeShortLe(1); d.writeShortLe(header); d.writeIntLe(start + cursor)
         d.writeIntLe(strings.size); d.writeIntLe(0); d.writeIntLe(if (utf8) 0x100 else 0)
         d.writeIntLe(start); d.writeIntLe(0)
-        offsets.forEach(d::writeIntLe)
+        offsets.forEach { d.writeIntLe(it) }
         encoded.forEach(d::write)
         return out.toByteArray()
     }
