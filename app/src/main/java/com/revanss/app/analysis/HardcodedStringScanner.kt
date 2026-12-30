@@ -108,7 +108,7 @@ class HardcodedStringScanner {
                 )
             }
         }
-        return result.distinctBy { Triple(it.line, it.attribute, it.value) }
+        return result.distinctBy { Triple(it.line, it.attribute, it.value) }.sortedBy { it.line }
     }
 
     /** Removes full-line XML/Kotlin/Java comment bodies while preserving line numbers. */
