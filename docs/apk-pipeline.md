@@ -1,0 +1,36 @@
+# APK-first pipeline
+
+## Product decision
+APK is the primary input. Android Gradle project ZIP import remains a separate compatibility path.
+
+The first milestone is inspection and localization planning, not APK rebuilding. Rebuild and signing are deliberately the final product phase.
+
+## Execution split
+- Android client: Storage Access Framework intake, streaming archive inventory, metadata display, cancellation, translation review, local persistence, and reports.
+- GitHub Actions: build and test the Revanss Android application from trusted repository source. Run JVM tests, Android Lint, and assemble the app. Publish its debug APK as a CI artifact when required.
+- Later isolated worker: process user game APKs only when remote processing is needed. Do not use a general-purpose Actions runner to execute arbitrary uploaded game code or Gradle scripts. Untrusted processing requires resource limits, no secrets, no privileged access, and explicit artifact retention/deletion.
+
+## APK-first milestones
+1. Intake and archive safety: accept one APK; stream without extraction; enforce entry count, per-entry and total expanded-size limits; reject absolute/traversal/backslash/NUL/duplicate paths; inventory manifest, resources, DEX, native libraries and assets; compute SHA-256; report partial inputs honestly.
+2. Android metadata: decode binary AndroidManifest.xml and resources.arsc using maintained tooling or an isolated parser; record package, version, SDK levels, split name, label and signing certificate.
+3. Resource discovery: decode resource table and binary XML; extract strings, arrays, plurals, menus, layouts and supported XML text; preserve IDs, qualifiers, formatting, markup and provenance; detect language splits.
+4. DEX and asset discovery: enumerate all DEX files and identify UI-string candidates. DEX is discovery-only in MVP; no automatic bytecode rewriting. Add bounded format-specific asset parsers only for known formats.
+5. Translation and review: reuse Translation Memory and glossary; keep stable IDs and source fingerprints; require human approval; preserve original locale and emit reversible patch manifest.
+6. Patch validation: validate XML, references, placeholders, markup, plural categories and locale fallback; compare resource IDs; produce dry-run diff.
+7. APK rebuild and delivery — last: add an isolated rebuild worker only after previous phases are stable; align, sign, verify package metadata/certificate and checksums. Never silently replace original certificate.
+
+## Safety boundaries
+Never bypass DRM, anti-cheat, anti-tamper, licensing or integrity protections. Do not rewrite native libraries or DEX in the MVP. Unsupported split packages, protected games, encrypted assets and native incompatibilities must be explicit blockers, not guessed around.
+
+## GitHub Actions policy
+Actions is appropriate for building Revanss from trusted repository source. It is not the default runtime for uploaded game APK processing. Never expose signing keys or provider secrets to workflows processing untrusted files.
+
+## First milestone acceptance criteria
+- Valid APK inventory completes without extraction.
+- SHA-256 is deterministic.
+- Duplicate and unsafe entry names are rejected.
+- Entry-count and expanded-size limits stop processing predictably.
+- DEX, native ABI, manifest and resource-table presence are reported.
+- Missing core entries produce explicit warnings.
+- Cancellation is checked during streaming.
+- JVM tests cover normal, malformed, adversarial and limit cases.
