@@ -99,8 +99,8 @@ class GlossaryEngineTest {
             sourceText = "Equip the Sword",
             translatedText = "Kılıç kuşan",
             entries = listOf(approved),
-            sourceLocale = "en-US",
-            targetLocale = "tr-TR"
+            sourceLocale = "en_US",
+            targetLocale = "tr_TR"
         )
         assertTrue(findings.isEmpty())
     }

@@ -217,7 +217,7 @@ class GlossaryEngine {
     private fun normalize(value: String, localeTag: String, caseSensitive: Boolean): String {
         val canonical = Normalizer.normalize(value, Normalizer.Form.NFC)
         if (caseSensitive) return canonical
-        val locale = Locale.forLanguageTag(localeTag.ifBlank { "und" })
+        val locale = Locale.forLanguageTag(canonicalLocale(localeTag.ifBlank { "und" }))
         return Normalizer.normalize(canonical.lowercase(locale), Normalizer.Form.NFC)
     }
 
