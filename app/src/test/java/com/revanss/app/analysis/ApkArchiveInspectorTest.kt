@@ -1,0 +1,111 @@
+package com.revanss.app.analysis
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+class ApkArchiveInspectorTest {
+    @Test
+    fun inventoriesApkEntriesAndComputesStableHash() {
+        val apk = zip(
+            "AndroidManifest.xml" to byteArrayOf(1, 2, 3),
+            "resources.arsc" to byteArrayOf(4, 5),
+            "classes.dex" to byteArrayOf(6),
+            "classes2.dex" to byteArrayOf(7),
+            "lib/arm64-v8a/libgame.so" to byteArrayOf(8),
+            "assets/data.json" to "{}".toByteArray()
+        )
+        val first = ApkArchiveInspector().inspect(ByteArrayInputStream(apk))
+        val second = ApkArchiveInspector().inspect(ByteArrayInputStream(apk))
+        assertTrue(first.isLikelyApk)
+        assertTrue(first.hasManifest)
+        assertTrue(first.hasResourceTable)
+        assertTrue(first.hasClassesDex)
+        assertEquals(listOf("classes.dex", "classes2.dex"), first.dexFiles)
+        assertEquals(listOf("arm64-v8a"), first.nativeAbis)
+        assertEquals(listOf("assets/data.json"), first.assetFiles)
+        assertEquals(first.sha256, second.sha256)
+        assertEquals(6, first.entryCount)
+    }
+
+    @Test
+    fun reportsMissingCoreEntriesWithoutPretendingItIsComplete() {
+        val report = ApkArchiveInspector().inspect(
+            ByteArrayInputStream(zip("assets/readme.txt" to "not apk".toByteArray()))
+        )
+        assertFalse(report.isLikelyApk)
+        assertFalse(report.hasManifest)
+        assertFalse(report.hasResourceTable)
+        assertTrue(report.warnings.isNotEmpty())
+    }
+
+    @Test
+    fun rejectsPathTraversal() {
+        val error = runCatching {
+            ApkArchiveInspector().inspect(ByteArrayInputStream(zip("../escape.txt" to byteArrayOf(1))))
+        }.exceptionOrNull()
+        assertTrue(error is ApkArchiveInspector.InspectionException)
+        assertTrue(error?.message.orEmpty().contains("Unsafe"))
+    }
+
+    @Test
+    fun rejectsAbsoluteAndBackslashPaths() {
+        listOf("/absolute.txt", "C:/absolute.txt", "folder\\\\escape.txt").forEach { path ->
+            val error = runCatching {
+                ApkArchiveInspector().inspect(ByteArrayInputStream(zip(path to byteArrayOf(1))))
+            }.exceptionOrNull()
+            assertTrue("Expected rejection for $path", error is ApkArchiveInspector.InspectionException)
+        }
+    }
+
+    @Test
+    fun enforcesEntryCountAndExpandedSizeLimits() {
+        val tooMany = zip("a" to byteArrayOf(1), "b" to byteArrayOf(2))
+        val countError = runCatching {
+            ApkArchiveInspector(ApkArchiveInspector.Limits(maxEntries = 1))
+                .inspect(ByteArrayInputStream(tooMany))
+        }.exceptionOrNull()
+        assertTrue(countError is ApkArchiveInspector.InspectionException)
+
+        val tooLarge = zip("large.bin" to ByteArray(16) { 1 })
+        val sizeError = runCatching {
+            ApkArchiveInspector(ApkArchiveInspector.Limits(maxEntryUncompressedBytes = 8))
+                .inspect(ByteArrayInputStream(tooLarge))
+        }.exceptionOrNull()
+        assertTrue(sizeError is ApkArchiveInspector.InspectionException)
+    }
+
+    @Test
+    fun rejectsDuplicateEntryNames() {
+        val bytes = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                listOf(byteArrayOf(1), byteArrayOf(2)).forEach { content ->
+                    zip.putNextEntry(ZipEntry("classes.dex"))
+                    zip.write(content)
+                    zip.closeEntry()
+                }
+            }
+        }.toByteArray()
+        val error = runCatching {
+            ApkArchiveInspector().inspect(ByteArrayInputStream(bytes))
+        }.exceptionOrNull()
+        assertTrue(error is ApkArchiveInspector.InspectionException)
+        assertTrue(error?.message.orEmpty().contains("Duplicate"))
+    }
+
+    private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray =
+        ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                entries.forEach { (name, content) ->
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(content)
+                    zip.closeEntry()
+                }
+            }
+        }.toByteArray()
+}
