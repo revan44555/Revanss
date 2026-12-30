@@ -31,6 +31,17 @@ class ScanToTranslationMemoryMapperTest {
   assertEquals(a.segments.map{it.id},b.segments.map{it.id});assertEquals(1,a.segments.size)
   assertFalse(a.segments.any{it.provenance.startsWith("HARDCODED_SCAN:")})
  }
+ @Test fun pluralQuantitySegmentsRemainUniqueWithSharedResourceId(){
+  val m=ScanManifest(resources=listOf(
+   r("res-coins",null,"%d coin").copy(kind="PLURAL",quantity="one"),
+   r("res-coins",null,"%d coins").copy(kind="PLURAL",quantity="other")
+  ),sourceStrings=emptyList())
+  val result=ScanToTranslationMemoryMapper.map(m,"en","tr")
+  assertEquals(2,result.resourceSegments)
+  assertEquals(1,result.segments.map{it.resourceId}.distinct().size)
+  assertEquals(2,result.segments.map{it.id}.distinct().size)
+  assertEquals(setOf("one","other"),result.segments.map{it.contextKey.substringAfterLast(":")}.toSet())
+ }
  @Test fun rejectsSameLocale(){
   try{ScanToTranslationMemoryMapper.map(ScanManifest(resources = emptyList(), sourceStrings = emptyList()),"en","en");throw AssertionError("expected invalid pair")}
   catch(e:IllegalArgumentException){assertTrue(e.message.orEmpty().contains("locale"))}

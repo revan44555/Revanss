@@ -69,6 +69,24 @@ class ProjectZipInspectorTest {
     }
 
     @Test
+    fun keepsPluralQuantityVariantsUnderOneLocaleIndependentResourceId() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/values/plurals.xml" to
+                """<resources><plurals name="gems"><item quantity="one">%d gem</item><item quantity="other">%d gems</item></plurals></resources>""",
+            "app/src/main/res/values-tr/plurals.xml" to
+                """<resources><plurals name="gems"><item quantity="other">%d mücevher</item></plurals></resources>"""
+        ))
+
+        val pluralItems = report.scanManifest.resources.filter { it.name == "gems" }
+        assertEquals(3, pluralItems.size)
+        assertEquals(1, pluralItems.map { it.id }.distinct().size)
+        assertEquals(setOf("one", "other"), pluralItems.mapNotNull { it.quantity }.toSet())
+        assertTrue(report.resourceQaFindings.none {
+            it.code == "MISSING_LOCALE_RESOURCE" && it.resourceId == pluralItems.first().id
+        })
+    }
+
+    @Test
     fun rejectsPathTraversal() {
         val failure = runCatching { inspector.inspect(zipOf("../outside.txt" to "bad")) }.exceptionOrNull()
         assertTrue(failure is IllegalArgumentException)

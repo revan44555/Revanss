@@ -165,7 +165,9 @@ class ProjectZipInspector(
                     }
                     entriesForFile.forEach { entry ->
                         val logicalKey = (logicalRoot + listOf(
-                            entry.kind.name, entry.name, entry.quantity.orEmpty()
+                            entry.kind.name,
+                            entry.name,
+                            if (entry.kind == ValuesResourceParser.Kind.PLURAL) "" else entry.quantity.orEmpty()
                         )).joinToString("/")
                         manifestResources += ScanManifest.ResourceItem(
                             id = ScanManifest.resourceId(logicalKey),

@@ -78,6 +78,9 @@ flowchart LR
 
 ## Phase 2 — Ingestion & deterministic analyzer
 
+**Progress update · 2026-12-30**
+- Plural quantity variants now share one locale-independent manifest resource ID. Locale QA compares only quantity categories present in both locales, while retaining duplicate checks for repeated declarations of the same quantity. Regression coverage added; CI verification pending.
+
 **Progress · 2026-12-30**
 - Added a static Gradle settings parser for common Groovy/Kotlin include syntax and custom `projectDir = file(...)` mappings. ZIP inventory now reports included module paths and resolved project directories; the import summary displays discovered module names. Tests cover Kotlin/Groovy includes, nested module paths, custom mappings, and comment handling. Test execution and Android build verification remain pending.
 
@@ -113,6 +116,9 @@ flowchart LR
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
 ## Phase 3 — Translation memory, glossary & AI
+
+**Progress update · 2026-12-30**
+- Translation Memory segment IDs retain plural quantity even when quantity variants share a parent resource ID, preventing collisions while preserving stable logical resource identity. Regression coverage added; CI verification pending.
 
 **Progress · 2026-12-30**
 - Added a pure Kotlin glossary model, integrity/conflict validator, and deterministic source/target terminology QA. Approved terms are enforced; drafts are informational only when explicitly requested. Matching uses NFC normalization, locale-aware case folding, and Unicode code-point boundaries. The engine reports findings and never rewrites translations. Regression tests are committed; CI verification pending.
