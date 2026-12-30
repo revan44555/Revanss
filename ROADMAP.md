@@ -88,6 +88,9 @@ flowchart LR
 - Plural quantity variants now share one locale-independent manifest resource ID. Locale QA compares only quantity categories present in both locales, while retaining duplicate checks for repeated declarations of the same quantity. Regression coverage added; CI verification pending.
 
 **Progress update · 2026-12-30**
+- Gradle settings parsing now ignores `include`/`projectDir` look-alikes inside ordinary quoted strings and rejects absolute POSIX/Windows project-directory paths before normalizing relative paths. Added regression tests; CI verification pending.
+
+**Progress update · 2026-12-30**
 - Extended Compose hardcoded-string detection to recognize both positional calls and `Text(text = "…")` / `BasicText(text = "…")`; resource-backed expressions remain excluded. Regression test added; CI verification pending.
 
 **Progress · 2026-12-30**
@@ -131,6 +134,9 @@ flowchart LR
 
 **Progress update · 2026-12-30**
 - Translation Memory segment IDs retain plural quantity even when quantity variants share a parent resource ID, preventing collisions while preserving stable logical resource identity. Regression coverage added; CI verification pending.
+
+**Progress update · 2026-12-30**
+- Glossary locale-pair validation, conflict grouping and matching now canonicalize BCP-47 tags, so underscore/hyphen and case variants resolve to the same locale pair. Regression coverage added; CI verification pending.
 
 **Progress update · 2026-12-30**
 - Translation Memory Activity operations now rethrow `CancellationException` rather than converting lifecycle cancellation into a normal failure and attempting UI updates after cancellation. CI verification pending.
