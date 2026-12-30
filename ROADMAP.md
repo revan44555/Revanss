@@ -82,6 +82,9 @@ flowchart LR
 ## Phase 2 — Ingestion & deterministic analyzer
 
 **Progress update · 2026-12-30**
+- Gradle settings parsing now ignores `include`/`projectDir` look-alikes inside ordinary quoted strings and rejects absolute POSIX/Windows project-directory paths before normalizing relative paths. Added regression tests; CI verification pending.
+
+**Progress update · 2026-12-30**
 - Extended Compose hardcoded-string detection to recognize both positional calls and `Text(text = "…")` / `BasicText(text = "…")`; resource-backed expressions remain excluded. Regression test added; CI verification pending.
 
 **Progress · 2026-12-30**

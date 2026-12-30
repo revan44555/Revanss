@@ -51,6 +51,54 @@ class GradleSettingsParserTest {
     }
 
     @Test
+    fun ignoresFakeDirectivesInsideOrdinaryQuotedStrings() {
+        val source = """
+            val note = "include(\":fake\")"
+            val mapping = "project(\":fakeDir\").projectDir = file(\"fake\")"
+            val groovyNote = 'include(":alsoFake")'
+            include(":app")
+        """.trimIndent()
+
+        val result = parser.parse(source)
+
+        assertEquals(listOf(":", ":app"), result.modules)
+        assertTrue(result.projectDirectories.isEmpty())
+    }
+
+    @Test
+    fun rejectsAbsoluteWindowsAndParentProjectDirectories() {
+        val result = parser.parse("""
+            include(":app", ":windows", ":parent")
+            project(":app").projectDir = file("/external/path")
+            project(":windows").projectDir = file("C:/external/path")
+            project(":parent").projectDir = file("../outside")
+        """.trimIndent())
+
+        assertTrue(result.projectDirectories.isEmpty())
+    }
+
+    @Test
+    fun ignoresDirectivesInsideGroovySlashyStringsAndKeepsFollowingIncludes() {
+        val result = parser.parse("""
+            def pattern = /'include(":fake")'/
+            def commentMarkers = /\/\/ include(":alsoFake")/
+            include ":app"
+        """.trimIndent())
+
+        assertEquals(listOf(":", ":app"), result.modules)
+    }
+
+    @Test
+    fun precomputesQuotedStringMaskForManyDirectiveLikeStrings() {
+        val fakeDeclarations = (1..2_000).joinToString("\n") {
+            "def note$it = \"include(\\\":fake$it\\\")\""
+        }
+        val result = parser.parse(fakeDeclarations + "\ninclude(\":app\")")
+
+        assertEquals(listOf(":", ":app"), result.modules)
+    }
+
+    @Test
     fun preservesCommentMarkersInsideStringsAndRejectsInvalidModulePaths() {
         val result = parser.parse(
             """rootProject.name = "sample /* not a comment */"

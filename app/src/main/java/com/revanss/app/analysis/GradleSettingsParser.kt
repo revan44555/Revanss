@@ -12,27 +12,34 @@ class GradleSettingsParser {
 
     fun parse(source: String): Result {
         val script = stripComments(source)
+        val stringMask = buildStringMask(script)
         val modules = linkedSetOf<String>()
         modules += ":"
 
-        KOTLIN_INCLUDE.findAll(script).forEach { match ->
-            QUOTED_PATH.findAll(match.groupValues[1]).forEach { quoted ->
-                normalizeModule(quoted.groupValues[1])?.let(modules::add)
+        KOTLIN_INCLUDE.findAll(script)
+            .filterNot { stringMask[it.range.first] }
+            .forEach { match ->
+                QUOTED_PATH.findAll(match.groupValues[1]).forEach { quoted ->
+                    normalizeModule(quoted.groupValues[1])?.let(modules::add)
+                }
             }
-        }
-        GROOVY_INCLUDE.findAll(script).forEach { match ->
-            QUOTED_PATH.findAll(match.groupValues[1]).forEach { quoted ->
-                normalizeModule(quoted.groupValues[1])?.let(modules::add)
+        GROOVY_INCLUDE.findAll(script)
+            .filterNot { stringMask[it.range.first] }
+            .forEach { match ->
+                QUOTED_PATH.findAll(match.groupValues[1]).forEach { quoted ->
+                    normalizeModule(quoted.groupValues[1])?.let(modules::add)
+                }
             }
-        }
 
         val directories = linkedMapOf<String, String>()
-        PROJECT_DIR.findAll(script).forEach { match ->
-            val module = normalizeModule(match.groupValues[1]) ?: return@forEach
-            val directory = normalizeDirectory(match.groupValues[2]) ?: return@forEach
-            modules += module
-            directories[module] = directory
-        }
+        PROJECT_DIR.findAll(script)
+            .filterNot { stringMask[it.range.first] }
+            .forEach { match ->
+                val module = normalizeModule(match.groupValues[1]) ?: return@forEach
+                val directory = normalizeDirectory(match.groupValues[2]) ?: return@forEach
+                modules += module
+                directories[module] = directory
+            }
 
         return Result(modules.toList().sorted(), directories.toSortedMap())
     }
@@ -46,11 +53,70 @@ class GradleSettingsParser {
     }
 
     private fun normalizeDirectory(value: String): String? {
-        val candidate = value.trim().replace('\\', '/').trim('/')
-        if (candidate.isBlank() || candidate.startsWith('/') ||
+        val raw = value.trim().replace('\\', '/')
+        if (raw.isBlank() || raw.startsWith('/') || Regex("^[A-Za-z]:").containsMatchIn(raw)) return null
+        val candidate = raw.trimEnd('/')
+        if (candidate.isBlank() ||
             candidate.split('/').any { it.isBlank() || it == "." || it == ".." }
         ) return null
         return candidate
+    }
+
+    /**
+     * Precomputes quoted-literal membership in one pass. Directive filtering then becomes O(1)
+     * per match instead of rescanning the prefix for every match.
+     */
+    private fun buildStringMask(source: String): BooleanArray {
+        val mask = BooleanArray(source.length)
+        var index = 0
+        var quote: Char? = null
+        while (index < source.length) {
+            val current = source[index]
+            if (quote != null) {
+                mask[index] = true
+                if (current == '\\' && index + 1 < source.length) {
+                    mask[index + 1] = true
+                    index += 2
+                    continue
+                }
+                if (current == quote) quote = null
+                index++
+                continue
+            }
+            if (current == '/' && isGroovySlashyStringStart(source, index)) {
+                var end = index + 1
+                while (end < source.length) {
+                    if (source[end] == '\\' && end + 1 < source.length) {
+                        end += 2
+                        continue
+                    }
+                    if (source[end] == '/') break
+                    end++
+                }
+                if (end < source.length) {
+                    for (position in index..end) mask[position] = true
+                    index = end + 1
+                    continue
+                }
+            }
+            if (current == '\'' || current == '"') quote = current
+            index++
+        }
+        return mask
+    }
+
+    /** Groovy slashy literals are recognized where an expression can begin. */
+    private fun isGroovySlashyStringStart(source: String, index: Int): Boolean {
+        if (index + 1 >= source.length || source[index + 1] == '/' || source[index + 1] == '*') {
+            return false
+        }
+        var previous = index - 1
+        while (previous >= 0 && source[previous].isWhitespace()) previous--
+        if (previous < 0 || source[previous] in "=([{,:;!?&|+-*%^~>") return true
+        var tokenStart = previous
+        while (tokenStart >= 0 && source[tokenStart].isLetter()) tokenStart--
+        val previousWord = source.substring(tokenStart + 1, previous + 1)
+        return previousWord in setOf("return", "case", "in", "assert", "throw")
     }
 
     /**
@@ -99,6 +165,22 @@ class GradleSettingsParser {
                 quote = current
                 output.append(current)
                 index++
+                continue
+            }
+            if (current == '/' && isGroovySlashyStringStart(source, index)) {
+                output.append('/')
+                index++
+                while (index < source.length) {
+                    val literalChar = source[index]
+                    output.append(literalChar)
+                    if (literalChar == '\\' && index + 1 < source.length) {
+                        output.append(source[index + 1])
+                        index += 2
+                        continue
+                    }
+                    index++
+                    if (literalChar == '/') break
+                }
                 continue
             }
             if (current == '/' && index + 1 < source.length && source[index + 1] == '/') {
