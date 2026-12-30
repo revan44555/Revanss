@@ -8,6 +8,8 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.io.DataOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -37,6 +39,21 @@ class ApkArchiveInspectorTest {
         val expectedHash = MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it.toInt() and 0xff) }
         assertEquals(expectedHash, first.sha256)
         assertEquals(7, first.entryCount)
+    }
+
+    @Test
+    fun extractsDexStringsDuringApkIntake() {
+        val apk = zip(
+            "AndroidManifest.xml" to byteArrayOf(1),
+            "classes.dex" to minimalDex("Play", "Settings")
+        )
+        val report = ApkArchiveInspector().inspect(ByteArrayInputStream(apk))
+        assertEquals(1, report.dexStringReports.size)
+        assertEquals("classes.dex", report.dexStringReports.single().path)
+        assertEquals(
+            listOf("Play", "Settings"),
+            report.dexStringReports.single().report.strings.map { it.value }
+        )
     }
 
     @Test
@@ -133,6 +150,33 @@ class ApkArchiveInspectorTest {
         assertTrue(error?.message.orEmpty().contains("Duplicate"))
     }
 
+
+    private fun minimalDex(vararg strings: String): ByteArray {
+        val stringIdsOffset = 0x70
+        val dataOffset = stringIdsOffset + strings.size * 4
+        val data = ByteArrayOutputStream()
+        val offsets = strings.map { value ->
+            val offset = dataOffset + data.size()
+            data.write(value.length)
+            data.write(value.toByteArray(Charsets.UTF_8))
+            data.write(0)
+            offset
+        }
+        val fileSize = dataOffset + data.size()
+        val bytes = ByteArray(fileSize)
+        "dex\n035\u0000".toByteArray(Charsets.US_ASCII).copyInto(bytes)
+        val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        header.putInt(32, fileSize)
+        header.putInt(36, 0x70)
+        header.putInt(40, 0x12345678)
+        header.putInt(56, strings.size)
+        header.putInt(60, if (strings.isEmpty()) 0 else stringIdsOffset)
+        header.putInt(104, data.size())
+        header.putInt(108, dataOffset)
+        offsets.forEachIndexed { index, offset -> header.putInt(stringIdsOffset + index * 4, offset) }
+        data.toByteArray().copyInto(bytes, dataOffset)
+        return bytes
+    }
 
     private fun duplicateNameZip(): ByteArray {
         val name = "classes.dex".toByteArray()
