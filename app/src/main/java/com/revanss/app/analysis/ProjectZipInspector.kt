@@ -14,7 +14,9 @@ class ProjectZipInspector(
     data class Limits(
         val maxEntries: Int = 20_000,
         val maxEntryBytes: Long = 32L * 1024 * 1024,
-        val maxTotalBytes: Long = 256L * 1024 * 1024
+        val maxTotalBytes: Long = 256L * 1024 * 1024,
+        val maxSourceScanBytes: Long = 16L * 1024 * 1024,
+        val maxSourceFiles: Int = 2_000
     )
 
     data class Report(
@@ -29,6 +31,7 @@ class ProjectZipInspector(
         val localeQualifiers: List<String>,
         val stringsXmlFiles: List<String>,
         val resourceEntries: List<ValuesResourceParser.Entry>,
+        val hardcodedStringCandidates: List<HardcodedStringScanner.Candidate>,
         val warnings: List<String>
     )
 
@@ -38,7 +41,9 @@ class ProjectZipInspector(
         val resourceXml = linkedMapOf<String, ByteArray>()
         val settingsScripts = linkedMapOf<String, ByteArray>()
         val buildFiles = linkedMapOf<String, ByteArray>()
+        val sourceFiles = linkedMapOf<String, ByteArray>()
         val warnings = mutableListOf<String>()
+        var capturedSourceBytes = 0L
         var entries = 0
         var totalBytes = 0L
 
@@ -68,7 +73,11 @@ class ProjectZipInspector(
                         fileName == "gradle-wrapper.properties" ||
                         fileName == "libs.versions.toml"
                     )
-                val captured = if (captureValuesXml || captureSettings || captureBuildConfig) {
+                val isSourceForScan = !duplicatePath && !entry.isDirectory && isUiSourcePath(path)
+                val canCaptureSource = isSourceForScan &&
+                    sourceFiles.size < limits.maxSourceFiles &&
+                    capturedSourceBytes < limits.maxSourceScanBytes
+                val captured = if (captureValuesXml || captureSettings || captureBuildConfig || canCaptureSource) {
                     ByteArrayOutputStream()
                 } else null
 
@@ -81,13 +90,31 @@ class ProjectZipInspector(
                     totalBytes += read
                     require(entryBytes <= limits.maxEntryBytes) { "ZIP entry exceeds uncompressed size limit: $path" }
                     require(totalBytes <= limits.maxTotalBytes) { "ZIP exceeds total uncompressed size limit." }
-                    captured?.write(buffer, 0, read)
+                    if (captured != null) {
+                        val isSourceCapture = canCaptureSource && !captureValuesXml &&
+                            !captureSettings && !captureBuildConfig
+                        if (isSourceCapture) {
+                            val remaining = (limits.maxSourceScanBytes - capturedSourceBytes).coerceAtLeast(0)
+                            val allowed = minOf(read.toLong(), remaining).toInt()
+                            if (allowed > 0) captured.write(buffer, 0, allowed)
+                            if (allowed < read) {
+                                warnings += "Source scan byte limit reached; remaining content skipped: $path"
+                            }
+                        } else {
+                            captured.write(buffer, 0, read)
+                        }
+                    }
                 }
                 if (captured != null) {
                     when {
                         captureSettings -> settingsScripts[path] = captured.toByteArray()
                         captureBuildConfig -> buildFiles[path] = captured.toByteArray()
-                        else -> resourceXml[path] = captured.toByteArray()
+                        captureValuesXml -> resourceXml[path] = captured.toByteArray()
+                        else -> {
+                            val bytes = captured.toByteArray()
+                            sourceFiles[path] = bytes
+                            capturedSourceBytes += bytes.size
+                        }
                     }
                 }
                 zip.closeEntry()
@@ -118,6 +145,20 @@ class ProjectZipInspector(
                 .onFailure { warnings += "Could not parse values XML $path: ${it.message ?: "invalid XML"}" }
         }
 
+        val hardcodedCandidates = sourceFiles.flatMap { (path, bytes) ->
+            runCatching { HardcodedStringScanner().scan(path, bytes.toString(Charsets.UTF_8)) }
+                .getOrElse {
+                    warnings += "Could not scan source file $path: ${it.message ?: "invalid source"}"
+                    emptyList()
+                }
+        }.take(5_000)
+
+        if (sourceFiles.size >= limits.maxSourceFiles ||
+            capturedSourceBytes >= limits.maxSourceScanBytes
+        ) {
+            warnings += "Hardcoded-string scan was limited by source file/byte budget."
+        }
+
         val modules = linkedSetOf<String>()
         val moduleDirectories = sortedMapOf<String, String>()
         settingsScripts.forEach { (settingsPath, bytes) ->
@@ -144,8 +185,18 @@ class ProjectZipInspector(
 
         return Report(
             entries, totalBytes, gradleRoots, modules.toList().sorted(), moduleDirectories,
-            buildConfig, manifests, resourceDirs, locales, stringsFiles, resourceEntries, warnings
+            buildConfig, manifests, resourceDirs, locales, stringsFiles, resourceEntries,
+            hardcodedCandidates, warnings
         )
+    }
+
+    private fun isUiSourcePath(path: String): Boolean {
+        val normalized = path.replace('\\\\', '/')
+        val isSourceTree = Regex("(^|/)src/").containsMatchIn(normalized)
+        val extension = normalized.substringAfterLast('.', "").lowercase()
+        if (!isSourceTree) return false
+        if (extension == "kt" || extension == "java") return true
+        return extension == "xml" && Regex("(^|/)res/layout[^/]*/").containsMatchIn(normalized)
     }
 
     private fun isSafePath(path: String): Boolean {
