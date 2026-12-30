@@ -84,7 +84,6 @@ class MainActivity : ComponentActivity() {
         apkScanJob = null
         scanJob?.cancel()
         scanJob = null
-        apkScanJob?.cancel()
         translationPreviewJob?.cancel()
         translationPreviewJob = null
         translationPreviewDialog?.dismiss()
