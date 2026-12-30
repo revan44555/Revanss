@@ -4,7 +4,7 @@
 
 **Localize Android games. Preserve the original. Ship a Turkish build.**
 
-A source-first workbench for inspecting Android projects, preparing context-aware translations, validating resources, and producing a localized APK.
+An APK-first workbench for inspecting Android games, preparing context-aware translations, validating resources, and planning a safe Turkish localization. Rebuild and signing are intentionally the final stage.
 
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/) [![Language](https://img.shields.io/badge/language-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/) [![Status](https://img.shields.io/badge/status-in%20development-f0b44d?style=flat-square)](ROADMAP.md)
 
@@ -16,29 +16,31 @@ A source-first workbench for inspecting Android projects, preparing context-awar
 
 ```mermaid
 flowchart LR
-    A[Android project] --> B[Inspect]
-    B --> C[Find text]
+    A[Game APK] --> B[Inspect safely]
+    B --> C[Discover resources and text]
     C --> D[Translate with context]
-    D --> E[Validate]
-    E --> F[Build APK]
+    D --> E[Review and validate]
+    E --> F[Patch plan]
+    F --> G[Rebuild APK last]
 ```
 
 ## What Revanss is building
 
 | | Capability |
 |---|---|
-| **01 · Import** | Open an authorized Android Gradle project from a ZIP. |
-| **02 · Analyze** | Inspect modules, manifests, resources, locales, and source files. |
+| **01 · Import** | Open an authorized Android game APK. Source-project ZIP remains an optional compatibility input. |
+| **02 · Analyze** | Inventory APK entries, manifest/resource-table presence, DEX files, native ABIs, and assets. |
 | **03 · Understand** | Detect the original language and collect translation context. |
 | **04 · Localize** | Prepare Turkish resources with a game-specific glossary and translation memory. |
 | **05 · Verify** | Check placeholders, XML, plurals, missing keys, and layout risks. |
-| **06 · Deliver** | Build a signed APK with a clear change and validation report. |
+| **06 · Deliver** | Produce a reversible patch plan and validation report; APK rebuild/signing comes last. |
 
 ## Current build
 
 <sub>Implementation is incremental. The roadmap is the source of truth.</sub>
 
-- **Native client:** Kotlin Android app scaffold with a ZIP project picker.
+- **Native client:** Kotlin Android app with a primary APK picker and a secondary source-project ZIP picker.
+- **APK intake:** bounded, read-only streaming inventory with SHA-256, duplicate/path checks, entry and expanded-size limits, DEX/native/assets inventory, and cancellation support. No extraction or patching occurs in this first stage.
 - **Project inspection:** read-only ZIP inventory with path and size limits.
 - **Resource parsing:** secure parsing for strings, string arrays, integer arrays, and plurals, including inline markup tag sequences.
 - **Resource QA:** first-pass checks for locale key coverage, duplicate and empty resources, printf/ICU placeholders, markup parity, and plural quantity categories; findings appear in the scan summary.
@@ -61,16 +63,19 @@ flowchart LR
 Native Android client
         │
         ▼
-Project ingestion & deterministic analysis
+APK intake and deterministic inspection
         │
         ▼
-Translation provider + game glossary
+Resource / DEX / asset discovery
         │
         ▼
-Turkish resource integration & QA
+Translation Memory + glossary + review
         │
         ▼
-Isolated Android build worker
+Turkish resource patch plan + QA
+        │
+        ▼
+Isolated rebuild and signing worker (final phase)
         │
         ▼
 APK · localization diff · validation report
@@ -80,7 +85,7 @@ APK · localization diff · validation report
 
 Revanss is intended for projects you own or are authorized to modify. It will not bypass DRM, anti-cheat, anti-tamper, licensing, or integrity checks.
 
-The primary input is an Android source project. APK-only mode is a later, restricted best-effort feature. A rebuilt APK normally needs the original signing key to update an existing installation.
+The primary input is an Android game APK. Source-project ZIP import remains available as a secondary path. APK resource reconstruction is best-effort and must report unsupported structures instead of guessing. Rebuild/signing is deferred until inspection, translation review, and patch validation are complete. A rebuilt APK normally needs the original signing key to update an existing installation.
 
 ## Project map
 
