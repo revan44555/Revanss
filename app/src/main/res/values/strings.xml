@@ -2,8 +2,13 @@
 <resources>
     <string name="app_name">Revanss</string>
     <string name="welcome_title">Game localization workspace</string>
-    <string name="welcome_description">Import an Android game source project to begin inspecting its resources and preparing a Turkish localization.</string>
-    <string name="import_project">Choose ZIP project</string>
+    <string name="welcome_description">Import an Android game APK to inspect its resources and prepare a Turkish localization. Source project ZIP import remains available as a secondary option.</string>
+    <string name="import_apk">Choose game APK</string>
+    <string name="import_project">Choose source project ZIP</string>
+    <string name="apk_selected">Selected APK: %1$s</string>
+    <string name="apk_scan_in_progress">Inspecting APK archive safely…</string>
+    <string name="apk_scan_summary">APK inventory: %1$d entries · %2$d MiB expanded · %3$d DEX · %4$d native ABIs · %5$d assets</string>
+    <string name="apk_scan_failed">APK inspection failed: %1$s</string>
     <string name="translation_memory">Translation memory</string>
     <string name="tm_title">Translation memory</string>
     <string name="tm_description">Store reviewed translations locally. Only approved segments are offered as suggestions; all matches require human review.</string>
