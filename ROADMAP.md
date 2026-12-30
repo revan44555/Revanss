@@ -121,6 +121,9 @@ flowchart LR
 ## Phase 3 — Translation memory, glossary & AI
 
 **Progress update · 2026-12-30**
+- Plural Translation Memory retrieval now requires a matching quantity category, preventing exact/fuzzy candidates from crossing `one`, `other`, `few`, etc. Regression test added; CI verification pending.
+
+**Progress update · 2026-12-30**
 - Translation Memory segment IDs retain plural quantity even when quantity variants share a parent resource ID, preventing collisions while preserving stable logical resource identity. Regression coverage added; CI verification pending.
 
 **Progress · 2026-12-30**

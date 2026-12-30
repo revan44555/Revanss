@@ -9,7 +9,39 @@ import org.junit.Test
 class TranslationMemoryEngineTest {
     private val engine = TranslationMemoryEngine()
 
-    @Test fun ranksContextExactBeforeExactText() {
+    @Test fun ranksContextExactBeforeExactText() {    @Test
+    fun pluralMatchesNeverCrossQuantityCategories() {
+        val one = segment(
+            id = "plural-one",
+            sourceText = "You have many gems",
+            targetText = "Çok mücevherin var",
+            resourceId = "res-gems",
+            contextKey = "PLURAL:gems:one",
+            resourceKind = "PLURAL"
+        )
+        val other = segment(
+            id = "plural-other",
+            sourceText = "You have many gems",
+            targetText = "Çok sayıda mücevherin var",
+            resourceId = "res-gems",
+            contextKey = "PLURAL:gems:other",
+            resourceKind = "PLURAL"
+        )
+        val query = TranslationMemoryEngine.Query(
+            sourceLocale = "en",
+            targetLocale = "tr",
+            sourceText = "You have many gems",
+            resourceId = "res-gems",
+            contextKey = "PLURAL:gems:other",
+            resourceKind = "PLURAL"
+        )
+
+        val matches = engine.findMatches(query, listOf(one, other))
+
+        assertEquals(listOf("plural-other"), matches.map { it.segment.id })
+    }
+
+
         val context = segment(id = "context", resourceId = "menu.start", contextKey = "main-menu")
         val other = segment(id = "other", resourceId = "quest.start", contextKey = "quest")
         val matches = engine.findMatches(query(resourceId = "menu.start", contextKey = "main-menu"), listOf(other, context))
