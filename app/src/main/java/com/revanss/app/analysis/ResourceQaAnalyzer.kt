@@ -28,7 +28,7 @@ class ResourceQaAnalyzer {
             .forEach { item ->
                 findings += finding(
                     "PLURAL_INVALID_QUANTITY", Severity.ERROR, item,
-                    "Plural quantity '${'$'}{item.quantity}' is not a supported Android quantity category."
+                    "Plural quantity '${item.quantity}' is not a supported Android quantity category."
                 )
             }
         translatable.filter { it.kind == "PLURAL" }
@@ -63,7 +63,7 @@ class ResourceQaAnalyzer {
                 if (targetItems.isEmpty()) {
                     findings += finding(
                         "MISSING_LOCALE_RESOURCE", Severity.WARNING, source,
-                        "Resource is missing from locale '${'$'}locale'.", locale
+                        "Resource is missing from locale '${locale}'.", locale
                     )
                 } else {
                     val comparablePairs = if (sourceItems.any { it.kind == "PLURAL" }) {
@@ -84,13 +84,13 @@ class ResourceQaAnalyzer {
                         ) {
                             findings += finding(
                                 "PLACEHOLDER_MISMATCH", Severity.ERROR, targetItem,
-                                "Formatting placeholders differ from the default resource '${'$'}locale'."
+                                "Formatting placeholders differ from the default resource '${locale}'."
                             )
                         }
                         if (sourceItem.markupTags != targetItem.markupTags) {
                             findings += finding(
                                 "MARKUP_MISMATCH", Severity.ERROR, targetItem,
-                                "Inline markup tags differ from the default resource '${'$'}locale'."
+                                "Inline markup tags differ from the default resource '${locale}'."
                             )
                         }
                     }
@@ -113,17 +113,81 @@ class ResourceQaAnalyzer {
     private fun formatTokens(value: String): List<String> {
         val printf = Regex("""%(?:\d+\$)?[-#+ 0,(<]*\d*(?:\.\d+)?[tT]?[a-zA-Z]""")
             .findAll(value).map { it.value }.toList()
-        val messageFormat = Regex("""\{([A-Za-z_][\w.]*)\s*(?:,\s*(plural|select|selectordinal)\b)?""")
-            .findAll(value).map { match ->
-                val name = match.groupValues[1]
-                val type = match.groupValues[2]
-                if (type.isEmpty()) "{${'$'}name}" else "{${'$'}name,${'$'}type}"
-            }.toList()
+        val messageFormat = mutableListOf<String>()
+        var index = 0
+
+        while (index < value.length) {
+            when (val current = value[index]) {
+                '\'' -> {
+                    if (index + 1 < value.length && value[index + 1] == '\'') {
+                        index += 2
+                    } else if (index + 1 < value.length && value[index + 1] in "{}#|") {
+                        // ICU only starts apostrophe quoting before syntax characters.
+                        // Ignore braces inside quoted literals, but retain ordinary apostrophes.
+                        index++
+                        while (index < value.length) {
+                            if (value[index] == '\'' && index + 1 < value.length &&
+                                value[index + 1] == '\''
+                            ) {
+                                index += 2
+                            } else if (value[index] == '\'') {
+                                index++
+                                break
+                            } else {
+                                index++
+                            }
+                        }
+                    } else {
+                        index++
+                    }
+                }
+                '{' -> {
+                    var cursor = index + 1
+                    while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+                    val argumentStart = cursor
+                    if (cursor < value.length &&
+                        (value[cursor].isLetter() || value[cursor] == '_' || value[cursor] in '0'..'9')
+                    ) {
+                        val numeric = value[cursor] in '0'..'9'
+                        while (cursor < value.length && (
+                            if (numeric) value[cursor] in '0'..'9'
+                            else value[cursor].isLetterOrDigit() || value[cursor] == '_' ||
+                                value[cursor] == '.' || value[cursor] == '-'
+                        )) {
+                            cursor++
+                        }
+                        val argument = value.substring(argumentStart, cursor)
+                        val validArgument = if (numeric) argument.all { it in '0'..'9' }
+                        else argument.firstOrNull()?.let { it.isLetter() || it == '_' } == true
+                        if (validArgument) {
+                            while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+                            var type = ""
+                            if (cursor < value.length && value[cursor] == ',') {
+                                cursor++
+                                while (cursor < value.length && value[cursor].isWhitespace()) cursor++
+                                val typeStart = cursor
+                                while (cursor < value.length && value[cursor].isLetter()) cursor++
+                                type = value.substring(typeStart, cursor)
+                            }
+                            messageFormat += if (
+                                type == "plural" || type == "select" || type == "selectordinal"
+                            ) "{$argument,$type}" else "{$argument}"
+                            index = cursor
+                        } else {
+                            index++
+                        }
+                    } else {
+                        index++
+                    }
+                }
+                else -> index++
+            }
+        }
+
         val positionalPrintf = printf.all { POSITIONAL_PRINTF_TOKEN.containsMatchIn(it) }
         val printfSignature = if (positionalPrintf) printf.sorted() else printf
         return printfSignature + messageFormat.sorted()
     }
-
     private companion object {
         val POSITIONAL_PRINTF_TOKEN = Regex("""^%\d+\$""")
     }
