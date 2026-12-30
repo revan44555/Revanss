@@ -78,6 +78,9 @@ flowchart LR
 
 ## Phase 2 — Ingestion & deterministic analyzer
 
+**Compatibility note · 2026-12-30**
+- Bumped the exported scan-manifest schema version to 2 because plural resource IDs now identify the logical plural resource rather than individual quantity forms. The JSON shape is unchanged, but downstream consumers can distinguish the revised ID semantics.
+
 **Progress update · 2026-12-30**
 - Plural quantity variants now share one locale-independent manifest resource ID. Locale QA compares only quantity categories present in both locales, while retaining duplicate checks for repeated declarations of the same quantity. Regression coverage added; CI verification pending.
 

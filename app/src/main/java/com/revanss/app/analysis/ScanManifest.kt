@@ -7,7 +7,7 @@ import java.security.MessageDigest
  * Resource IDs identify logical Android resource keys across locale-qualified folders.
  */
 data class ScanManifest(
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = 2,
     val resources: List<ResourceItem>,
     val sourceStrings: List<SourceStringItem>
 ) {
