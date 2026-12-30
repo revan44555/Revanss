@@ -2,7 +2,7 @@
 
 > **Build the analyzer first. Preserve the source. Verify every step.**
 
-Last updated: 2026-12-31  
+Last updated: 2026-12-30<br>
 Product: APK-first Android game localization · Native Kotlin client · Turkish locale output
 
 [← Project overview](README.md) · [Technical research](docs/arastirma.md) · [Architecture](docs/architecture.md)
@@ -27,7 +27,7 @@ flowchart LR
 
 ## Product rules
 
-- APK is the primary intake path; Gradle project ZIP remains a separate compatibility path.
+- APK is the primary intake path; Gradle project ZIP remains a separate compatibility path. The earlier ZIP sample was an old project and has been discarded; it is not a current validation fixture.
 - Detect the source locale, but never silently change or overwrite the original language.
 - Turkish is an additional locale, normally under `res/values-tr/`.
 - AI suggestions are reviewable; deterministic validation gates the build.
@@ -57,7 +57,7 @@ flowchart LR
 - [x] Research Android resource localization, locale configuration, lint, Gradle builds, signing, JADX, and Apktool.
 - [x] Define source-first scope and APK-only limitations.
 - [x] Document architecture, threat model, QA gates, and APK signing constraints.
-- [ ] Confirm ZIP project upload as the MVP input contract, then Git URL/workspace.
+- [ ] Confirm the remaining Git URL/workspace input contract; ZIP is compatibility-only and the old ZIP sample has been discarded.
 - [ ] Confirm project authorization acknowledgement and data-retention policy.
 
 ## Phase 1 — Native Kotlin client
@@ -246,13 +246,16 @@ flowchart LR
 
 ## Current status
 
-**APK-first direction update · 2026-12-30**
-- APK is now the primary intake path; Android Gradle project ZIP remains a secondary compatibility path.
-- Added a streaming, read-only APK archive inventory with SHA-256, duplicate/path validation, entry and expanded-size limits, DEX/native/assets discovery, cancellation checks, and bounded binary AndroidManifest.xml metadata parsing. Added UTF-8/UTF-16 parser tests and an APK picker/report screen. Resource-table decoding remains the next milestone.
-- GitHub Actions now uploads the Revanss debug APK as a short-retention artifact after verification. This is for building the Revanss app itself; user game APK rebuild/signing remains deferred to the final phase.
-- Implementation is under pull request #14; the last completed run must be checked against the latest head commit before merging.
+**Static code review · 2026-12-30 · commit `3eee821`**
+- Reviewed the current Kotlin analyzer, resource parser, Translation Memory, interchange codecs, tests, and CI workflow at code level.
+- The earlier ZIP sample was an old project and has been discarded. It was not used as a current validation fixture; ZIP inspection remains in the code as a secondary compatibility path.
+- Local Java/Gradle and `kotlinc` were unavailable, so JVM tests, Android Lint, and APK assembly were not run in this review.
+- The `revanss-android-verification.yml` workflow is defined, but current-head GitHub Actions verification was not confirmed in this review. Historical run references below are retained as history, not as proof of current-head verification.
+- Implemented code is present for APK manifest/ARSC/DEX inspection, deterministic scanning and QA, Room-backed Translation Memory, and TMX/XLIFF interchange. These implementation observations do not mark phase exit gates as verified.
+- Test inventory at this commit: 23 JVM test files with 153 `@Test` annotations; no `app/src/androidTest` directory was found. APK/ARSC/DEX tests use synthetic fixtures, so real-game differential coverage remains open.
+- Code-level follow-ups: configuration-aware locale/resource identity for non-locale qualifiers (`ProjectZipInspector.kt`, `AndroidLocaleQualifier.kt`); completing and approving scan-imported TM drafts through the UI (`TranslationMemoryActivity.kt`, `TranslationMemoryEngine.kt`); aligning TM search filters, candidate limits, and approved-target validation; XLIFF export flag/metadata fidelity (`XliffCodec.kt`, `Xliff2Codec.kt`); Android parser compatibility/device tests; and real APK differential fixtures.
 
-**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Earlier CI runs #20 and renamed workflow Run #1 passed JVM unit tests and debug APK assembly. Run #6 exposed a Kotlin compile error in the plural-category constant and a malformed analyzer regression-test fixture; both are rewritten in the current correction batch and the new CI result must be checked. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
+**Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this documentation-only review. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
 

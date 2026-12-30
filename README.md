@@ -41,14 +41,16 @@ flowchart LR
 
 - **Native client:** Kotlin Android app with a primary APK picker and a secondary source-project ZIP picker.
 - **APK intake:** bounded, read-only streaming inventory with SHA-256, duplicate/path checks, entry and expanded-size limits, DEX/native/assets inventory, and cancellation support. No extraction or patching occurs in this first stage.
-- **Project inspection:** read-only ZIP inventory with path and size limits.
-- **Resource parsing:** secure parsing for strings, string arrays, integer arrays, and plurals, including inline markup tag sequences.
+- **APK metadata:** bounded AndroidManifest.xml and resources.arsc inspection, plus DEX string extraction for supported DEX versions. Reconstruction remains best-effort.
+- **Project inspection:** read-only ZIP inventory with path and size limits. The earlier ZIP sample was an old project and has been discarded; it is not a current validation fixture. ZIP support remains a secondary compatibility path.
+- **Resource parsing:** bounded XML parsing for strings, string arrays, integer arrays, and plurals, including inline markup tag sequences. Android parser-feature compatibility still needs device verification.
 - **Resource QA:** first-pass checks for locale key coverage, duplicate and empty resources, printf/ICU placeholders, markup parity, and plural quantity categories; findings appear in the scan summary.
 - **Hardcoded text discovery:** first-pass scanner for common XML/Kotlin/Java UI text sinks, including positional and named Compose `Text`/`BasicText` arguments, with bounded source scanning, confidence labels, and heuristic translatable/protected/technical/duplicate/uncertain classifications.
 - **Scan manifest:** deterministic resource/source-string IDs and a versioned JSON manifest are generated from each inspection; locale variants of the same logical resource share an ID. The Android client can export the manifest through the system document picker.
-- **Verification:** Android CI runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. CI includes JVM unit tests, Android Lint, and debug APK assembly.
+- **Translation memory:** on-device Room storage, scan import, review actions, and TMX/XLIFF interchange are present. Draft editing and TM query/validation alignment remain follow-ups.
+- **Verification:** the Android workflow defines JVM tests, Android Lint, and debug APK assembly for pushes to `main`, pull requests targeting `main`, and manual dispatch. Local Java/Gradle were unavailable in this review, and current-head Actions verification was not confirmed.
 
-<sub>Phase 1 and Phase 2 are in progress. Their exit gates have not been met.</sub>
+<sub>Static code-review snapshot: `3eee821`. Phase 1 and Phase 2 exit gates have not been verified. See [Current status](ROADMAP.md#current-status) for code-level findings and follow-ups.</sub>
 
 ## Design principles
 
@@ -85,7 +87,7 @@ APK · localization diff · validation report
 
 Revanss is intended for projects you own or are authorized to modify. It will not bypass DRM, anti-cheat, anti-tamper, licensing, or integrity checks.
 
-The primary input is an Android game APK. Source-project ZIP import remains available as a secondary path. APK resource reconstruction is best-effort and must report unsupported structures instead of guessing. Rebuild/signing is deferred until inspection, translation review, and patch validation are complete. A rebuilt APK normally needs the original signing key to update an existing installation.
+The primary input is an Android game APK. Source-project ZIP import remains available as a secondary compatibility path; the earlier ZIP sample was an old project and has been discarded, so it is not a current validation fixture. APK resource reconstruction is best-effort and must report unsupported structures instead of guessing. Rebuild/signing is deferred until inspection, translation review, and patch validation are complete. A rebuilt APK normally needs the original signing key to update an existing installation.
 
 ## Project map
 
