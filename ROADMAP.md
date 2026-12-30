@@ -115,6 +115,7 @@ flowchart LR
 ## Phase 3 — Translation memory, glossary & AI
 
 **Progress · 2026-12-30**
+- Fixed ranked Translation Memory retrieval so the Room query filters `APPROVED` rows before applying its candidate limit. Added a regression test against the DAO's shared SQL constant; execution remains pending.
 - Added a pure Kotlin glossary model, integrity/conflict validator, and deterministic source/target terminology QA. Approved terms are enforced; drafts are informational only when explicitly requested. Matching uses NFC normalization, locale-aware case folding, and Unicode code-point boundaries. The engine reports findings and never rewrites translations. Regression tests are committed; CI verification pending.
 
 - [ ] Define a provider-neutral translation interface.
