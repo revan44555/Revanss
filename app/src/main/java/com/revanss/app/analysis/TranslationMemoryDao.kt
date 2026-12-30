@@ -1,0 +1,58 @@
+package com.revanss.app.analysis
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TranslationMemoryDao {
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(segment: TranslationMemoryEntity)
+
+    /** Room executes list inserts transactionally; duplicate IDs abort instead of overwriting. */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(segments: List<TranslationMemoryEntity>)
+
+    @Update
+    suspend fun update(segment: TranslationMemoryEntity): Int
+
+    @Query("SELECT * FROM translation_memory_segments WHERE id = :id LIMIT 1")
+    suspend fun findById(id: String): TranslationMemoryEntity?
+
+    @Query(
+        """
+        SELECT * FROM translation_memory_segments
+        WHERE sourceLocale = :sourceLocale AND targetLocale = :targetLocale
+        ORDER BY updatedAtEpochMillis DESC, id ASC
+        """
+    )
+    fun observeLocalePair(sourceLocale: String, targetLocale: String): Flow<List<TranslationMemoryEntity>>
+
+    @Query(
+        """
+        SELECT * FROM translation_memory_segments
+        WHERE sourceLocale = :sourceLocale
+          AND targetLocale = :targetLocale
+          AND status = 'APPROVED'
+        ORDER BY updatedAtEpochMillis DESC, id ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun findApprovedCandidates(
+        sourceLocale: String,
+        targetLocale: String,
+        limit: Int
+    ): List<TranslationMemoryEntity>
+
+    @Query("UPDATE translation_memory_segments SET status = :status WHERE id = :id")
+    suspend fun updateStatus(id: String, status: String): Int
+
+    @Query("DELETE FROM translation_memory_segments WHERE id = :id")
+    suspend fun deleteById(id: String): Int
+
+    @Query("SELECT COUNT(*) FROM translation_memory_segments")
+    suspend fun count(): Int
+}

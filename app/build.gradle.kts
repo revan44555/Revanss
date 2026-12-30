@@ -1,11 +1,19 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.kapt)
 }
 
 dependencies {
     implementation("androidx.activity:activity-ktx:1.10.0")
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    kapt(libs.room.compiler)
     testImplementation("junit:junit:4.13.2")
+}
+
+kapt {
+    correctErrorTypes = true
 }
 
 android {
