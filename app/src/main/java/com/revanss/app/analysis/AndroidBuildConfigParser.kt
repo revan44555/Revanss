@@ -20,9 +20,9 @@ class AndroidBuildConfigParser {
             it.key.substringAfterLast('/') == "gradle-wrapper.properties"
         }?.value.orEmpty()
         val catalogs = ordered.filterKeys { it.endsWith("libs.versions.toml") }.values.joinToString("\n")
-        val scripts = ordered.filterKeys {
+        val scripts = stripComments(ordered.filterKeys {
             it.endsWith(".gradle") || it.endsWith(".gradle.kts")
-        }.values.joinToString("\n")
+        }.values.joinToString("\n"))
 
         val gradleVersion = capture(
             wrapper,
@@ -61,6 +61,81 @@ class AndroidBuildConfigParser {
             capture(scripts, Regex("""\bminSdk(?:Version)?\s*(?:=\s*)?["']?(\d+)""")),
             capture(scripts, Regex("""\btargetSdk(?:Version)?\s*(?:=\s*)?["']?(\d+)"""))
         )
+    }
+
+    /**
+     * Removes line and block comments while retaining quoted plugin declarations.
+     * Triple-quoted literal bodies are blanked so examples inside them are not parsed.
+     */
+    private fun stripComments(source: String): String {
+        val output = StringBuilder(source.length)
+        var index = 0
+        var quote: Char? = null
+        var tripleQuoted = false
+
+        while (index < source.length) {
+            val current = source[index]
+            if (quote != null) {
+                if (current == '\\' && !tripleQuoted && index + 1 < source.length) {
+                    output.append(current).append(source[index + 1])
+                    index += 2
+                    continue
+                }
+                if (tripleQuoted && index + 2 < source.length &&
+                    source[index] == quote && source[index + 1] == quote && source[index + 2] == quote
+                ) {
+                    output.append("   ")
+                    index += 3
+                    quote = null
+                    tripleQuoted = false
+                    continue
+                }
+                output.append(if (tripleQuoted && current != '\n') ' ' else current)
+                if (!tripleQuoted && current == quote) quote = null
+                index++
+                continue
+            }
+
+            if ((current == '\'' || current == '"') && index + 2 < source.length &&
+                source[index + 1] == current && source[index + 2] == current
+            ) {
+                quote = current
+                tripleQuoted = true
+                output.append("   ")
+                index += 3
+                continue
+            }
+            if (current == '\'' || current == '"') {
+                quote = current
+                output.append(current)
+                index++
+                continue
+            }
+            if (current == '/' && index + 1 < source.length && source[index + 1] == '/') {
+                while (index < source.length && source[index] != '\n') {
+                    output.append(' ')
+                    index++
+                }
+                continue
+            }
+            if (current == '/' && index + 1 < source.length && source[index + 1] == '*') {
+                output.append("  ")
+                index += 2
+                while (index < source.length) {
+                    if (index + 1 < source.length && source[index] == '*' && source[index + 1] == '/') {
+                        output.append("  ")
+                        index += 2
+                        break
+                    }
+                    val skipped = source[index++]
+                    output.append(if (skipped == '\n') '\n' else ' ')
+                }
+                continue
+            }
+            output.append(current)
+            index++
+        }
+        return output.toString()
     }
 
     private fun firstCapture(source: String, patterns: List<Regex>): String? =
