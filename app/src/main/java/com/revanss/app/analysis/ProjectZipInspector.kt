@@ -1,5 +1,7 @@
 package com.revanss.app.analysis
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.Locale
 import java.util.zip.ZipInputStream
@@ -21,11 +23,13 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
         val resourceDirectories: List<String>,
         val localeQualifiers: List<String>,
         val stringsXmlFiles: List<String>,
+        val resourceEntries: List<ValuesResourceParser.Entry>,
         val warnings: List<String>
     )
 
     fun inspect(input: InputStream): Report {
         val paths = linkedSetOf<String>()
+        val resourceXml = linkedMapOf<String, ByteArray>()
         val warnings = mutableListOf<String>()
         var entries = 0
         var totalBytes = 0L
@@ -40,6 +44,10 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
                 if (!entry.isDirectory) paths += path.trimEnd('/')
 
                 var entryBytes = 0L
+                val captureValuesXml = !entry.isDirectory &&
+                    path.endsWith(".xml", ignoreCase = true) &&
+                    Regex("(^|/)res/values[^/]*/").containsMatchIn(path)
+                val captured = if (captureValuesXml) ByteArrayOutputStream() else null
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {
                     val read = zip.read(buffer)
@@ -48,7 +56,9 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
                     totalBytes += read
                     require(entryBytes <= limits.maxEntryBytes) { "ZIP entry exceeds uncompressed size limit: $path" }
                     require(totalBytes <= limits.maxTotalBytes) { "ZIP exceeds total uncompressed size limit." }
+                    captured?.write(buffer, 0, read)
                 }
+                if (captured != null) resourceXml[path] = captured.toByteArray()
                 zip.closeEntry()
             }
         }
@@ -71,6 +81,12 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
         val stringsFiles = paths.filter {
             it.substringAfterLast('/') in setOf("strings.xml", "plurals.xml") && "/res/values" in "/$it"
         }.sorted()
+        val resourceEntries = mutableListOf<ValuesResourceParser.Entry>()
+        resourceXml.forEach { (path, bytes) ->
+            runCatching { ValuesResourceParser().parse(ByteArrayInputStream(bytes)) }
+                .onSuccess { resourceEntries += it }
+                .onFailure { warnings += "Could not parse values XML $path: ${it.message ?: "invalid XML"}" }
+        }
         val modules = gradleRoots.map { root -> if (root.isBlank()) ":" else ":" + root.replace('/', ':') }
 
         if (gradleRoots.isEmpty()) warnings += "No Gradle settings file found; archive may not be a project root."
@@ -78,7 +94,7 @@ class ProjectZipInspector(private val limits: Limits = Limits()) {
         if (entries == 0) warnings += "Archive contains no entries."
 
         return Report(entries, totalBytes, gradleRoots, modules.distinct(), manifests,
-            resourceDirs, locales, stringsFiles, warnings)
+            resourceDirs, locales, stringsFiles, resourceEntries, warnings)
     }
 
     private fun isSafePath(path: String): Boolean {

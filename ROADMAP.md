@@ -58,12 +58,16 @@ Legend: [x] completed · [ ] not started. Durations are planning estimates, not 
 - [ ] Identify Gradle root, modules, wrapper, AGP, Kotlin, compile/target SDK and manifests.
 - [ ] Inventory resource folders and existing locale qualifiers.
 - [ ] Parse values*/strings.xml, string arrays, plurals, formatting and translatable flags.
+
+**Progress (2026-12-30):** Added a hardened values XML parser for strings, arrays, and plural items, preserving names, values, quantity, translatable/formatted flags, and markup presence. ZIP inventory now parses bounded values XML entries and reports extracted resource entries. JVM tests cover resource types and reject DOCTYPE/external-entity payloads. Full format-placeholder validation and broader Android fixture verification remain open.
 - [ ] Scan Kotlin/Java/XML/Compose for likely hardcoded user-facing strings.
 - [ ] Classify candidates: translatable, protected, technical, duplicate, uncertain.
 - [ ] Generate source-language evidence and confidence; require confirmation if ambiguous.
 - [ ] Produce a machine-readable scan manifest and human-readable report.
 
-**Progress (2026-12-30):** Added a read-only ZIP stream inspector with path validation and entry/uncompressed-size limits, plus initial JVM tests for inventory, traversal rejection, and entry-count limits. The Android import screen now invokes the inspector and displays a basic inventory summary. This is not yet the complete Phase 2 analyzer: module parsing, XML resource semantics, hardcoded-string scanning, source-locale confidence, and full fixture verification remain open.\n\n**Exit gate:** analyzer accurately inventories a fixture project and never edits source files.
+**Progress (2026-12-30):** Added a read-only ZIP stream inspector with path validation and entry/uncompressed-size limits, plus initial JVM tests for inventory, traversal rejection, and entry-count limits. The Android import screen now invokes the inspector and displays a basic inventory summary. This is not yet the complete Phase 2 analyzer: module parsing, XML resource semantics, hardcoded-string scanning, source-locale confidence, and full fixture verification remain open.
+
+**Exit gate:** analyzer accurately inventories a fixture project and never edits source files.
 
 ## Phase 3 — Translation memory, glossary and AI localization
 
@@ -140,10 +144,12 @@ Legend: [x] completed · [ ] not started. Durations are planning estimates, not 
 
 ## Current status
 
-A native Android/Kotlin app scaffold and ZIP project picker are present. The picker now starts a read-only ZIP inventory scan. A first ZIP inspector and JVM tests have been added, but neither the Android build nor unit tests have been executed in this environment; Phase 1 and Phase 2 remain in progress and their exit gates are not met. No AI provider, isolated build worker, or APK pipeline has been implemented yet.
+A native Android/Kotlin app scaffold and ZIP project picker are present. The picker now starts a read-only ZIP inventory scan, including bounded values XML parsing. Initial JVM tests cover ZIP inventory and values resource parsing, but neither the Android build nor unit tests have been executed in this environment; Phase 1 and Phase 2 remain in progress and their exit gates are not met. No AI provider, isolated build worker, or APK pipeline has been implemented yet.
 
 ## Update log
 
 - 2026-12-30: Added mandatory roadmap execution/status integrity and cohesive batch delivery rules: related code/tests/docs are grouped into one reviewed commit/push; avoid unnecessary tiny commits and unnecessary GitHub Actions workflows.
-- 2026-12-30: Started Phase 1 with a native Kotlin Android app scaffold and ZIP project picker; build verification remains pending.\n- 2026-12-30: Added a read-only ZIP inventory inspector, basic resource/locale/manifest detection, import-screen scan summary, and initial JVM tests; execution of build/tests remains pending.
+- 2026-12-30: Started Phase 1 with a native Kotlin Android app scaffold and ZIP project picker; build verification remains pending.
+- 2026-12-30: Added a read-only ZIP inventory inspector, basic resource/locale/manifest detection, import-screen scan summary, and initial JVM tests; execution of build/tests remains pending.
+- 2026-12-30: Added secure values XML parsing for strings, arrays and plurals, integrated it into ZIP inventory, and expanded JVM test coverage; execution remains pending.
 - 2026-12-30: Replaced screen OCR/overlay roadmap with source-first Android game localization, AI glossary translation, validation, and APK build pipeline.

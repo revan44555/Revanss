@@ -44,6 +44,8 @@ class MainActivity : Activity() {
                         append("\n")
                         append(getString(R.string.scan_resource_dirs, report.resourceDirectories.size))
                         append("\n")
+                        append(getString(R.string.scan_resource_entries, report.resourceEntries.size))
+                        append("\n")
                         append(getString(R.string.scan_locales, report.localeQualifiers.joinToString().ifBlank { "—" }))
                         if (report.warnings.isNotEmpty()) {
                             append("\n\n")

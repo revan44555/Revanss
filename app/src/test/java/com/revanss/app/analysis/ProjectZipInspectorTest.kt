@@ -17,13 +17,15 @@ class ProjectZipInspectorTest {
             "settings.gradle.kts" to "include(\":app\")",
             "app/src/main/AndroidManifest.xml" to "<manifest/>",
             "app/src/main/res/values/strings.xml" to "<resources/>",
-            "app/src/main/res/values-tr/strings.xml" to "<resources/>"
+            "app/src/main/res/values-tr/strings.xml" to "<resources><string name=\"hello\">Merhaba</string></resources>"
         ))
         assertEquals(listOf(""), report.gradleRoots)
         assertTrue(report.manifests.contains("app/src/main/AndroidManifest.xml"))
         assertTrue(report.localeQualifiers.contains("tr"))
         assertEquals(2, report.stringsXmlFiles.size)
         assertTrue(report.modules.contains(":"))
+        assertEquals(1, report.resourceEntries.size)
+        assertEquals("Merhaba", report.resourceEntries.single().value)
     }
 
     @Test
