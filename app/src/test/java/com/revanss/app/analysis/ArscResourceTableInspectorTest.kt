@@ -2,6 +2,7 @@ package com.revanss.app.analysis
 
 import com.reandroid.arsc.chunk.TableBlock
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -26,6 +27,16 @@ class ArscResourceTableInspectorTest {
         assertEquals("STRING", resource.variants.single().valueType)
         assertEquals("Example Game", resource.variants.single().text)
         assertTrue(resource.resourceId.startsWith("0x7f"))
+    }
+
+    @Test
+    fun namesPluralQuantitiesAndArrayIndices() {
+        assertEquals("other", arscMapKeyName("plurals", 0x01000004))
+        assertEquals("zero", arscMapKeyName("plurals", 0x01000005))
+        assertEquals("one", arscMapKeyName("plurals", 0x01000006))
+        assertEquals("item_0", arscMapKeyName("array", 0x01000001))
+        assertEquals("item_1", arscMapKeyName("array", 0x01000002))
+        assertNull(arscMapKeyName("string", 0x01000006))
     }
 
     @Test
