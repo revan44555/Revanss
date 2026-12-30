@@ -1,22 +1,23 @@
 package com.revanss.app
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.widget.Button
 import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import com.revanss.app.analysis.ProjectZipInspector
 import kotlin.concurrent.thread
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private lateinit var selectedProjectText: TextView
     private lateinit var scanSummaryText: TextView
     private var scanGeneration = 0
 
     private val projectPicker = registerForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+        ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         val currentGeneration = ++scanGeneration
         if (uri == null) {
