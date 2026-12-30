@@ -42,6 +42,25 @@ class ProjectZipInspectorTest {
     }
 
     @Test
+    fun buildsStableManifestEntriesAcrossLocaleFolders() {
+        val report = inspector.inspect(zipOf(
+            "app/src/main/res/values/strings.xml" to
+                """<resources><string name="title">Game title</string></resources>""",
+            "app/src/main/res/values-tr/strings.xml" to
+                """<resources><string name="title">Oyun başlığı</string></resources>""",
+            "app/src/main/java/Screen.kt" to """Text("Start game")"""
+        ))
+
+        val resourceItems = report.scanManifest.resources
+        assertEquals(2, resourceItems.size)
+        assertEquals(resourceItems[0].id, resourceItems[1].id)
+        assertEquals(setOf(null, "tr"), resourceItems.map { it.locale }.toSet())
+        assertEquals(1, report.scanManifest.sourceStrings.size)
+        assertTrue(report.scanManifest.sourceStrings.single().id.startsWith("src-"))
+        assertTrue(report.scanManifest.toJson().contains("\"sourceStrings\":["))
+    }
+
+    @Test
     fun resolvesCustomModuleProjectDirectory() {
         val report = inspector.inspect(zipOf(
             "settings.gradle" to "include ':app', ':engine'\nproject(':engine').projectDir = file('modules/engine')"

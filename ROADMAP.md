@@ -36,7 +36,7 @@ flowchart LR
 - Never bypass DRM, anti-cheat, anti-tamper, licensing, or signature checks.
 - Every implementation batch updates this roadmap alongside the relevant code and tests.
 - Related implementation, tests, and documentation should ship as one reviewed commit where practical.
-- Android CI is available only through manual workflow dispatch; routine pushes do not start Actions.
+- Android CI runs automatically on pushes to `main` and also supports manual workflow dispatch.
 
 ## Execution contract
 
@@ -104,7 +104,8 @@ flowchart LR
 - Added a conservative hardcoded UI-string candidate scanner for Android XML `text`/`hint`/`contentDescription` attributes and common Kotlin/Java Compose/View text sinks. ZIP inventory scans only source-tree Kotlin/Java and layout XML files, with configurable source-file and aggregate-byte budgets; results include path, line, UI sink, confidence, and reason. The import summary displays the candidate count. Scanner and ZIP integration tests are added but have not yet run in CI.
 - Scanner follow-up: fixed a regex-list syntax error found during source review and added filtering for full-line XML comments plus full-line Kotlin/Java line and block comments, preserving reported line numbers. Regression tests cover commented-out UI examples. These latest commits have not yet been run through Android CI; inline comments and complex lexical constructs remain outside the scanner's regex-based guarantees.
 - Added conservative candidate classification for likely translatable text, standalone protected placeholders, technical values, repeated values across scanned files, and uncertain short/all-uppercase values. The import summary now shows per-classification counts. These are heuristics for review, not automatic translation decisions; classification and duplicate-detection tests are committed but await CI execution.
-- Android CI Run #5 passed JVM unit tests and debug APK assembly at commit `f6fea7f`. The subsequent hardcoded-string scanner changes are newer and still require a fresh manual CI run.
+- Scan manifest foundation: resource records retain source file and locale, and receive deterministic IDs based on the logical resource key so locale variants share identity. Hardcoded source candidates receive location-based IDs. The report exposes a versioned manifest model and JSON serializer; the import summary displays manifest counts, and the Android client exports JSON through the system document picker. Added unit and ZIP integration tests; CI verification is pending.
+- Android CI Run #5 passed JVM unit tests and debug APK assembly at commit `f6fea7f`. Automatic push triggering was enabled at commit `56a5e16`; Run #6 was created for that commit. The scanner and manifest changes committed afterward still require CI verification.
 
 **Exit gate:** accurately inventory a fixture project without modifying source files.
 
@@ -185,7 +186,7 @@ flowchart LR
 
 ## Current status
 
-**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, and first-pass hardcoded UI-string scanner are present. Android CI Run #5 verified the pre-scanner code with passing JVM tests and debug APK assembly; the newer scanner integration still needs a fresh CI run. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
+**Phase 1 and Phase 2 are in progress.** The Kotlin client scaffold, ZIP picker, read-only inventory, values XML parser, first-pass hardcoded UI-string scanner, and in-memory scan manifest are present. Android CI Run #5 verified the pre-scanner code; automatic push CI was enabled afterward and the newer scanner/manifest code is awaiting a passing run. Neither phase exit gate has been met. AI translation, isolated build worker, and APK delivery are not implemented.
 
 ## Update log
 
@@ -195,7 +196,10 @@ flowchart LR
 - **2026-12-30** — Hardened Gradle metadata scanning against commented-out and triple-quoted example declarations; regression test added, execution pending.
 - **2026-12-30** — Expanded Gradle plugin version detection for Kotlin/Groovy plugin declarations and legacy classpaths; added regression tests, not yet executed.
 
-- **2026-12-30** — Made Android CI manual-only and added Gradle/AGP/Kotlin/SDK metadata discovery; JVM tests and build have not yet been executed.\n- **2026-12-30** — Refreshed README and roadmap presentation; corrected implementation status and consolidated analyzer progress without changing completion checkboxes.
+- **2026-12-30** — Added Gradle/AGP/Kotlin/SDK metadata discovery; JVM tests and build have not yet been executed.
+- **2026-12-30** — Enabled Android CI on every push to `main`, retaining manual dispatch.
+- **2026-12-30** — Added deterministic scan-manifest IDs, locale-aware resource records, JSON serialization, and regression tests; CI verification is pending.
+- **2026-12-30** — Refreshed README and roadmap presentation; corrected implementation status and consolidated analyzer progress without changing completion checkboxes.
 - **2026-12-30** — Added a bounded, best-effort hardcoded UI-string scanner for XML/Kotlin/Java and ZIP-level integration tests; CI verification is pending.
 - **2026-12-30** — Android CI Run #5 passed JVM unit tests and debug APK assembly at commit `f6fea7f`.
 - **2026-12-30** — Added secure values XML parsing for strings, arrays, and plurals; integrated it into ZIP inventory and expanded JVM test coverage. Execution remains pending.

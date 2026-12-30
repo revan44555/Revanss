@@ -32,6 +32,7 @@ class ProjectZipInspector(
         val stringsXmlFiles: List<String>,
         val resourceEntries: List<ValuesResourceParser.Entry>,
         val hardcodedStringCandidates: List<HardcodedStringScanner.Candidate>,
+        val scanManifest: ScanManifest,
         val warnings: List<String>
     )
 
@@ -145,9 +146,40 @@ class ProjectZipInspector(
         }.sorted()
 
         val resourceEntries = mutableListOf<ValuesResourceParser.Entry>()
+        val manifestResources = mutableListOf<ScanManifest.ResourceItem>()
         resourceXml.forEach { (path, bytes) ->
             runCatching { ValuesResourceParser().parse(ByteArrayInputStream(bytes)) }
-                .onSuccess { resourceEntries += it }
+                .onSuccess { entriesForFile ->
+                    resourceEntries += entriesForFile
+                    val segments = path.split('/')
+                    val resIndex = segments.indexOf("res")
+                    val valuesFolder = segments.getOrNull(resIndex + 1).orEmpty()
+                    val locale = if (valuesFolder.startsWith("values-")) {
+                        extractLocaleQualifier(valuesFolder.removePrefix("values-"))
+                    } else null
+                    val logicalRoot = if (resIndex >= 0) {
+                        segments.take(resIndex) + listOf("res", "values")
+                    } else {
+                        segments.dropLast(1)
+                    }
+                    entriesForFile.forEach { entry ->
+                        val logicalKey = (logicalRoot + listOf(
+                            entry.kind.name, entry.name, entry.quantity.orEmpty()
+                        )).joinToString("/")
+                        manifestResources += ScanManifest.ResourceItem(
+                            id = ScanManifest.resourceId(logicalKey),
+                            path = path,
+                            locale = locale,
+                            name = entry.name,
+                            kind = entry.kind.name,
+                            value = entry.value,
+                            translatable = entry.translatable,
+                            formatted = entry.formatted,
+                            quantity = entry.quantity,
+                            hasMarkup = entry.hasMarkup
+                        )
+                    }
+                }
                 .onFailure { warnings += "Could not parse values XML $path: ${it.message ?: "invalid XML"}" }
         }
 
@@ -196,10 +228,29 @@ class ProjectZipInspector(
         if (manifests.isEmpty()) warnings += "No AndroidManifest.xml found."
         if (entries == 0) warnings += "Archive contains no entries."
 
+        val manifestSourceStrings = hardcodedCandidates.map { candidate ->
+            ScanManifest.SourceStringItem(
+                id = ScanManifest.sourceStringId(
+                    candidate.path, candidate.line, candidate.attribute, candidate.value
+                ),
+                path = candidate.path,
+                line = candidate.line,
+                attribute = candidate.attribute,
+                value = candidate.value,
+                confidence = candidate.confidence.name,
+                classification = candidate.classification.name,
+                reason = candidate.reason
+            )
+        }
+        val scanManifest = ScanManifest(
+            resources = manifestResources,
+            sourceStrings = manifestSourceStrings
+        )
+
         return Report(
             entries, totalBytes, gradleRoots, modules.toList().sorted(), moduleDirectories,
             buildConfig, manifests, resourceDirs, locales, stringsFiles, resourceEntries,
-            hardcodedCandidates, warnings
+            hardcodedCandidates, scanManifest, warnings
         )
     }
 

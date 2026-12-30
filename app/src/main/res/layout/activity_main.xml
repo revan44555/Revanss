@@ -35,6 +35,13 @@
             android:layout_marginTop="32dp"
             android:text="@string/import_project" />
 
+        <Button
+            android:id="@+id/exportManifestButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/export_scan_manifest" />
+
         <TextView
             android:id="@+id/selectedProjectText"
             android:layout_width="match_parent"

@@ -14,18 +14,45 @@ import kotlin.concurrent.thread
 class MainActivity : ComponentActivity() {
     private lateinit var selectedProjectText: TextView
     private lateinit var scanSummaryText: TextView
+    private lateinit var exportManifestButton: Button
+    private var latestManifestJson: String? = null
     private var scanGeneration = 0
+
+    private val manifestExporter = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val json = latestManifestJson
+        if (uri != null && json != null) {
+            runCatching {
+                contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                    it.write(json)
+                } ?: error("The selected destination could not be opened.")
+            }.onSuccess {
+                scanSummaryText.append("\n")
+                scanSummaryText.append(getString(R.string.manifest_exported))
+            }.onFailure { error ->
+                scanSummaryText.append("\n")
+                scanSummaryText.append(
+                    getString(R.string.manifest_export_failed, error.message ?: getString(R.string.unknown_error))
+                )
+            }
+        }
+    }
 
     private val projectPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         val currentGeneration = ++scanGeneration
         if (uri == null) {
+            latestManifestJson = null
+            exportManifestButton.isEnabled = false
             selectedProjectText.text = getString(R.string.no_project_selected)
             scanSummaryText.text = ""
             return@registerForActivityResult
         }
 
+        latestManifestJson = null
+        exportManifestButton.isEnabled = false
         persistReadPermission(uri)
         val name = queryDisplayName(uri) ?: uri.lastPathSegment ?: getString(R.string.unknown_file)
         selectedProjectText.text = getString(R.string.project_selected, name)
@@ -39,6 +66,8 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed || currentGeneration != scanGeneration) return@runOnUiThread
                 result.onSuccess { report ->
+                    latestManifestJson = report.scanManifest.toJson()
+                    exportManifestButton.isEnabled = true
                     val config = report.buildConfig
                     scanSummaryText.text = buildString {
                         append(getString(R.string.scan_complete, report.entryCount))
@@ -59,6 +88,8 @@ class MainActivity : ComponentActivity() {
                         append("\n")
                         append(getString(R.string.scan_resource_entries, report.resourceEntries.size))
                         append("\n")
+                        append("Scan manifest: ${report.scanManifest.resources.size} resources · ${report.scanManifest.sourceStrings.size} source strings")
+                        append("\n")
                         val classifications = report.hardcodedStringCandidates.groupingBy { it.classification }.eachCount()
                         append("Hardcoded UI candidates: ${report.hardcodedStringCandidates.size}")
                         append(" · translatable: ${classifications[com.revanss.app.analysis.HardcodedStringScanner.Classification.TRANSLATABLE] ?: 0}")
@@ -74,6 +105,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }.onFailure { error ->
+                    latestManifestJson = null
+                    exportManifestButton.isEnabled = false
                     scanSummaryText.text = getString(
                         R.string.scan_failed,
                         error.message ?: getString(R.string.unknown_error)
@@ -88,6 +121,12 @@ class MainActivity : ComponentActivity() {
         setContentView(R.layout.activity_main)
         selectedProjectText = findViewById(R.id.selectedProjectText)
         scanSummaryText = findViewById(R.id.scanSummaryText)
+        exportManifestButton = findViewById(R.id.exportManifestButton)
+        exportManifestButton.setOnClickListener {
+            if (latestManifestJson != null) {
+                manifestExporter.launch("revanss-scan-manifest.json")
+            }
+        }
         findViewById<Button>(R.id.importProjectButton).setOnClickListener {
             projectPicker.launch(arrayOf("application/zip", "application/x-zip-compressed"))
         }

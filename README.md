@@ -42,7 +42,8 @@ flowchart LR
 - **Project inspection:** read-only ZIP inventory with path and size limits.
 - **Resource parsing:** secure parsing for strings, string arrays, integer arrays, and plurals, integrated into the inventory report.
 - **Hardcoded text discovery:** first-pass scanner for common XML/Kotlin/Java UI text sinks, with bounded source scanning, confidence labels, and heuristic translatable/protected/technical/duplicate/uncertain classifications.
-- **Verification:** Android CI Run #5 passed JVM unit tests and debug APK assembly before the latest scanner changes; the latest scanner changes still need CI verification.
+- **Scan manifest:** deterministic resource/source-string IDs and a versioned JSON manifest are generated from each inspection; locale variants of the same logical resource share an ID. The Android client can export the manifest through the system document picker.
+- **Verification:** Android CI now runs on every push to `main` and remains manually dispatchable. The latest run is pending; the scanner and manifest changes require a passing run before verification is claimed.
 
 <sub>Phase 1 and Phase 2 are in progress. Their exit gates have not been met.</sub>
 

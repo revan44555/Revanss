@@ -4,6 +4,9 @@
     <string name="welcome_title">Game localization workspace</string>
     <string name="welcome_description">Import an Android game source project to begin inspecting its resources and preparing a Turkish localization.</string>
     <string name="import_project">Choose ZIP project</string>
+    <string name="export_scan_manifest">Export scan manifest (JSON)</string>
+    <string name="manifest_exported">Scan manifest exported.</string>
+    <string name="manifest_export_failed">Could not export scan manifest: %1$s</string>
     <string name="no_project_selected">No project selected yet.</string>
     <string name="project_selected">Selected project: %1$s</string>
     <string name="unknown_file">Unknown file</string>
