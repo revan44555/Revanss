@@ -4,7 +4,7 @@ import java.io.Writer
 
 /** Deterministic XML 1.0 writer for the TMX/XLIFF exporters. */
 internal class SafeXmlSerializer {
-    private val prefixes = linkedMapOf<String, String>()
+    private val prefixes = linkedMapOf(XML_NAMESPACE to "xml")
     private val declared = mutableSetOf<String>()
     private val elements = ArrayDeque<String>()
     private var output: Writer? = null
