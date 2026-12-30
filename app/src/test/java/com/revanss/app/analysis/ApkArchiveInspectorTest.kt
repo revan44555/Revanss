@@ -7,6 +7,8 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
+import java.io.DataOutputStream
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -123,20 +125,69 @@ class ApkArchiveInspectorTest {
 
     @Test
     fun rejectsDuplicateEntryNames() {
-        val bytes = ByteArrayOutputStream().also { output ->
-            ZipOutputStream(output).use { zip ->
-                listOf(byteArrayOf(1), byteArrayOf(2)).forEach { content ->
-                    zip.putNextEntry(ZipEntry("classes.dex"))
-                    zip.write(content)
-                    zip.closeEntry()
-                }
-            }
-        }.toByteArray()
+        val bytes = duplicateNameZip()
         val error = runCatching {
             ApkArchiveInspector().inspect(ByteArrayInputStream(bytes))
         }.exceptionOrNull()
         assertTrue(error is ApkArchiveInspector.InspectionException)
         assertTrue(error?.message.orEmpty().contains("Duplicate"))
+    }
+
+
+    private fun duplicateNameZip(): ByteArray {
+        val name = "classes.dex".toByteArray()
+        val contents = listOf(byteArrayOf(1), byteArrayOf(2))
+        val output = ByteArrayOutputStream()
+        val data = DataOutputStream(output)
+        val central = mutableListOf<Pair<Long, Pair<Long, ByteArray>>>()
+
+        contents.forEach { content ->
+            val crc = CRC32().apply { update(content) }.value
+            val offset = output.size().toLong()
+            data.writeIntLe(0x04034b50)
+            data.writeShortLe(20); data.writeShortLe(0); data.writeShortLe(0)
+            data.writeShortLe(0); data.writeShortLe(0)
+            data.writeIntLe(crc.toInt())
+            data.writeIntLe(content.size); data.writeIntLe(content.size)
+            data.writeShortLe(name.size); data.writeShortLe(0)
+            data.write(name); data.write(content)
+            central += offset to (crc to content)
+        }
+
+        val centralOffset = output.size()
+        central.forEach { (offset, crcAndContent) ->
+            val (crc, content) = crcAndContent
+            data.writeIntLe(0x02014b50)
+            data.writeShortLe(20); data.writeShortLe(20)
+            data.writeShortLe(0); data.writeShortLe(0)
+            data.writeShortLe(0); data.writeShortLe(0)
+            data.writeIntLe(crc.toInt())
+            data.writeIntLe(content.size); data.writeIntLe(content.size)
+            data.writeShortLe(name.size); data.writeShortLe(0); data.writeShortLe(0)
+            data.writeShortLe(0); data.writeShortLe(0)
+            data.writeIntLe(0); data.writeIntLe(offset.toInt())
+            data.write(name)
+        }
+        val centralSize = output.size() - centralOffset
+        data.writeIntLe(0x06054b50)
+        data.writeShortLe(0); data.writeShortLe(0)
+        data.writeShortLe(contents.size); data.writeShortLe(contents.size)
+        data.writeIntLe(centralSize); data.writeIntLe(centralOffset)
+        data.writeShortLe(0)
+        data.flush()
+        return output.toByteArray()
+    }
+
+    private fun DataOutputStream.writeShortLe(value: Int) {
+        writeByte(value and 0xff)
+        writeByte((value ushr 8) and 0xff)
+    }
+
+    private fun DataOutputStream.writeIntLe(value: Int) {
+        writeByte(value and 0xff)
+        writeByte((value ushr 8) and 0xff)
+        writeByte((value ushr 16) and 0xff)
+        writeByte((value ushr 24) and 0xff)
     }
 
     private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray =
