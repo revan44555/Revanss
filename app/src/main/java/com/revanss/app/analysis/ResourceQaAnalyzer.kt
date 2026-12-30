@@ -122,6 +122,7 @@ class ResourceQaAnalyzer {
         val printfSignature = if (positionalPrintf) printf.sorted() else printf
         return printfSignature + messageFormat.sorted()
     }
+
     /**
      * Scans ICU MessageFormat arguments without mistaking selector message bodies or
      * apostrophe-quoted braces for argument placeholders.
@@ -204,14 +205,13 @@ class ResourceQaAnalyzer {
             val typeStart = cursor
             while (cursor < value.length && value[cursor].isLetter()) cursor++
             val type = value.substring(typeStart, cursor)
+            if (type.isNotEmpty()) signatures += "{$name,$type}" else signatures += "{$name}"
             if (type == "plural" || type == "select" || type == "selectordinal") {
-                signatures += "{$name,$type}"
                 while (cursor < value.length && value[cursor].isWhitespace()) cursor++
                 if (cursor < value.length && value[cursor] == ',') cursor++
                 return scanComplexStyle(cursor)
             }
 
-            signatures += "{$name}"
             return skipSimpleArgument(cursor)
         }
 
