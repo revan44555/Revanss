@@ -82,6 +82,7 @@ class ProjectZipInspector(
                 } else null
 
                 var entryBytes = 0L
+                var sourceEntryCapturedBytes = 0L
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {
                     val read = zip.read(buffer)
@@ -94,9 +95,14 @@ class ProjectZipInspector(
                         val isSourceCapture = canCaptureSource && !captureValuesXml &&
                             !captureSettings && !captureBuildConfig
                         if (isSourceCapture) {
-                            val remaining = (limits.maxSourceScanBytes - capturedSourceBytes).coerceAtLeast(0)
+                            val remaining = (
+                                limits.maxSourceScanBytes - capturedSourceBytes - sourceEntryCapturedBytes
+                            ).coerceAtLeast(0)
                             val allowed = minOf(read.toLong(), remaining).toInt()
-                            if (allowed > 0) captured.write(buffer, 0, allowed)
+                            if (allowed > 0) {
+                                captured.write(buffer, 0, allowed)
+                                sourceEntryCapturedBytes += allowed
+                            }
                             if (allowed < read) {
                                 warnings += "Source scan byte limit reached; remaining content skipped: $path"
                             }
