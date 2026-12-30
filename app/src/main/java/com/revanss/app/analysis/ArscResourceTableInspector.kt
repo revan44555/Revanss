@@ -1,7 +1,7 @@
 package com.revanss.app.analysis
 
 import com.reandroid.arsc.chunk.TableBlock
-import com.reandroid.arsc.value.DataType
+import com.reandroid.arsc.value.ValueType
 import java.io.ByteArrayInputStream
 
 /** Bounded adapter around ARSCLib for read-only resources.arsc discovery. */
@@ -42,8 +42,10 @@ class ArscResourceTableInspector(
         try {
             table.readBytes(ByteArrayInputStream(bytes))
         } catch (error: Exception) {
-            throw ParseException("ARSCLib could not decode resources.arsc: " +
-                (error.message ?: "invalid table"), error)
+            throw ParseException(
+                "ARSCLib could not decode resources.arsc: " + (error.message ?: "invalid table"),
+                error
+            )
         }
 
         val resources = mutableListOf<Resource>()
@@ -68,8 +70,8 @@ class ArscResourceTableInspector(
                 configurations += config?.toString()?.ifBlank { "default" } ?: "unknown"
 
                 val value = entry.resValue
-                if (value != null && value.dataType == DataType.STRING) {
-                    val text = value.dataAsString
+                if (value != null && value.valueType == ValueType.STRING) {
+                    val text = value.getValueAsString().orEmpty()
                     if (appendValue(text, scalarValues, warnings, totalCharacters)) {
                         totalValues++
                         totalCharacters += text.length
@@ -84,17 +86,18 @@ class ArscResourceTableInspector(
                             warnings += "Decoded value budget reached; resource inventory is partial."
                             break
                         }
+                        val valueType = map.valueType
                         val text = when {
-                            map.dataType == DataType.STRING -> map.dataAsString
-                            map.dataType?.isReference == true -> resolveStringReference(table, map.data)
+                            valueType == ValueType.STRING -> map.getValueAsString()
+                            valueType?.isReference() == true -> resolveStringReference(table, map.data)
                             else -> null
                         }
                         if (text != null && text.length <= maxDecodedCharacters - totalCharacters) {
-                            complexItems += ComplexItem(map.nameId, map.dataType?.name ?: "unknown", text)
+                            complexItems += ComplexItem(map.nameId, valueType?.name ?: "unknown", text)
                             totalValues++
                             totalCharacters += text.length
                         } else {
-                            complexItems += ComplexItem(map.nameId, map.dataType?.name ?: "unknown", null)
+                            complexItems += ComplexItem(map.nameId, valueType?.name ?: "unknown", null)
                         }
                     }
                 }
@@ -136,7 +139,7 @@ class ArscResourceTableInspector(
         runCatching {
             table.resolveReference(resourceId).firstNotNullOfOrNull { entry ->
                 val value = entry.resValue
-                if (value?.dataType == DataType.STRING) value.dataAsString else null
+                if (value?.valueType == ValueType.STRING) value.getValueAsString() else null
             }
         }.getOrNull()
 }
