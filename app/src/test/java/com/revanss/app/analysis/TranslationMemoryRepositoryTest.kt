@@ -144,6 +144,22 @@ class TranslationMemoryRepositoryTest {
         assertEquals(listOf("approved-tr"), result.map { it.id })
     }
 
+    @Test
+    fun rejectingASegmentRemovesItFromApprovedMatches() = runBlocking {
+        val segment = TranslationMemoryEngine.Segment(
+            id = "reject-me", sourceLocale = "en", targetLocale = "tr",
+            sourceText = "Hello", targetText = "Merhaba",
+            status = TranslationMemoryEngine.Status.APPROVED
+        )
+        val repository = TranslationMemoryRepository(
+            FakeTranslationMemoryDao(listOf(TranslationMemoryEntityMapper.fromSegment(segment)))
+        )
+        val query = TranslationMemoryEngine.Query(sourceLocale = "en", targetLocale = "tr", sourceText = "Hello")
+        assertEquals(1, repository.findMatches(query).size)
+        repository.setStatus("reject-me", TranslationMemoryEngine.Status.REJECTED)
+        assertTrue(repository.findMatches(query).isEmpty())
+    }
+
     private class FakeTranslationMemoryDao(
         rows: List<TranslationMemoryEntity>
     ) : TranslationMemoryDao {
