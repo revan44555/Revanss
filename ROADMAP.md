@@ -276,6 +276,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Build tooling: migrated Room annotation processing from kapt to KSP (`com.google.devtools.ksp` 2.0.21-1.0.28, matching Kotlin 2.0.21). The kapt plugin and its `correctErrorTypes` block were removed; `ksp(libs.room.compiler)` replaces `kapt(libs.room.compiler)`. Verified locally with `testDebugUnitTest`, `lintDebug` and `assembleDebug`.
+
 - **2026-12-31** — Build cleanup: moved the hardcoded `activity-ktx`, ARSCLib and JUnit coordinates from `app/build.gradle.kts` into the `gradle/libs.versions.toml` version catalog so all dependencies are version-managed in one place. No dependency versions changed.
 
 - **2026-12-31** — Parser hardening batch: `SafeXmlPullParser` and `ValuesResourceParser` now treat parser feature/attribute toggles as optional so unsupported Expat features cannot break parsing on device; `ValuesResourceParser` additionally reads bounded input, decodes UTF-8/UTF-16 with BOM detection, and rejects DOCTYPE declarations up front as the safety net. Regression tests added for UTF-16 input and case-insensitive DOCTYPE rejection. Local `testDebugUnitTest`, `lintDebug` and `assembleDebug` verification follows in CI.

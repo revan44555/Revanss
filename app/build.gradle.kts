@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    id("org.jetbrains.kotlin.kapt")
+    alias(libs.plugins.ksp)
 }
 
 dependencies {
@@ -9,12 +9,8 @@ dependencies {
     implementation(libs.arsclib)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    kapt(libs.room.compiler)
+    ksp(libs.room.compiler)
     testImplementation(libs.junit)
-}
-
-kapt {
-    correctErrorTypes = true
 }
 
 android {
