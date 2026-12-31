@@ -403,6 +403,45 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
+            android:text="@string/project_title"
+            android:textColor="@color/revanss_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/projectNameInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/project_name_hint"
+            android:inputType="text"
+            android:textColor="@color/revanss_primary"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/saveProjectButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/revanss_surface_high"
+            android:text="@string/project_save"
+            android:textAllCaps="false"
+            android:textColor="@color/revanss_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/projectMetadataText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/project_metadata_empty"
+            android:textColor="@color/revanss_text_secondary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
             android:gravity="center"
             android:text="@string/next_steps"
             android:textColor="@color/revanss_text_secondary"
