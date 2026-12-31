@@ -195,6 +195,15 @@
     <string name="settings_model_search">Search models…</string>
     <string name="settings_model_selected">Model selected: %1$s</string>
     <string name="provider_models_failed">Could not fetch models: %1$s</string>
+    <string name="settings_diagnostics_section">DIAGNOSTICS</string>
+    <string name="settings_diagnostics_description">App status and configuration summary. Contains no API key. Copy it or save it to a file and share it with bug reports.</string>
+    <string name="settings_copy_diagnostics">Copy diagnostics</string>
+    <string name="settings_save_diagnostics">Save diagnostics file</string>
+    <string name="settings_diagnostics_copied">Diagnostics copied to clipboard.</string>
+    <string name="settings_diagnostics_saved">Diagnostics saved to the selected file.</string>
+    <string name="settings_diagnostics_failed">Could not collect diagnostics: %1$s</string>
+    <string name="provider_keystore_failed">Could not store the key securely: %1$s</string>
+    <string name="project_save_failed">Could not save project metadata: %1$s</string>
     <string name="unknown_file">Unknown file</string>
     <string name="unknown_error">Unknown error</string>
     <string name="next_steps">Read-only inspection · Original APK stays untouched · Build and signing are planned for a later phase</string>

@@ -224,5 +224,41 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/Revanss_Text_Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_diagnostics_section" />
+
+            <TextView
+                style="@style/Revanss_Text_Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/settings_diagnostics_description" />
+
+            <Button
+                android:id="@+id/copyDiagnosticsButton"
+                style="@style/Revanss_Button_Secondary"
+                android:layout_width="match_parent"
+                android:layout_marginTop="12dp"
+                android:text="@string/settings_copy_diagnostics" />
+
+            <Button
+                android:id="@+id/saveDiagnosticsButton"
+                style="@style/Revanss_Button_Secondary"
+                android:layout_width="match_parent"
+                android:layout_marginTop="12dp"
+                android:text="@string/settings_save_diagnostics" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
