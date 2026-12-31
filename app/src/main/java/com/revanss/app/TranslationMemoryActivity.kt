@@ -390,7 +390,7 @@ class TranslationMemoryActivity : ComponentActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            setBackgroundColor(getColor(R.color.revanss_surface_high))
+            setBackgroundResource(R.drawable.bg_card)
         }
         card.addView(TextView(this).apply {
             text = "${segment.sourceText}\n→ ${segment.targetText}\n${segment.status}"

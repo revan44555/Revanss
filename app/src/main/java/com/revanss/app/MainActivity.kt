@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.app.AlertDialog
@@ -41,8 +42,6 @@ import android.widget.Toast
 
 class MainActivity : ComponentActivity() {
     private lateinit var selectedApkText: TextView
-    private lateinit var projectNameInput: EditText
-    private lateinit var projectMetadataText: TextView
     private var storedSourceLocale: String? = null
     private lateinit var apkSummaryText: TextView
     private lateinit var apkProgressBar: ProgressBar
@@ -144,8 +143,6 @@ class MainActivity : ComponentActivity() {
         apkSummaryText = findViewById(R.id.apkSummaryText)
         patchSummaryText = findViewById(R.id.patchSummaryText)
         qaFindingsText = findViewById(R.id.qaFindingsText)
-        projectNameInput = findViewById(R.id.projectNameInput)
-        projectMetadataText = findViewById(R.id.projectMetadataText)
         apkProgressBar = findViewById(R.id.apkProgressBar)
         apkStepsContainer = findViewById(R.id.apkStepsContainer)
         stepLabels = listOf(
@@ -170,15 +167,8 @@ class MainActivity : ComponentActivity() {
         findViewById<Button>(R.id.glossaryButton).setOnClickListener {
             startActivity(Intent(this, GlossaryActivity::class.java))
         }
-        findViewById<Button>(R.id.providerSettingsButton).setOnClickListener {
-            startActivity(Intent(this, ProviderSettingsActivity::class.java))
-        }
-        findViewById<Button>(R.id.saveProjectButton).setOnClickListener {
-            lifecycleScope.launch {
-                projectMetadataRepository.saveProjectName(projectNameInput.text.toString())
-                Toast.makeText(this@MainActivity, getString(R.string.project_saved), Toast.LENGTH_LONG).show()
-                loadProjectMetadata()
-            }
+        findViewById<ImageButton>(R.id.settingsButton).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<Button>(R.id.loadExistingValuesButton).setOnClickListener {
             existingValuesLauncher.launch(arrayOf("application/xml", "text/xml", "application/octet-stream"))
@@ -206,21 +196,6 @@ class MainActivity : ComponentActivity() {
             storedSourceLocale = metadata.sourceLocale.takeIf { metadata.sourceLocaleConfirmed }
             if (restoreConfirmation) {
                 confirmedSourceLocale = storedSourceLocale
-            }
-            if (projectNameInput.text.toString() != metadata.projectName) {
-                projectNameInput.setText(metadata.projectName)
-            }
-            projectMetadataText.text = buildString {
-                append(
-                    getString(
-                        R.string.project_source_locale,
-                        storedSourceLocale ?: getString(R.string.project_not_confirmed)
-                    )
-                )
-                if (metadata.lastScanSummary.isNotBlank()) {
-                    append('\n')
-                    append(getString(R.string.project_last_scan, metadata.lastScanSummary))
-                }
             }
         }
     }

@@ -190,7 +190,7 @@ class GlossaryActivity : ComponentActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            setBackgroundColor(getColor(R.color.revanss_surface_high))
+            setBackgroundResource(R.drawable.bg_card)
         }
         val details = buildString {
             append(entry.sourceTerm).append(" → ").append(entry.targetTerm)
