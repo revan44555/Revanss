@@ -9,7 +9,7 @@ open class TranslationMemoryEngine {
     private val resourceQaAnalyzer = ResourceQaAnalyzer()
 
     enum class Status { DRAFT, APPROVED, REJECTED, SUPERSEDED }
-    enum class MatchTier { CONTEXT_EXACT, EXACT, FUZZY }
+    enum class MatchTier { CONTEXT_EXACT, EXACT, REPETITION, FUZZY }
     enum class Severity { ERROR, WARNING }
 
     data class Segment(
@@ -76,6 +76,7 @@ open class TranslationMemoryEngine {
         val queryText = canonicalText(query.sourceText)
         val queryLength = queryText.codePointCount(0, queryText.length)
         val queryTokens = tokens(queryText)
+        val exactSourceCounts = segments.groupingBy { canonicalText(it.sourceText) }.eachCount()
 
         return segments.asSequence()
             .filter { it.status == Status.APPROVED }
@@ -101,9 +102,16 @@ open class TranslationMemoryEngine {
                         query.contextKey.isNotBlank() &&
                         segment.resourceId == query.resourceId &&
                         segment.contextKey == query.contextKey
+                    // An exact match on a source text that appears more than once is a
+                    // repetition: reuse is ambiguous and must never be prefilled.
+                    val repetition = !contextExact && (exactSourceCounts[queryText] ?: 0) > 1
                     Match(
                         segment = segment,
-                        tier = if (contextExact) MatchTier.CONTEXT_EXACT else MatchTier.EXACT,
+                        tier = when {
+                            contextExact -> MatchTier.CONTEXT_EXACT
+                            repetition -> MatchTier.REPETITION
+                            else -> MatchTier.EXACT
+                        },
                         score = 100,
                         safePrefill = contextExact
                     )

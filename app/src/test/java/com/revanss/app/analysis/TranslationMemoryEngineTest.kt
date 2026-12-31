@@ -112,6 +112,35 @@ class TranslationMemoryEngineTest {
         assertEquals(3, engine.findMatches(query(), many, limit = 3).size)
     }
 
+    @Test fun repeatedExactSourceIsClassifiedAsRepetitionWithoutPrefill() {
+        val first = segment(id = "first", sourceText = "Start", targetText = "Başlat")
+        val second = segment(id = "second", sourceText = "Start", targetText = "Devam")
+        val matches = engine.findMatches(query(sourceText = "Start", resourceId = "", contextKey = ""), listOf(first, second))
+        assertEquals(2, matches.size)
+        assertTrue(matches.all { it.tier == TranslationMemoryEngine.MatchTier.REPETITION })
+        assertTrue(matches.all { !it.safePrefill })
+    }
+
+    @Test fun singleExactSourceStaysExact() {
+        val single = segment(id = "single", sourceText = "Start", targetText = "Başlat")
+        val matches = engine.findMatches(query(sourceText = "Start", resourceId = "", contextKey = ""), listOf(single))
+        assertEquals(1, matches.size)
+        assertEquals(TranslationMemoryEngine.MatchTier.EXACT, matches.single().tier)
+    }
+
+    @Test fun contextExactWinsOverRepetition() {
+        val contextual = segment(id = "ctx", sourceText = "Start", targetText = "Başlat",
+            resourceId = "menu.start", contextKey = "main-menu")
+        val other = segment(id = "other", sourceText = "Start", targetText = "Devam")
+        val matches = engine.findMatches(
+            query(sourceText = "Start", resourceId = "menu.start", contextKey = "main-menu"),
+            listOf(contextual, other)
+        )
+        assertEquals(TranslationMemoryEngine.MatchTier.CONTEXT_EXACT, matches.first().tier)
+        assertTrue(matches.first().safePrefill)
+        assertEquals(TranslationMemoryEngine.MatchTier.REPETITION, matches.last().tier)
+    }
+
     @Test fun fingerprintsAreStableAndChangeWithSourceOrLocale() {
         val original = TranslationMemoryEngine.fingerprint("en", "Hello\r\nworld")
         assertEquals(original, TranslationMemoryEngine.fingerprint("en", "Hello\nworld"))
