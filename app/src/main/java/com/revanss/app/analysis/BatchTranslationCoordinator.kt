@@ -65,7 +65,7 @@ class BatchTranslationCoordinator(
             targetLocale = request.targetLocale,
             providerId = provider.providerId
         )
-        val segmentId = stableSegmentId(key)
+        val segmentId = stableSegmentId(key, request.resourceId, request.contextKey)
 
         if (request.sourceText.isBlank()) {
             return ItemResult(
@@ -103,10 +103,10 @@ class BatchTranslationCoordinator(
         )
     }
 
-    /** Stable across runs and processes for the same cache key. */
-    fun stableSegmentId(key: CacheKey): String {
+    /** Stable across runs and processes; unique per resource and context for identical text. */
+    fun stableSegmentId(key: CacheKey, resourceId: String = "", contextKey: String = ""): String {
         val material = listOf(
-            key.providerId, key.sourceLocale, key.targetLocale, key.sourceText
+            key.providerId, key.sourceLocale, key.targetLocale, key.sourceText, resourceId, contextKey
         ).joinToString("\u0000")
         val hash = MessageDigest.getInstance("SHA-256")
             .digest(material.toByteArray(Charsets.UTF_8))

@@ -72,6 +72,20 @@ class BatchTranslationCoordinatorTest {
     }
 
     @Test
+    fun segmentIds_differPerResourceForSameText() = runBlocking {
+        val coordinator = BatchTranslationCoordinator(FakeProvider())
+
+        val first = coordinator.translateBatch(
+            listOf(request("Same").let { it.copy(resourceId = "res-a") })
+        ).single()
+        val second = coordinator.translateBatch(
+            listOf(request("Same").let { it.copy(resourceId = "res-b") })
+        ).single()
+
+        assertNotEquals(first.segmentId, second.segmentId)
+    }
+
+    @Test
     fun transientFailures_areRetriedUntilSuccess() = runBlocking {
         val provider = FakeProvider(failuresBeforeSuccess = 2)
         val coordinator = BatchTranslationCoordinator(provider, maxAttempts = 3)

@@ -148,6 +148,16 @@ class ReviewFlagEngineTest {
     }
 
     @Test
+    fun loreLexicon_matchingIsCaseSensitive() {
+        val flags = engine.flag(
+            manifest(resources = listOf(resource(value = "summon shadow fey"))),
+            loreLexicon = listOf("Shadow Fey")
+        )
+
+        assertTrue(flags.isEmpty())
+    }
+
+    @Test
     fun flags_areSortedByKindThenResourceId() {
         val flags = engine.flag(
             manifest(

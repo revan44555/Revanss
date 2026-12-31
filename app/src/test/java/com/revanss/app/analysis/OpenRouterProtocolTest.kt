@@ -89,6 +89,18 @@ class OpenRouterProtocolTest {
     }
 
     @Test
+    fun minimalJson_rejectsExcessiveNesting() {
+        val deep = "[".repeat(150) + "1" + "]".repeat(150)
+        assertNull(MinimalJson.parseOrNull(deep))
+    }
+
+    @Test
+    fun minimalJson_acceptsReasonableNesting() {
+        val nested = "[".repeat(50) + "1" + "]".repeat(50)
+        assertTrue(MinimalJson.parseOrNull(nested) != null)
+    }
+
+    @Test
     fun minimalJson_quoteEscapesControlCharacters() {
         assertEquals("\"a\\nb\\t\\u0001\\\"\"", MinimalJson.quote("a\nb\t\u0001\""))
     }

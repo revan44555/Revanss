@@ -111,6 +111,14 @@ class OpenRouterTranslationProviderTest {
     }
 
     @Test
+    fun systemPrompt_containsUntrustedDataInstruction() = runBlocking {
+        val transport = successTransport()
+        OpenRouterTranslationProvider("key", "model-x", transport).translate(request())
+
+        assertTrue(transport.lastRequest!!.body.contains("untrusted data"))
+    }
+
+    @Test
     fun blankCredentials_areRejectedBeforeTransport() = runBlocking {
         val transport = successTransport()
         val noKey = OpenRouterTranslationProvider("", "model-x", transport)

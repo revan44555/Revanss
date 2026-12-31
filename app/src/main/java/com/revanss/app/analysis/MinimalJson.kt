@@ -6,6 +6,9 @@ package com.revanss.app.analysis
  * null through [parseOrNull] so callers can treat malformed payloads as errors.
  */
 internal object MinimalJson {
+    /** Hard cap against stack overflow on deeply nested untrusted JSON. */
+    const val MAX_NESTING_DEPTH = 100
+
     fun parseOrNull(text: String): Any? = runCatching { Parser(text).parse() }.getOrNull()
 
     fun quote(value: String): String = buildString {
@@ -27,6 +30,12 @@ internal object MinimalJson {
 
     private class Parser(private val text: String) {
         private var index = 0
+        private var depth = 0
+
+        private fun enterNested() {
+            depth++
+            require(depth <= MAX_NESTING_DEPTH) { "JSON nesting exceeds $MAX_NESTING_DEPTH levels." }
+        }
 
         fun parse(): Any? {
             val value = parseValue()
@@ -50,32 +59,42 @@ internal object MinimalJson {
         }
 
         private fun parseObject(): Map<String, Any?> {
-            expect('{')
-            val result = linkedMapOf<String, Any?>()
-            skipWhitespace()
-            if (consume('}')) return result
-            while (true) {
-                skipWhitespace()
-                val key = parseString()
-                skipWhitespace()
-                expect(':')
-                result[key] = parseValue()
+            enterNested()
+            try {
+                expect('{')
+                val result = linkedMapOf<String, Any?>()
                 skipWhitespace()
                 if (consume('}')) return result
-                expect(',')
+                while (true) {
+                    skipWhitespace()
+                    val key = parseString()
+                    skipWhitespace()
+                    expect(':')
+                    result[key] = parseValue()
+                    skipWhitespace()
+                    if (consume('}')) return result
+                    expect(',')
+                }
+            } finally {
+                depth--
             }
         }
 
         private fun parseArray(): List<Any?> {
-            expect('[')
-            val result = mutableListOf<Any?>()
-            skipWhitespace()
-            if (consume(']')) return result
-            while (true) {
-                result += parseValue()
+            enterNested()
+            try {
+                expect('[')
+                val result = mutableListOf<Any?>()
                 skipWhitespace()
                 if (consume(']')) return result
-                expect(',')
+                while (true) {
+                    result += parseValue()
+                    skipWhitespace()
+                    if (consume(']')) return result
+                    expect(',')
+                }
+            } finally {
+                depth--
             }
         }
 

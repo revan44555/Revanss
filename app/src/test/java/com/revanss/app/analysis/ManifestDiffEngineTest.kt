@@ -15,10 +15,12 @@ class ManifestDiffEngineTest {
         path: String = "res/values/strings.xml",
         translatable: Boolean = true,
         formatted: Boolean? = null,
-        hasMarkup: Boolean = false
+        hasMarkup: Boolean = false,
+        quantity: String? = null,
+        id: String? = null
     ) = ScanManifest.ResourceItem(
         // Identity is value-independent so edits are detected as MODIFIED.
-        id = ScanManifest.resourceId("logical:$name"),
+        id = id ?: ScanManifest.resourceId("logical:$name"),
         path = path,
         locale = null,
         name = name,
@@ -26,7 +28,7 @@ class ManifestDiffEngineTest {
         value = value,
         translatable = translatable,
         formatted = formatted,
-        quantity = null,
+        quantity = quantity,
         hasMarkup = hasMarkup
     )
 
@@ -159,6 +161,36 @@ class ManifestDiffEngineTest {
             result.sourceStrings.associate { it.logicalKey to it.change }
         )
         assertEquals(setOf("classes.dex\u000010\u0000new"), result.retransmitSourceKeys)
+    }
+
+    @Test
+    fun pluralQuantityAdded_isDetectedAndRetransmitted() {
+        val sharedId = ScanManifest.resourceId("logical:item_count")
+        val one = resource(name = "item_count", value = "1 item", quantity = "one", id = sharedId)
+        val other = resource(name = "item_count", value = "%d items", quantity = "other", id = sharedId)
+
+        val result = engine.diff(manifest(resources = listOf(one)), manifest(resources = listOf(one, other)))
+
+        assertEquals(
+            ManifestDiffEngine.Change.UNCHANGED,
+            result.resources.single { it.quantity == "one" }.change
+        )
+        assertEquals(
+            ManifestDiffEngine.Change.ADDED,
+            result.resources.single { it.quantity == "other" }.change
+        )
+        assertEquals(setOf(sharedId), result.retransmitResourceIds)
+    }
+
+    @Test
+    fun pluralValueChanged_isModified() {
+        val sharedId = ScanManifest.resourceId("logical:item_count")
+        val before = resource(name = "item_count", value = "1 item", quantity = "one", id = sharedId)
+        val after = resource(name = "item_count", value = "One item", quantity = "one", id = sharedId)
+
+        val result = engine.diff(manifest(resources = listOf(before)), manifest(resources = listOf(after)))
+
+        assertEquals(ManifestDiffEngine.Change.MODIFIED, result.resources.single().change)
     }
 
     @Test

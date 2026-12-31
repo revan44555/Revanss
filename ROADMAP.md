@@ -320,6 +320,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Code review batch (owner-requested deep review): fixed ManifestDiffEngine plural/array identity bug (composite item key instead of bare shared resource ID, with regression tests), added MinimalJson nesting depth cap (100) against stack overflow, hardened provider system prompts against prompt injection, rejected invalid locale tags in project metadata, made stable segment IDs unique per resource/context, synchronized SecureKeyStore key creation, made lore lexicon matching case-sensitive, and hardened the build-worker provenance step for multi-APK outputs. 8 new regression tests (259 total, all passing; lint and debug APK assembly clean).
+
 - **2026-12-31** — Normal-user simplification: added a Quick start card with three numbered steps on the main screen and moved About/Diagnostics behind an Advanced options toggle in Settings so daily users see only Project and AI Provider. (Robolectric proposal declined by owner.)
 
 - **2026-12-31** — Crash hardening + diagnostics: deep static review found unguarded Keystore/repository calls in Settings and MainActivity that could crash the app; all are now wrapped with error messages instead of process death. Added a Diagnostics card to Settings with copy-to-clipboard and SAF file export of a shareable status summary (version, provider, model, key-stored flag, project metadata, TM/glossary counts — never the API key value) so owners can attach logs to bug reports without ADB.

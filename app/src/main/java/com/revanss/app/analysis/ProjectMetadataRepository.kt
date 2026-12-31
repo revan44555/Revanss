@@ -15,6 +15,7 @@ class ProjectMetadataRepository(private val dao: ProjectMetadataDao) {
     suspend fun confirmSourceLocale(locale: String) {
         require(locale.isNotBlank()) { "Source locale is required." }
         val tag = canonicalLocale(locale)
+        require(tag != "und") { "Invalid source locale tag: $locale." }
         update { it.copy(sourceLocale = tag, sourceLocaleConfirmed = true) }
     }
 
