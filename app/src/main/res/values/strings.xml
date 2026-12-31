@@ -192,6 +192,7 @@
     <string name="settings_models_loading">Fetching models…</string>
     <string name="settings_models_empty">No models returned.</string>
     <string name="settings_models_title">Select model</string>
+    <string name="settings_model_search">Search models…</string>
     <string name="settings_model_selected">Model selected: %1$s</string>
     <string name="provider_models_failed">Could not fetch models: %1$s</string>
     <string name="unknown_file">Unknown file</string>

@@ -187,11 +187,7 @@ class GlossaryActivity : ComponentActivity() {
     }
 
     private fun renderEntry(entry: GlossaryEngine.Entry) {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            setBackgroundResource(R.drawable.bg_card)
-        }
+        val card = UiTheme.card(this)
         val details = buildString {
             append(entry.sourceTerm).append(" → ").append(entry.targetTerm)
             append('\n').append(entry.status).append(" · ").append(entry.category)

@@ -16,12 +16,10 @@
         android:paddingBottom="32dp">
 
         <TextView
+            style="@style/Revanss_Text_Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/settings_title"
-            android:textColor="@color/revanss_primary"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:text="@string/settings_title" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -32,13 +30,10 @@
             android:padding="18dp">
 
             <TextView
+                style="@style/Revanss_Text_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_project_section"
-                android:textColor="@color/revanss_accent"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.08" />
+                android:text="@string/settings_project_section" />
 
             <EditText
                 android:id="@+id/projectNameInput"
@@ -52,24 +47,18 @@
 
             <Button
                 android:id="@+id/saveProjectButton"
+                style="@style/Revanss_Button_Primary"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="@color/revanss_surface_high"
-                android:text="@string/project_save"
-                android:textAllCaps="false"
-                android:textColor="@color/revanss_primary"
-                android:textSize="14sp" />
+                android:text="@string/project_save" />
 
             <TextView
+                style="@style/Revanss_Text_Body"
                 android:id="@+id/projectMetadataText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="@string/project_metadata_empty"
-                android:textColor="@color/revanss_text_secondary"
-                android:textSize="13sp"
-                android:lineSpacingExtra="3dp" />
+                android:text="@string/project_metadata_empty" />
         </LinearLayout>
 
         <LinearLayout
@@ -81,30 +70,24 @@
             android:padding="18dp">
 
             <TextView
+                style="@style/Revanss_Text_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_provider_section"
-                android:textColor="@color/revanss_accent"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.08" />
+                android:text="@string/settings_provider_section" />
 
             <TextView
+                style="@style/Revanss_Text_Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/provider_description"
-                android:textColor="@color/revanss_text_secondary"
-                android:textSize="12sp"
-                android:lineSpacingExtra="3dp" />
+                android:text="@string/provider_description" />
 
             <TextView
+                style="@style/Revanss_Text_Caption"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="@string/provider_preset_label"
-                android:textColor="@color/revanss_text_secondary"
-                android:textSize="13sp" />
+                android:text="@string/provider_preset_label" />
 
             <RadioGroup
                 android:id="@+id/providerPresetGroup"
@@ -159,13 +142,10 @@
 
                 <Button
                     android:id="@+id/fetchModelsButton"
+                    style="@style/Revanss_Button_Secondary"
                     android:layout_width="wrap_content"
-                    android:layout_height="50dp"
                     android:layout_marginStart="8dp"
-                    android:backgroundTint="@color/revanss_surface_high"
                     android:text="@string/settings_fetch_models"
-                    android:textAllCaps="false"
-                    android:textColor="@color/revanss_primary"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -177,57 +157,43 @@
 
                 <Button
                     android:id="@+id/saveProviderButton"
+                    style="@style/Revanss_Button_Primary"
                     android:layout_width="0dp"
-                    android:layout_height="50dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/revanss_surface_high"
-                    android:text="@string/provider_save"
-                    android:textAllCaps="false"
-                    android:textColor="@color/revanss_primary"
-                    android:textSize="14sp" />
+                    android:text="@string/provider_save" />
 
                 <Button
                     android:id="@+id/testProviderButton"
+                    style="@style/Revanss_Button_Secondary"
                     android:layout_width="0dp"
-                    android:layout_height="50dp"
                     android:layout_marginStart="12dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/revanss_surface_high"
-                    android:text="@string/provider_test"
-                    android:textAllCaps="false"
-                    android:textColor="@color/revanss_primary"
-                    android:textSize="14sp" />
+                    android:text="@string/provider_test" />
             </LinearLayout>
 
             <Button
                 android:id="@+id/clearProviderButton"
+                style="@style/Revanss_Button_Secondary"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="@color/revanss_surface_high"
-                android:text="@string/provider_clear_key"
-                android:textAllCaps="false"
-                android:textColor="@color/revanss_primary"
-                android:textSize="14sp" />
+                android:text="@string/provider_clear_key" />
 
             <TextView
+                style="@style/Revanss_Text_Body"
                 android:id="@+id/providerStatusText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="@string/provider_status_empty"
-                android:textColor="@color/revanss_text_secondary"
-                android:textSize="13sp" />
+                android:text="@string/provider_status_empty" />
 
             <TextView
+                style="@style/Revanss_Text_Body"
                 android:id="@+id/providerResultText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:accessibilityLiveRegion="polite"
-                android:textColor="@color/revanss_teal"
-                android:textSize="13sp"
-                android:lineSpacingExtra="3dp" />
+                android:textColor="@color/revanss_teal" />
         </LinearLayout>
 
         <LinearLayout
@@ -239,30 +205,24 @@
             android:padding="18dp">
 
             <TextView
+                style="@style/Revanss_Text_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_about_section"
-                android:textColor="@color/revanss_accent"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.08" />
+                android:text="@string/settings_about_section" />
 
             <TextView
+                style="@style/Revanss_Text_Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/settings_about_text"
-                android:textColor="@color/revanss_text_secondary"
-                android:textSize="13sp"
-                android:lineSpacingExtra="3dp" />
+                android:text="@string/settings_about_text" />
 
             <TextView
+                style="@style/Revanss_Text_Body"
                 android:id="@+id/appVersionText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="@color/revanss_text_secondary"
-                android:textSize="13sp" />
+                android:layout_marginTop="8dp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

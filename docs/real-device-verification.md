@@ -61,6 +61,18 @@ project owner. minSdk is 24 (Android 7.0+).
    metadata and backups through the system document picker.
 4. The original APK and default locale files remain untouched.
 
+### 7. Redesigned UI and settings
+
+1. Main screen: the header gear icon opens Settings; TM and Glossary actions
+   sit side by side; patch actions are grouped in one card with a clear
+   primary (accent) export button versus secondary buttons.
+2. Settings: save a project name; switch the provider radio between OpenRouter
+   and NVIDIA (the model field must clear on switch); tap **Models** to fetch
+   the catalog, type in the search field to filter, and pick a model — the
+   model field fills with the chosen id.
+3. Visual check: cards, typography tokens and button hierarchy render
+   correctly in the dark theme on your device and screen size.
+
 ## Security notes
 
 - The API key is encrypted with Android Keystore AES/GCM; the raw key is never

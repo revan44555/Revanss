@@ -2,8 +2,13 @@ package com.revanss.app
 
 import android.app.AlertDialog
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
@@ -69,6 +74,8 @@ class SettingsActivity : ComponentActivity() {
         providerPresetGroup.setOnCheckedChangeListener { _, checkedId ->
             val preset = if (checkedId == R.id.radioNvidia) AIProviderPreset.NVIDIA else AIProviderPreset.OPENROUTER
             preferences().edit().putString(ProviderConfig.PREF_PRESET, preset.id).apply()
+            modelInput.text.clear()
+            providerResultText.text = ""
             refreshProviderStatus()
         }
 
@@ -174,21 +181,53 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    private fun showModelPicker(models: List<ProviderModel>) {
-        val labels = models.map { model ->
+    private data class ModelLabel(val model: ProviderModel) {
+        override fun toString(): String =
             (if (model.isFree) "FREE · " else "") + model.name + " (" + model.id + ")"
-        }.toTypedArray()
-        val current = modelInput.text.toString().trim()
-        val selected = models.indexOfFirst { it.id == current }.let { if (it < 0) 0 else it }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.settings_models_title)
-            .setSingleChoiceItems(labels, selected) { dialog, which ->
-                modelInput.setText(models[which].id)
-                providerResultText.text = getString(R.string.settings_model_selected, models[which].id)
-                dialog.dismiss()
+    }
+
+    /** Searchable model picker; the adapter filter matches the label text. */
+    private fun showModelPicker(models: List<ProviderModel>) {
+        val items = models.map(::ModelLabel).toMutableList()
+        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items)
+        val input = EditText(this).apply {
+            hint = getString(R.string.settings_model_search)
+            setText(modelInput.text.toString().trim())
+            setSelection(text.length)
+            textSize = 16f
+        }
+        val listView = ListView(this).apply {
+            this.adapter = adapter
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, UiTheme.dp(this@SettingsActivity, 320)
+            )
+        }
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                adapter.filter.filter(s)
             }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padding = UiTheme.dp(this@SettingsActivity, 16)
+            setPadding(padding, 0, padding, 0)
+            addView(input)
+            addView(listView)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.settings_models_title)
+            .setView(container)
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val label = adapter.getItem(position) as ModelLabel
+            modelInput.setText(label.model.id)
+            providerResultText.text = getString(R.string.settings_model_selected, label.model.id)
+            dialog.dismiss()
+        }
+        dialog.show()
     }
 
     private fun refreshProviderStatus() {
