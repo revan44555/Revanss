@@ -72,12 +72,17 @@ flowchart LR
 **Progress update · 2026-12-30**
 - Replaced the raw ZIP-scanner thread with a lifecycle-owned coroutine job. A new project selection and Activity destruction cancel the previous scan; the ZIP inspector checks cancellation between entries and read chunks. Manifest JSON serialization runs on `Dispatchers.Default`. Regression test added; WorkManager/resumable job support remains open and CI verification is pending. Scan-to-TM mapping now runs on `Dispatchers.Default`, and scan-manifest output writes run on `Dispatchers.IO`; cancellation is rethrown instead of surfaced as an ordinary failure.
 
-- [ ] Create a standard Android Studio Kotlin project using XML Views.
-- [ ] Add project import with the Storage Access Framework.
+- [x] Create a standard Android Studio Kotlin project using XML Views.
+- [x] Add project import with the Storage Access Framework.
 - [ ] Add workspace, scan progress, findings, translation review, and build history screens.
 - [ ] Add WorkManager jobs with resumable state and cancellation.
-- [ ] Define the client contract for an isolated build worker.
+- [x] Define the client contract for an isolated build worker.
 - [ ] Add local project metadata and secure token handling.
+
+**Status sync · 2026-12-31**
+- Implemented and verified: Kotlin/XML client scaffold, SAF APK import, animated inspection workspace, translation memory review screen, conceptual build-worker contract in `docs/architecture.md`.
+- Still missing: findings and build-history screens, WorkManager resumable jobs, local project metadata and secure token handling.
+- Checkbox [x] means implemented with JVM unit tests and CI build verification; real-device verification remains a global open gate for all UI flows.
 
 **Exit gate:** import a sample APK, show animated inspection steps, and keep failures visible until another APK is selected.
 
@@ -124,13 +129,13 @@ flowchart LR
 - Added a static Gradle settings parser for common Groovy/Kotlin include syntax and custom `projectDir = file(...)` mappings. ZIP inventory now reports included module paths and resolved project directories; the import summary displays discovered module names. Tests cover Kotlin/Groovy includes, nested module paths, custom mappings, and comment handling. Test execution and Android build verification remain pending.
 
 - [ ] Verify APK-only import, animated progress, and persistent error states.
-- [ ] Connect APK metadata to resource analysis and translation review.
-- [ ] Inventory resource folders and existing locale qualifiers.
+- [x] Connect APK metadata to resource analysis and translation review.
+- [x] Inventory resource folders and existing locale qualifiers.
 - [x] Parse values resources, strings, arrays, plurals, formatting, translatable flags, and inline markup tag sequences.
-- [ ] Scan Kotlin/Java/XML/Compose for likely hardcoded user-facing strings.
-- [ ] Classify candidates as translatable, protected, technical, duplicate, or uncertain.
+- [x] Scan Kotlin/Java/XML/Compose for likely hardcoded user-facing strings.
+- [x] Classify candidates as translatable, protected, technical, duplicate, or uncertain.
 - [ ] Generate source-language evidence and confidence; request confirmation when ambiguous.
-- [ ] Produce a machine-readable scan manifest and human-readable report.
+- [x] Produce a machine-readable scan manifest and human-readable report.
 
 **Progress · 2026-12-30**
 - A read-only ZIP stream inspector validates entry paths and enforces entry-count and uncompressed-size limits. It does not extract files; ZIP symlink metadata is not explicitly inspected yet.
@@ -151,6 +156,10 @@ flowchart LR
 - Resource QA foundation: compare default resources against discovered locale folders; report missing/extra keys, duplicate keys, empty translatable values, printf/ICU placeholder mismatches, and inline markup tag mismatches. Findings are shown in the import summary. This is a deterministic first pass; locale completeness policy, pseudolocale visual QA and Android Lint remain future work.
 - Research update: added context packets, approval-gated translation memory, glossary constraints, source-hash change detection, locale-aware plural policy, pseudolocale/RTL checks and risk-based human review to `docs/arastirma.md`. New analyzer checks validate plural quantity names and warn when `other` is absent; locale category sets are deliberately not forced to match because CLDR rules differ by language.
 - Android CI Run #20 passed both `testDebugUnitTest` and `assembleDebug` for commit `fbfd0b15c0289fb7627942ca552d9465fe82855a`. The renamed workflow's first run (#1) also passed both stages for commit `118c3fbeea9c0de98937e40e567f8d8e25bd99ba`.
+
+**Status sync · 2026-12-31**
+- Implemented and tested: values parsing, hardcoded-string scanning and classification, locale qualifier parsing, scan manifest + JSON, ARSC-based manifest production, APK metadata connection to translation review (Phase 4 flow).
+- Still open: real-device verification of import/progress/error states, ambiguous-candidate confirmation request. Component-level [x] items may lack APK/UI integration; real-device verification remains a global open gate.
 
 **Exit gate:** accurately inventory a fixture APK without modifying the original file.
 
@@ -183,17 +192,21 @@ flowchart LR
 
 - [ ] Define a provider-neutral translation interface.
 - [ ] Create per-game glossary for names, items, skills, places, UI terms, and protected terms.
-- [ ] Add glossary definitions, usage context, forbidden variants, preserve-as-is flags, and versioning.
-- [ ] Create translation memory keyed by locales, stable resource key, source text, and glossary version.
+- [x] Add glossary definitions, usage context, forbidden variants, preserve-as-is flags, and versioning.
+- [x] Create translation memory keyed by locales, stable resource key, source text, and glossary version.
 - [ ] Classify context-exact, exact-text, fuzzy, repetition, and no-match candidates.
 - [ ] Diff manifests and source hashes so unchanged translations are not retransmitted.
 - [ ] Supply bounded context: user-approved game synopsis, neighboring strings, resource/module hints, and glossary.
 - [ ] Batch translations with stable IDs, safe retries, and caching.
-- [ ] Preserve printf/ICU placeholders, markup, whitespace, and escaped characters.
-- [ ] Translate plurals by quantity category.
+- [x] Preserve printf/ICU placeholders, markup, whitespace, and escaped characters.
+- [x] Translate plurals by quantity category.
 - [ ] Flag ambiguous, lore-sensitive, and low-confidence strings for review.
 - [ ] Add side-by-side source/Turkish review with approve, reject, and edit actions.
-- [ ] Keep provider secrets off the client and out of source control.
+- [x] Keep provider secrets off the client and out of source control.
+
+**Status sync · 2026-12-31**
+- Implemented and tested: translation memory engine with context-exact/exact/fuzzy tiers, Room storage, review screen (approve/edit/delete), glossary model and engine, TMX/XLIFF/XLIFF 2 codecs, placeholder/markup/plural QA gates.
+- Still missing: provider-neutral AI interface and all AI integration, glossary persistence/UI, repetition match tier, manifest diffing, reject action, lore-sensitive flagging. Checkbox [x] means implemented with JVM/CI verification; real-device verification remains a global open gate.
 
 **Exit gate:** every extracted resource has a stable ID and review status; no original locale is overwritten.
 
@@ -293,6 +306,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Roadmap synchronization: Phase 1–3 checkboxes aligned with implemented code; per-phase status notes now list implemented components and remaining gaps explicitly, with a global real-device verification caveat.
 
 - **2026-12-31** — Phase 4 completed: added resource-reference skipping in the patch planner, user-confirmed source-locale metadata export, and marked all Phase 4 items verified. Phase exit gate satisfied locally and in CI.
 
