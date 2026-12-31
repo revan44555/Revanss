@@ -268,13 +268,12 @@ class MainActivity : ComponentActivity() {
     private fun observeApkScan() {
         workManager.getWorkInfosForUniqueWorkLiveData(ApkScanWorker.UNIQUE_WORK_NAME)
             .observe(this) { workInfos ->
-                // Only react to the scan requested by this screen instance; a previous
-                // job's SUCCEEDED state must not finish or overwrite the current scan.
-                // Without a known id (fresh start after process death) fall back to the
-                // latest active job so an in-flight scan still resumes.
-                val workInfo = currentScanWorkId?.let { id -> workInfos.firstOrNull { it.id == id } }
-                    ?: workInfos.firstOrNull { it.state != WorkInfo.State.CANCELLED }
-                    ?: return@observe
+                val items = workInfos.map { work ->
+                    ApkScanWorkItem(work.id, ApkScanWorkState.valueOf(work.state.name))
+                }
+                val selectedId = ApkScanWorkSelector.select(items, currentScanWorkId) ?: return@observe
+                currentScanWorkId = selectedId
+                val workInfo = workInfos.first { it.id == selectedId }
                 when (workInfo.state) {
                     WorkInfo.State.RUNNING -> {
                         val stepName = workInfo.progress.getString(ApkScanWorker.KEY_STEP)
@@ -284,7 +283,7 @@ class MainActivity : ComponentActivity() {
                         if (step != null) showApkStep(step)
                     }
                     WorkInfo.State.SUCCEEDED -> {
-                        val report = ApkScanResultHolder.report
+                        val report = ApkScanResultHolder.reportFor(selectedId)
                         if (report == null) {
                             showApkError(getString(R.string.apk_scan_result_lost))
                         } else if (report.isLikelyApk) {

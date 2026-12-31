@@ -42,7 +42,7 @@ class ApkScanWorker(
                     )
                 } ?: error("The selected APK could not be opened.")
             }
-            ApkScanResultHolder.report = report
+            ApkScanResultHolder.publish(id, report)
             Result.success(
                 Data.Builder().putBoolean(KEY_LIKELY_APK, report.isLikelyApk).build()
             )
