@@ -265,6 +265,13 @@ flowchart LR
 
 ## Current status
 
+**Review and build-tooling batch · 2026-12-31**
+- Code-review fixes merged via PR #16: literal separator corrections with regression tests, string and color resource alignment, import/export flow hardening, XML parser hardening for Android Expat, and version-catalog cleanup.
+- kapt replaced by KSP 2.0.21-1.0.28 via PR #17; Room annotation processing now runs on KSP.
+- Verification: local Temurin JDK 17 + Gradle 8.9 + Android SDK 35 — `testDebugUnitTest` (138 tests, 0 failures), `lintDebug` (0 errors) and `assembleDebug` all pass; CI is green on `main`.
+- Implemented and JVM-tested components include APK intake and inspection, binary manifest/DEX/ARSC parsing, values XML parsing, hardcoded-string scanning, scan manifest, resource QA, glossary engine, translation memory engine with Room storage and review screen, and TMX/XLIFF/XLIFF 2 codecs.
+- Still open: real-device/emulator verification (no KVM available in the build environment), phase exit gates, AI provider integration, Turkish resource integration, isolated build worker, and release readiness. Phase 1 and Phase 2 remain in progress.
+
 **APK-only UI update · 2026-12-30**
 - Removed source-project ZIP intake, its picker, dedicated Gradle metadata parsers, and related tests.
 - The main screen now provides APK-only import, animated inspection stages, green success states, and persistent red errors until another APK is selected.
@@ -275,6 +282,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Current status refreshed: merged review-fix and KSP batches, local and CI verification results (138 tests, lint clean, debug APK assembly), implemented component inventory, and remaining open items including real-device verification.
 
 - **2026-12-31** — Build tooling: migrated Room annotation processing from kapt to KSP (`com.google.devtools.ksp` 2.0.21-1.0.28, matching Kotlin 2.0.21). The kapt plugin and its `correctErrorTypes` block were removed; `ksp(libs.room.compiler)` replaces `kapt(libs.room.compiler)`. Verified locally with `testDebugUnitTest`, `lintDebug` and `assembleDebug`.
 
