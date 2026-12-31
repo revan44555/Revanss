@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.View
 import android.graphics.Typeface
+import android.provider.DocumentsContract
 import java.util.UUID
 import android.widget.Button
 import android.widget.ImageButton
@@ -94,34 +95,68 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val exportFileLauncher: ActivityResultLauncher<String> = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/xml")
-    ) { uri: android.net.Uri? ->
-        if (uri == null) {
-            pendingExports.clear()
-            return@registerForActivityResult
-        }
-        val (_, content) = pendingExports.firstOrNull() ?: return@registerForActivityResult
+    private val exportFolderLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { folderUri: Uri? ->
+        if (folderUri == null) return@registerForActivityResult
+        exportPatchToFolder(folderUri)
+    }
+
+    /** Writes every pending patch file into the selected folder in one go. */
+    private fun exportPatchToFolder(folderUri: Uri) {
+        val files = pendingExports.toList()
+        if (files.isEmpty()) return
         lifecycleScope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
-                        ?: error("Could not create the selected file.")
+                    files.forEach { (name, content) -> writeToFolder(folderUri, name, content) }
                 }
             }
             result.onSuccess {
-                pendingExports.removeFirst()
-                if (pendingExports.isNotEmpty()) {
-                    exportFileLauncher.launch(pendingExports.first().first)
-                } else {
-                    patchSummaryText.setText(R.string.patch_exported)
-                    Toast.makeText(this@MainActivity, getString(R.string.patch_exported), Toast.LENGTH_LONG).show()
-                }
-            }.onFailure { error ->
                 pendingExports.clear()
+                patchSummaryText.setText(R.string.patch_exported)
+                Toast.makeText(this@MainActivity, getString(R.string.patch_exported), Toast.LENGTH_LONG).show()
+            }.onFailure { error ->
                 patchSummaryText.text = getString(R.string.patch_export_failed, error.message ?: "")
             }
         }
+    }
+
+    /** Writes one export file into the folder, overwriting an existing file of the same name. */
+    private fun writeToFolder(folderUri: Uri, name: String, content: String) {
+        val authority = folderUri.authority ?: error("Invalid folder selected.")
+        val fileUri = findExistingFile(folderUri, name) ?: DocumentsContract.createDocument(
+            contentResolver, folderUri, mimeTypeFor(name), name
+        ) ?: error("Could not create $name in the selected folder.")
+        contentResolver.openOutputStream(fileUri, "wt")?.use {
+            it.write(content.toByteArray(Charsets.UTF_8))
+        } ?: error("Could not write $name.")
+    }
+
+    private fun findExistingFile(folderUri: Uri, name: String): Uri? {
+        val authority = folderUri.authority ?: return null
+        val folderId = DocumentsContract.getTreeDocumentId(folderUri)
+        val childrenUri = DocumentsContract.buildChildDocumentsUri(authority, folderId)
+        contentResolver.query(
+            childrenUri,
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID
+            ),
+            null, null, null
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getString(0) == name) {
+                    return DocumentsContract.buildDocumentUri(authority, cursor.getString(1))
+                }
+            }
+        }
+        return null
+    }
+
+    private fun mimeTypeFor(name: String): String = when {
+        name.endsWith(".json") -> "application/json"
+        else -> "text/xml"
     }
 
     private val workManager by lazy { WorkManager.getInstance(applicationContext) }
@@ -190,7 +225,7 @@ class MainActivity : ComponentActivity() {
         }
         findViewById<Button>(R.id.exportPatchButton).setOnClickListener {
             if (pendingExports.isNotEmpty()) {
-                exportFileLauncher.launch(pendingExports.first().first)
+                exportFolderLauncher.launch(null)
             }
         }
         resetApkUi()

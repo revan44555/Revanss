@@ -57,8 +57,9 @@ project owner. minSdk is 24 (Android 7.0+).
 
 1. Inspect an APK, confirm the source language when asked.
 2. **Prepare Turkish patch** plans translations from approved TM segments.
-3. **Export Turkish resources** writes values-tr, locale_config.xml, patch
-   metadata and backups through the system document picker.
+3. **Export Turkish resources** opens a folder picker: choose a folder and all
+   files (values-tr, locale_config.xml, patch metadata and backups) are written
+   into it in one go; existing files with the same names are overwritten.
 4. The original APK and default locale files remain untouched.
 
 ### 7. Redesigned UI and settings
