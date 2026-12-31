@@ -7,10 +7,10 @@
     <color name="revanss_error">#FF647C</color>
     <color name="revanss_text_secondary">#A5ADC2</color>
     <color name="revanss_background">#0B1020</color>
-    <color name="revanss_step_background">#151D32</color>
-    <color name="revanss_step_stroke">#29334D</color>
+    <color name="revanss_step_background">#141C31</color>
+    <color name="revanss_step_stroke">#2C3A5C</color>
     <color name="revanss_status_bar">#080C18</color>
-    <color name="revanss_surface">#11182A</color>
-    <color name="revanss_surface_high">#1B2540</color>
+    <color name="revanss_surface">#121A2E</color>
+    <color name="revanss_surface_high">#1E2A47</color>
     <color name="revanss_teal">#54D8D0</color>
 </resources>

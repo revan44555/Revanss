@@ -50,18 +50,13 @@
                     android:textSize="11sp" />
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/apk_steps_background"
-                android:paddingStart="10dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="6dp"
-                android:text="@string/workspace_badge"
-                android:textColor="@color/revanss_teal"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+            <ImageButton
+                android:id="@+id/settingsButton"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings_open"
+                android:src="@drawable/ic_settings" />
         </LinearLayout>
 
         <TextView
@@ -97,7 +92,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:background="@drawable/apk_steps_background"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="18dp">
 
@@ -284,7 +279,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:background="@drawable/apk_steps_background"
+            android:background="@drawable/bg_card"
             android:padding="16dp"
             android:accessibilityLiveRegion="polite"
             android:text="@string/apk_ready"
@@ -297,7 +292,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="@drawable/apk_steps_background"
+            android:background="@drawable/bg_card"
             android:padding="16dp"
             android:accessibilityLiveRegion="polite"
             android:text="@string/qa_findings_wait"
@@ -305,138 +300,109 @@
             android:textSize="13sp"
             android:lineSpacingExtra="3dp" />
 
-        <Button
-            android:id="@+id/translationMemoryButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="18dp"
-            android:backgroundTint="@color/revanss_surface_high"
-            android:text="@string/translation_memory"
-            android:textAllCaps="false"
-            android:textColor="@color/revanss_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/glossaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="@color/revanss_surface_high"
-            android:text="@string/glossary_open"
-            android:textAllCaps="false"
-            android:textColor="@color/revanss_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/providerSettingsButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="@color/revanss_surface_high"
-            android:text="@string/provider_open"
-            android:textAllCaps="false"
-            android:textColor="@color/revanss_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/loadExistingValuesButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="@color/revanss_surface_high"
-            android:text="@string/patch_load_existing"
-            android:textAllCaps="false"
-            android:textColor="@color/revanss_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/preparePatchButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="@color/revanss_surface_high"
-            android:enabled="false"
-            android:text="@string/patch_prepare"
-            android:textAllCaps="false"
-            android:textColor="@color/revanss_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/importScanTmButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="@color/revanss_surface_high"
-            android:enabled="false"
-            android:text="@string/patch_import_scan_tm"
-            android:textAllCaps="false"
-            android:textColor="@color/revanss_primary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/exportPatchButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="@color/revanss_accent"
-            android:enabled="false"
-            android:text="@string/patch_export"
-            android:textAllCaps="false"
-            android:textColor="#101326"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/patchSummaryText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/apk_steps_background"
-            android:padding="16dp"
-            android:accessibilityLiveRegion="polite"
-            android:text="@string/patch_no_scan"
-            android:textColor="@color/revanss_text_secondary"
-            android:textSize="13sp"
-            android:lineSpacingExtra="3dp" />
-
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="@string/project_title"
-            android:textColor="@color/revanss_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/projectNameInput"
+            <Button
+                android:id="@+id/translationMemoryButton"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/revanss_surface_high"
+                android:text="@string/translation_memory"
+                android:textAllCaps="false"
+                android:textColor="@color/revanss_primary"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/glossaryButton"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/revanss_surface_high"
+                android:text="@string/glossary_open"
+                android:textAllCaps="false"
+                android:textColor="@color/revanss_primary"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/project_name_hint"
-            android:inputType="text"
-            android:textColor="@color/revanss_primary"
-            android:textSize="14sp" />
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="18dp">
 
-        <Button
-            android:id="@+id/saveProjectButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="8dp"
-            android:backgroundTint="@color/revanss_surface_high"
-            android:text="@string/project_save"
-            android:textAllCaps="false"
-            android:textColor="@color/revanss_primary"
-            android:textSize="14sp" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/patch_section_title"
+                android:textColor="@color/revanss_primary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/projectMetadataText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/project_metadata_empty"
-            android:textColor="@color/revanss_text_secondary"
-            android:textSize="13sp" />
+            <Button
+                android:id="@+id/loadExistingValuesButton"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/revanss_surface_high"
+                android:text="@string/patch_load_existing"
+                android:textAllCaps="false"
+                android:textColor="@color/revanss_primary"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/preparePatchButton"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/revanss_surface_high"
+                android:text="@string/patch_prepare"
+                android:textAllCaps="false"
+                android:textColor="@color/revanss_primary"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/importScanTmButton"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/revanss_surface_high"
+                android:text="@string/patch_import_scan_tm"
+                android:textAllCaps="false"
+                android:textColor="@color/revanss_primary"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/exportPatchButton"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/revanss_accent"
+                android:enabled="false"
+                android:text="@string/patch_export"
+                android:textAllCaps="false"
+                android:textColor="#101326"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/patchSummaryText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/patch_no_scan"
+                android:textColor="@color/revanss_text_secondary"
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"

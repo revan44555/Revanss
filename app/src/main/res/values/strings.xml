@@ -177,6 +177,14 @@
     <string name="project_source_locale">Source locale: %1$s</string>
     <string name="project_not_confirmed">not confirmed</string>
     <string name="project_last_scan">Last scan: %1$s</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_open">Open settings</string>
+    <string name="settings_project_section">PROJECT</string>
+    <string name="settings_provider_section">AI PROVIDER</string>
+    <string name="settings_about_section">ABOUT</string>
+    <string name="settings_about_text">Revanss · APK-first game localization studio. Original files stay untouched.</string>
+    <string name="settings_version">Version: %1$s</string>
+    <string name="patch_section_title">Turkish patch</string>
     <string name="unknown_file">Unknown file</string>
     <string name="unknown_error">Unknown error</string>
     <string name="next_steps">Read-only inspection · Original APK stays untouched · Build and signing are planned for a later phase</string>
