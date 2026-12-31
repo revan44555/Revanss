@@ -188,6 +188,24 @@ class ResourcePatchPlannerTest {
     }
 
     @Test
+    fun resourceReferencesAreSkippedNotTranslated() {
+        val plan = planner.plan(
+            manifest(
+                item("title", "STRING", "Welcome"),
+                item("icon", "STRING", "@drawable/ic_launcher"),
+                item("theme", "STRING", "?attr/colorPrimary")
+            ),
+            listOf(segment("Welcome", "Hoş geldiniz"))
+        )
+        assertTrue(plan.canDeliver)
+        assertEquals(1, plan.readyEntries.size)
+        assertEquals(2, plan.skippedEntries.size)
+        assertTrue(plan.skippedEntries.all { it.reason == "Resource reference; not translated" })
+        assertFalse(plan.xmlContent.contains("ic_launcher"))
+        assertFalse(plan.xmlContent.contains("colorPrimary"))
+    }
+
+    @Test
     fun formattedFalseIsPreservedInXml() {
         val plan = planner.plan(
             manifest(item("build", "STRING", "Build 42", formatted = false)),

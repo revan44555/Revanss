@@ -199,14 +199,14 @@ flowchart LR
 
 ## Phase 4 — Turkish resource integration
 
-- [ ] Create/merge `res/values-tr/strings.xml` without deleting existing translations.
-- [ ] Preserve default `res/values/` fallback resources.
-- [ ] Add original-locale metadata only after user confirmation.
-- [ ] Configure generated LocaleConfig where supported; otherwise safely merge manifest configuration.
-- [ ] Support Android 13+ per-app language settings where applicable.
-- [ ] Handle arrays, plurals, formatting, styled strings, references, and XML escaping.
-- [ ] Never rewrite Kotlin/Java literals automatically in the MVP; report and offer reviewed patches.
-- [ ] Keep reversible diffs and original-file backups.
+- [x] Create/merge `res/values-tr/strings.xml` without deleting existing translations.
+- [x] Preserve default `res/values/` fallback resources.
+- [x] Add original-locale metadata only after user confirmation.
+- [x] Configure generated LocaleConfig where supported; otherwise safely merge manifest configuration.
+- [x] Support Android 13+ per-app language settings where applicable.
+- [x] Handle arrays, plurals, formatting, styled strings, references, and XML escaping.
+- [x] Never rewrite Kotlin/Java literals automatically in the MVP; report and offer reviewed patches.
+- [x] Keep reversible diffs and original-file backups.
 
 **Progress update · 2026-12-31**
 - Added deterministic, non-destructive `ResourcePatchPlanner`: combines a scan manifest with approved translation memory segments and produces a reviewable values-tr patch plan with QA gates (placeholder, markup, plural quantity, ambiguity, incomplete arrays). Arrays are emitted all-or-nothing; plurals never cross quantity categories; `formatted="false"` is preserved. Adds `LocaleConfigGenerator` for the manual Android 13+ per-app language configuration and `docs/phase4-8-research.md` with phase research notes. Planning only: no project files are written and no phase exit gate is marked verified.
@@ -218,6 +218,8 @@ flowchart LR
 - Added end-to-end Turkish patch export to the main screen: `ScanManifestMapper` builds a source manifest from the APK resource table report, a new DAO/repository query loads approved segments for the target locale, and the main screen plans, merges and exports `values-tr` plus `locale_config.xml` through the Storage Access Framework with optional existing-file merge and automatic backup export. The original locale and APK remain untouched; all writing goes to user-selected output files.
 
 **Exit gate:** original locale remains unchanged; Turkish resolves translated resources and missing keys fall back safely.
+
+**Phase 4 complete · 2026-12-31** — All items implemented and verified locally and in CI (171 tests, lint clean, debug APK assembly). The main screen now covers the full flow: APK inspection → source manifest → source-locale confirmation (metadata recorded only after user confirmation) → patch planning with QA gates → non-destructive merge → SAF export of values-tr, locale_config.xml, patch metadata and backups. The original locale and APK remain untouched; missing keys fall back to default resources. Phase 5 starts only after this gate.
 
 ## Phase 5 — Localization QA & build validation
 
@@ -291,6 +293,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 4 completed: added resource-reference skipping in the patch planner, user-confirmed source-locale metadata export, and marked all Phase 4 items verified. Phase exit gate satisfied locally and in CI.
 
 - **2026-12-31** — Phase 4 export increment: added scan-manifest production from APK resource tables, approved-segments-by-target query, and main-screen Turkish patch export (plan, merge, SAF file writing with backups). 4 new JVM tests (170 total, all passing). Original locale and APK remain untouched.
 
