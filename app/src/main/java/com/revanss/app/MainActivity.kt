@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity() {
 
     private val workManager by lazy { WorkManager.getInstance(applicationContext) }
     private var currentScanWorkId: UUID? = null
+    private var currentStepIndex = 0
 
     private val apkPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -279,6 +280,7 @@ class MainActivity : ComponentActivity() {
             ApkArchiveInspector.InspectionStep.RESOURCES -> 2
             ApkArchiveInspector.InspectionStep.COMPLETE -> 3
         }
+        currentStepIndex = activeIndex
         cancelStepAnimations()
         stepLabels.forEachIndexed { index, label ->
             val color = when {
@@ -331,7 +333,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Human-readable per-step log: every step with its visible state. */
-    private fun renderStepLog(activeIndex: Int, finished: Boolean) {
+    private fun renderStepLog(activeIndex: Int, finished: Boolean, errorMessage: String? = null) {
         apkLogText.text = buildString {
             stepLabels.forEachIndexed { index, label ->
                 val marker: String
@@ -340,6 +342,10 @@ class MainActivity : ComponentActivity() {
                     finished || index < activeIndex -> {
                         marker = getString(R.string.step_done)
                         status = getString(R.string.step_status_done)
+                    }
+                    index == activeIndex && errorMessage != null -> {
+                        marker = "✗"
+                        status = errorMessage
                     }
                     index == activeIndex -> {
                         marker = "▶"
@@ -380,6 +386,7 @@ class MainActivity : ComponentActivity() {
         apkUiFailed = true
         apkUiFinished = true
         cancelStepAnimations()
+        apkStepsContainer.visibility = View.VISIBLE
         apkProgressBar.visibility = View.GONE
         apkStepsContainer.visibility = View.VISIBLE
         stepLabels.forEach { label ->
@@ -392,7 +399,7 @@ class MainActivity : ComponentActivity() {
         }
         apkSummaryText.text = getString(R.string.apk_scan_failed, message)
         apkSummaryText.setTextColor(getColor(R.color.revanss_error))
-        apkLogText.append("\n✗ " + message)
+        renderStepLog(currentStepIndex, finished = false, errorMessage = message)
     }
 
     private fun resetApkUi() {
@@ -403,6 +410,7 @@ class MainActivity : ComponentActivity() {
         pendingExports.clear()
         qaFindingsText.setText(R.string.qa_findings_wait)
         apkLogText.text = ""
+        currentStepIndex = 0
         findViewById<Button>(R.id.preparePatchButton).isEnabled = false
         findViewById<Button>(R.id.importScanTmButton).isEnabled = false
         findViewById<Button>(R.id.exportPatchButton).isEnabled = false

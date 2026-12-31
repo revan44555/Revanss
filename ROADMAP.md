@@ -320,6 +320,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Scan log from-scratch review: fixed the contradictory error state (the active step stayed "Running…" while an error line was appended); the log now re-renders with the failed step marked ✗ and its error message, tracks the current step index, and shows the steps container on errors so the log is visible even after recreation.
+
 - **2026-12-31** — Scan log error states and provider/model consistency: scan failures now append a visible error line to the step log, a lost scan result after app restart shows a clear re-scan message instead of an unknown error, saving the provider settings rejects a model that does not belong to the selected catalog (NVIDIA requires nvidia/…), and diagnostics include a catalog-mismatch warning line.
 
 - **2026-12-31** — Human-readable scan log: the inspection steps area now includes a selectable per-step log where every step shows its marker (✓ done / ▶ running / ○ pending), position, name and status text, plus a final "Scan complete" line; the log clears on a new scan selection.
