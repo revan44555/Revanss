@@ -311,6 +311,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Compact scan log window: replaced the inline log text with an **Open scan log** button and a 220dp scrollable dialog. Scan start and errors open it automatically, each step updates with ✓/▶/○/✗ and auto-scrolls into view, rotation preserves the open state, and the real-device checklist covers the flow.
+
 - **2026-12-31** — Web and live-API audit fixes: removed the incorrect NVIDIA `nvidia/` prefix validation, split OpenRouter/NVIDIA API keys and model preferences, added chat catalog filtering with explicit unknown-capability labeling, moved blocking network/Keystore work to IO, keyed scan reports by WorkManager ID with stale-work regression tests, and SHA-pinned workflow actions with checkout credentials disabled. NVIDIA's hosted catalog does not expose chat capability for every model, so unknown entries still require a translation test. Hosted-worker isolation and the remaining Phase 6 exit gates stay open.
 
 - **2026-12-31** — Single-folder patch export: replaced the sequential per-file SAF pickers with one folder picker (OpenDocumentTree); all patch files (values-tr, locale_config, metadata, backup) are written into the chosen folder in one go, existing files with the same names are overwritten, and partial failures leave the export queued for a safe retry.

@@ -40,6 +40,8 @@
     <string name="step_status_running">Running…</string>
     <string name="step_status_pending">Pending</string>
     <string name="step_scan_complete">Scan complete.</string>
+    <string name="scan_log_open">Open scan log</string>
+    <string name="scan_log_title">APK scan log</string>
     <string name="apk_scan_result_lost">Scan finished, but the result was lost when the app restarted. Please scan the APK again.</string>
     <string name="provider_model_invalid">Model ID cannot contain whitespace.</string>
     <string name="translation_memory">Translation memory</string>

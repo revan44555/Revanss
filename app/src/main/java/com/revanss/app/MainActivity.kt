@@ -13,6 +13,7 @@ import java.util.UUID
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.app.AlertDialog
 import android.widget.EditText
@@ -59,7 +60,10 @@ class MainActivity : ComponentActivity() {
     private var confirmedSourceLocale: String? = null
     private lateinit var patchSummaryText: TextView
     private lateinit var qaFindingsText: TextView
-    private lateinit var apkLogText: TextView
+    private var scanLogContent = ""
+    private var scanLogDialog: AlertDialog? = null
+    private var scanLogDialogText: TextView? = null
+    private var scanLogScrollView: ScrollView? = null
     private val pendingExports = ArrayDeque<Pair<String, String>>()
 
     private val projectMetadataRepository by lazy {
@@ -186,7 +190,7 @@ class MainActivity : ComponentActivity() {
         apkSummaryText = findViewById(R.id.apkSummaryText)
         patchSummaryText = findViewById(R.id.patchSummaryText)
         qaFindingsText = findViewById(R.id.qaFindingsText)
-        apkLogText = findViewById(R.id.apkLogText)
+        findViewById<Button>(R.id.apkLogButton).setOnClickListener { showScanLogDialog() }
         apkProgressBar = findViewById(R.id.apkProgressBar)
         apkStepsContainer = findViewById(R.id.apkStepsContainer)
         stepLabels = listOf(
@@ -231,6 +235,9 @@ class MainActivity : ComponentActivity() {
         resetApkUi()
         loadProjectMetadata(restoreConfirmation = true)
         observeApkScan()
+        if (savedInstanceState?.getBoolean("scan_log_open") == true) {
+            showScanLogDialog()
+        }
     }
 
     /** Loads local-only project metadata; optionally restores the confirmed source locale. */
@@ -252,6 +259,7 @@ class MainActivity : ComponentActivity() {
         apkProgressBar.visibility = View.VISIBLE
         apkStepsContainer.visibility = View.VISIBLE
         showApkStep(ApkArchiveInspector.InspectionStep.ARCHIVE)
+        showScanLogDialog()
 
         val request = OneTimeWorkRequestBuilder<ApkScanWorker>()
             .setInputData(Data.Builder().putString(ApkScanWorker.KEY_URI, uri.toString()).build())
@@ -368,7 +376,7 @@ class MainActivity : ComponentActivity() {
 
     /** Human-readable per-step log: every step with its visible state. */
     private fun renderStepLog(activeIndex: Int, finished: Boolean, errorMessage: String? = null) {
-        apkLogText.text = buildString {
+        scanLogContent = buildString {
             stepLabels.forEachIndexed { index, label ->
                 val marker: String
                 val status: String
@@ -397,6 +405,33 @@ class MainActivity : ComponentActivity() {
                 append(getString(R.string.step_scan_complete))
             }
         }
+        scanLogDialogText?.text = scanLogContent
+        scanLogScrollView?.let { scroll ->
+            scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+        }
+    }
+
+    private fun showScanLogDialog() {
+        if (scanLogDialog?.isShowing == true) return
+        val view = layoutInflater.inflate(R.layout.dialog_scan_log, null)
+        val dialogText = view.findViewById<TextView>(R.id.scanLogDialogText)
+        val scrollView = view.findViewById<ScrollView>(R.id.scanLogScrollView)
+        dialogText.text = scanLogContent
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.scan_log_title)
+            .setView(view)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+        scanLogDialog = dialog
+        scanLogDialogText = dialogText
+        scanLogScrollView = scrollView
+        dialog.setOnDismissListener {
+            scanLogDialog = null
+            scanLogDialogText = null
+            scanLogScrollView = null
+        }
+        dialog.show()
+        scrollView.post { scrollView.fullScroll(View.FOCUS_DOWN) }
     }
 
     private fun showApkSuccess(report: ApkArchiveInspector.Report) {
@@ -434,6 +469,7 @@ class MainActivity : ComponentActivity() {
         apkSummaryText.text = getString(R.string.apk_scan_failed, message)
         apkSummaryText.setTextColor(getColor(R.color.revanss_error))
         renderStepLog(currentStepIndex, finished = false, errorMessage = message)
+        showScanLogDialog()
     }
 
     private fun resetApkUi() {
@@ -443,7 +479,8 @@ class MainActivity : ComponentActivity() {
         confirmedSourceLocale = null
         pendingExports.clear()
         qaFindingsText.setText(R.string.qa_findings_wait)
-        apkLogText.text = ""
+        scanLogDialog?.dismiss()
+        scanLogContent = ""
         currentStepIndex = 0
         findViewById<Button>(R.id.preparePatchButton).isEnabled = false
         findViewById<Button>(R.id.importScanTmButton).isEnabled = false
@@ -727,6 +764,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("scan_work_id", currentScanWorkId?.toString())
+        outState.putBoolean("scan_log_open", scanLogDialog?.isShowing == true)
         super.onSaveInstanceState(outState)
     }
 
@@ -734,6 +772,10 @@ class MainActivity : ComponentActivity() {
         // The scan work is owned by WorkManager and intentionally survives
         // Activity destruction so it can resume when the screen returns.
         cancelStepAnimations()
+        scanLogDialog?.dismiss()
+        scanLogDialog = null
+        scanLogDialogText = null
+        scanLogScrollView = null
         super.onDestroy()
     }
 

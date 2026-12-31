@@ -17,12 +17,14 @@ project owner. minSdk is 24 (Android 7.0+).
 
 1. Open the app and tap **Add APK file**.
 2. Select a valid APK: the archive, metadata, resources and report steps turn
-   green and a summary appears.
+   green and a summary appears. The compact scan log opens automatically and
+   updates each step with ✓, ▶ or ○; **Open scan log** reopens it after closing.
 3. Select a non-APK file: a persistent red error stays until another file is
-   selected.
-4. Rotate the device during a scan: the WorkManager job continues and the
-   result is restored while the process remains alive. After process death the
-   result is intentionally lost and the APK must be scanned again.
+   selected, and the scan log reopens with the failed step and error message.
+4. Rotate the device during a scan with the log open: the WorkManager job
+   continues, the result is restored while the process remains alive, and the
+   log window reopens. After process death the result is intentionally lost and
+   the APK must be scanned again.
 
 ### 2. Translation memory
 

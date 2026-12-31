@@ -298,13 +298,15 @@
                     android:textColor="@color/revanss_pending"
                     android:textSize="14sp" />
             </LinearLayout>
-            <TextView
-                style="@style/Revanss_Text_Body"
-                android:id="@+id/apkLogText"
+            <Button
+                android:id="@+id/apkLogButton"
+                style="@style/Revanss_Button_Secondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:textIsSelectable="true" />
+                android:drawableStart="@drawable/ic_list"
+                android:drawablePadding="8dp"
+                android:text="@string/scan_log_open" />
         </LinearLayout>
 
         <TextView

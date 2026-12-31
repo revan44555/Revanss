@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scanLogScrollView"
+    android:layout_width="match_parent"
+    android:layout_height="220dp"
+    android:fadeScrollbars="false"
+    android:fillViewport="true"
+    android:scrollbars="vertical">
+
+    <TextView
+        android:id="@+id/scanLogDialogText"
+        style="@style/Revanss_Text_Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:textIsSelectable="true"
+        android:textSize="14sp" />
+</ScrollView>
