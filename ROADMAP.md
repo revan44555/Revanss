@@ -215,6 +215,9 @@ flowchart LR
 
 **Exit gate:** every extracted resource has a stable ID and review status; no original locale is overwritten.
 
+**Provider redirect hardening · 2026-12-31**
+- `UrlConnectionTransport` sets `instanceFollowRedirects = false`, so the BYOK `Authorization` header cannot be forwarded to another host. A 3xx response surfaces through the existing non-2xx error path. JVM tests are not added for this change; real-device and CI verification remain open.
+
 ## Phase 4 — Turkish resource integration
 
 - [x] Create/merge `res/values-tr/strings.xml` without deleting existing translations.
@@ -263,6 +266,9 @@ flowchart LR
 **Research & design · 2026-12-31**
 - Added `docs/phase6-build-worker-design.md`: web-verified Gradle untrusted-build risks (configuration-phase code execution, init scripts/`buildSrc`/remote apply), gVisor/rootless isolation guidance and CI signing secret-handling guidance; evaluated deployment options (owner-local worker, GitHub Actions, hosted service). Design only — no implementation until the owner approves the plan.
 
+**Security correction · 2026-12-31**
+- The reusable `build-worker.yml` job now runs only for repositories owned by `revan44555` (caller-side `github.repository_owner` gate), and its notes state that Gradle still executes project build scripts and plugins. The wrapper is not used, but this is not a sandbox. Do not use the worker for untrusted submissions until the isolation items below are checked.
+
 - [ ] Create an ephemeral Linux worker with pinned JDK, Android SDK, and Gradle policy.
   Evidence · 2026-12-31: first debug-only increment implemented as a reusable GitHub Actions workflow (ephemeral ubuntu runners, pinned Temurin JDK 17 + Gradle 8.9, hardcoded allowlisted tasks, no secrets) plus the JVM-tested `PatchBundle` hand-off contract. Full worker hardening (network egress allowlist, resource limits beyond runner defaults, signing) remains open, so the checkbox stays unchecked.
 - [ ] Run untrusted build scripts without privileged host access or unrestricted secrets/network.
@@ -310,6 +316,8 @@ flowchart LR
 - Verification: local `testDebugUnitTest lintDebug assembleDebug` passes (272 tests). Real-device verification and phase exit gates remain open.
 
 ## Update log
+
+- **2026-12-31** — Security hardening batch 1: disabled HTTP redirect following for provider requests (BYOK `Authorization` header can no longer reach another host); restricted the reusable build worker job to repositories owned by `revan44555` and corrected its security notes (Gradle runs project build scripts, so the worker is not a sandbox). Open follow-ups: bounded-memory APK intake (cache copy + `ZipFile` + mapped buffers for `resources.arsc`/DEX), NVIDIA model listing via `GET /v1/models` in place of docs-page parsing (needs live key verification), and hosted-worker isolation.
 
 - **2026-12-31** — Evidence-driven API and state fixes: normalized NVIDIA display model IDs against the official inference ID format (including `thinkingmachines/inkling`), retained patch/export and dialog input state across rotation with `ViewModel` and saved state, canonicalized and persisted source locales before patch/TM actions, restored per-step error colors, normalized provider inputs after saving, and added a bounded one-time scan recovery after process death using the persisted APK URI. OpenRouter and NVIDIA documentation were checked live; 272 JVM tests, lint and debug assembly pass. Real-device rotation, process-death recovery and BYOK verification remain open.
 
