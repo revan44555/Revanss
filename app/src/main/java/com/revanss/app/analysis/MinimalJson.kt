@@ -5,6 +5,10 @@ package com.revanss.app.analysis
  * objects, arrays, strings, numbers, booleans and null. Parsing failures return
  * null through [parseOrNull] so callers can treat malformed payloads as errors.
  */
+private fun Char.isAsciiDigit(): Boolean = this in '0'..'9'
+
+private fun Char.isAsciiHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+
 internal object MinimalJson {
     /** Hard cap against stack overflow on deeply nested untrusted JSON. */
     const val MAX_NESTING_DEPTH = 100
@@ -117,7 +121,9 @@ internal object MinimalJson {
                             't' -> result.append('\t')
                             'u' -> {
                                 require(index + 4 <= text.length) { "Invalid unicode escape." }
-                                result.append(text.substring(index, index + 4).toInt(16).toChar())
+                                val hex = text.substring(index, index + 4)
+                                require(hex.all { it.isAsciiHexDigit() }) { "Invalid unicode escape." }
+                                result.append(hex.toInt(16).toChar())
                                 index += 4
                             }
                             else -> throw IllegalArgumentException("Invalid escape: $escaped")
@@ -132,22 +138,28 @@ internal object MinimalJson {
         private fun parseNumber(): Number {
             val start = index
             if (index < text.length && text[index] == '-') index++
-            while (index < text.length && text[index].isDigit()) index++
+            val integerStart = index
+            while (index < text.length && text[index].isAsciiDigit()) index++
+            require(index > integerStart) { "Invalid number at $start." }
             var floating = false
             if (index < text.length && text[index] == '.') {
                 floating = true
                 index++
-                while (index < text.length && text[index].isDigit()) index++
+                val fractionStart = index
+                while (index < text.length && text[index].isAsciiDigit()) index++
+                require(index > fractionStart) { "Invalid number at $start." }
             }
             if (index < text.length && (text[index] == 'e' || text[index] == 'E')) {
                 floating = true
                 index++
                 if (index < text.length && (text[index] == '+' || text[index] == '-')) index++
-                while (index < text.length && text[index].isDigit()) index++
+                val exponentStart = index
+                while (index < text.length && text[index].isAsciiDigit()) index++
+                require(index > exponentStart) { "Invalid number at $start." }
             }
-            require(index > start) { "Invalid number at $start." }
             val raw = text.substring(start, index)
-            return if (floating) raw.toDouble() else raw.toLong()
+            // Integers outside Long range fall back to Double instead of failing the whole document.
+            return if (floating) raw.toDouble() else raw.toLongOrNull() ?: raw.toDouble()
         }
 
         private fun <T> parseLiteral(literal: String, value: T): T {

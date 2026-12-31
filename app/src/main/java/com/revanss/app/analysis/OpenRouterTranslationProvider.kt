@@ -2,6 +2,9 @@ package com.revanss.app.analysis
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -37,13 +40,38 @@ class UrlConnectionTransport : ProviderTransport {
                 connection.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
             }
             val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val success = status in 200..299
+            val stream = if (success) connection.inputStream else connection.errorStream
+            val body = if (stream == null) {
+                ""
+            } else {
+                val (text, truncated) = stream.use { it.readAtMost(MAX_RESPONSE_BYTES) }
+                // A truncated success body is never valid output; error bodies are only used for a message.
+                if (truncated && success) {
+                    throw IOException("Provider response exceeds $MAX_RESPONSE_BYTES bytes.")
+                }
+                text
+            }
             return ProviderHttpResponse(status, body)
         } finally {
             connection.disconnect()
         }
     }
+}
+
+/** Upper bound for any provider response body, so a hostile or broken endpoint cannot exhaust memory. */
+internal const val MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+
+/** Reads at most [limit] bytes as UTF-8. The flag is true when more data was available. */
+internal fun InputStream.readAtMost(limit: Int): Pair<String, Boolean> {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    while (out.size() < limit) {
+        val read = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (read < 0) return String(out.toByteArray(), Charsets.UTF_8) to false
+        out.write(buffer, 0, read)
+    }
+    return String(out.toByteArray(), Charsets.UTF_8) to (read() >= 0)
 }
 
 /**
