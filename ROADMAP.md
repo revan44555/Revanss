@@ -208,6 +208,9 @@ flowchart LR
 - [ ] Never rewrite Kotlin/Java literals automatically in the MVP; report and offer reviewed patches.
 - [ ] Keep reversible diffs and original-file backups.
 
+**Progress update · 2026-12-31**
+- Added deterministic, non-destructive `ResourcePatchPlanner`: combines a scan manifest with approved translation memory segments and produces a reviewable values-tr patch plan with QA gates (placeholder, markup, plural quantity, ambiguity, incomplete arrays). Arrays are emitted all-or-nothing; plurals never cross quantity categories; `formatted="false"` is preserved. Adds `LocaleConfigGenerator` for the manual Android 13+ per-app language configuration and `docs/phase4-8-research.md` with phase research notes. Planning only: no project files are written and no phase exit gate is marked verified.
+
 **Exit gate:** original locale remains unchanged; Turkish resolves translated resources and missing keys fall back safely.
 
 ## Phase 5 — Localization QA & build validation
@@ -282,6 +285,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 4 increment: added `ResourcePatchPlanner` (non-destructive values-tr patch planning with QA gates), `LocaleConfigGenerator` (manual locale_config.xml) and phase 4–8 research notes; 17 new JVM tests (155 total, all passing). Planning only; file writing and phase exit gates remain open.
 
 - **2026-12-31** — Current status refreshed: merged review-fix and KSP batches, local and CI verification results (138 tests, lint clean, debug APK assembly), implemented component inventory, and remaining open items including real-device verification.
 
