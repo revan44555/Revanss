@@ -9,6 +9,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Revanss">
         <activity android:name=".TranslationMemoryActivity" android:exported="false" />
+        <activity android:name=".GlossaryActivity" android:exported="false" />
         <activity
             android:name=".SplashActivity"
             android:exported="true"
