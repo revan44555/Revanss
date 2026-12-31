@@ -79,8 +79,34 @@ from the development sandbox (no public exposure). Later option only.
 5. Build-history screen (Phase 1 dependency) wired to worker job history.
 6. Option B/C only if the owner chooses them later.
 
-## 6. Open questions for the owner
+## 6. Owner decisions (2026-12-31)
 
-- Deployment: option A (local), B (GitHub Actions) or C (hosted)?
-- First increment scope: debug builds only, or debug + release signing?
-- Worker host: which OS/machine will run option A (Linux recommended)?
+- Deployment: **option B — GitHub Actions** reusable workflow.
+- First increment scope: **debug builds only**. Release signing stays a later
+  increment because GitHub encrypted secrets can only be created by the owner
+  and cannot be verified here; secret-free builds are also the safest start.
+
+## 7. First increment (implemented)
+
+- `PatchBundle` contract (`PatchBundle.kt`): fail-closed validation of the
+  app-exported patch hand-off — allowlisted file names, duplicate/traversal
+  rejection, size budgets, and patch-metadata locale cross-check. JVM tests
+  cover the round-trip and every rejection path.
+- `.github/workflows/build-worker.yml`: reusable `workflow_call` workflow with
+  ephemeral ubuntu runners, pinned Temurin JDK 17 and Gradle 8.9, hardcoded
+  allowlisted tasks (`lintDebug testDebugUnitTest assembleDebug`), no secrets,
+  read-only token, the project Gradle wrapper never executed, SHA-256
+  provenance and 7-day artifact retention.
+
+## 8. Usage in a project repository
+
+1. Export the patch from the Revanss app (values-tr, locale_config, metadata,
+   backup) and place the files under `revanss/` in the project repository.
+2. Apply the values-tr/locale_config files into the app module resources
+   (project-specific owner step; the workflow only warns about `revanss/`).
+3. Call the reusable workflow from the project repository:
+   `uses: revan44555/Revanss/.github/workflows/build-worker.yml@main`.
+4. Download the debug APK and `revanss-apk.sha256` from the run artifacts.
+
+Release signing remains open: it requires owner-created GitHub encrypted
+secrets, runtime-only keystore injection and log scrubbing.

@@ -264,6 +264,7 @@ flowchart LR
 - Added `docs/phase6-build-worker-design.md`: web-verified Gradle untrusted-build risks (configuration-phase code execution, init scripts/`buildSrc`/remote apply), gVisor/rootless isolation guidance and CI signing secret-handling guidance; evaluated deployment options (owner-local worker, GitHub Actions, hosted service). Design only — no implementation until the owner approves the plan.
 
 - [ ] Create an ephemeral Linux worker with pinned JDK, Android SDK, and Gradle policy.
+  Evidence · 2026-12-31: first debug-only increment implemented as a reusable GitHub Actions workflow (ephemeral ubuntu runners, pinned Temurin JDK 17 + Gradle 8.9, hardcoded allowlisted tasks, no secrets) plus the JVM-tested `PatchBundle` hand-off contract. Full worker hardening (network egress allowlist, resource limits beyond runner defaults, signing) remains open, so the checkbox stays unchecked.
 - [ ] Run untrusted build scripts without privileged host access or unrestricted secrets/network.
 - [ ] Allowlist build tasks and block suspicious init scripts/plugins.
 - [ ] Build with the project's compatible Gradle wrapper/AGP.
@@ -318,6 +319,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 6 first increment (owner chose GitHub Actions deployment, debug-only scope): added the JVM-tested `PatchBundle` worker hand-off contract (allowlisted files, traversal/duplicate/size rejection, metadata locale cross-check; 9 new tests, 244 total) and a reusable `build-worker.yml` workflow with pinned toolchain, hardcoded allowlisted tasks, no secrets and SHA-256 provenance. Release signing remains open pending owner-created GitHub secrets.
 
 - **2026-12-31** — Phase 6 research & design: web-researched isolated build worker security (Gradle official security guides, gVisor/rootless isolation, CI signing secret handling) and wrote `docs/phase6-build-worker-design.md` with deployment options and phased increments. Planning only; implementation awaits owner approval.
 
