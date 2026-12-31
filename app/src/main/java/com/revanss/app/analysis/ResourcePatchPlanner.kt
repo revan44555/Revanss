@@ -22,7 +22,8 @@ class ResourcePatchPlanner {
         val sourceValue: String,
         val targetValue: String,
         val status: EntryStatus,
-        val reason: String? = null
+        val reason: String? = null,
+        val formatted: Boolean? = null
     )
 
     data class Finding(
@@ -247,7 +248,8 @@ class ResourcePatchPlanner {
             sourceValue = resolved.source.value,
             targetValue = resolved.target,
             status = status,
-            reason = reason
+            reason = reason,
+            formatted = resolved.source.formatted
         )
 
     private fun groupResources(resources: List<ScanManifest.ResourceItem>): List<ResourceGroup> {
