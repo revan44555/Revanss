@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.View
+import android.graphics.Typeface
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ProgressBar
@@ -274,9 +275,16 @@ class MainActivity : ComponentActivity() {
             }
             label.alpha = 1f
             label.setTextColor(color)
+            label.setTypeface(label.typeface, if (index == activeIndex) Typeface.BOLD else Typeface.NORMAL)
             stepIndicators[index].alpha = 1f
             stepIndicators[index].setTextColor(color)
+            stepIndicators[index].setText(
+                if (index < activeIndex) getString(R.string.step_done) else getString(R.string.step_indicator)
+            )
         }
+        apkSummaryText.text = getString(
+            R.string.apk_step_progress, activeIndex + 1, stepLabels[activeIndex].text
+        )
         val animator = ObjectAnimator.ofFloat(
             stepLabels[activeIndex],
             View.ALPHA,
@@ -298,10 +306,12 @@ class MainActivity : ComponentActivity() {
         stepLabels.forEach { label ->
             label.alpha = 1f
             label.setTextColor(getColor(R.color.revanss_success))
+            label.setTypeface(label.typeface, Typeface.NORMAL)
         }
         stepIndicators.forEach { indicator ->
             indicator.alpha = 1f
             indicator.setTextColor(getColor(R.color.revanss_success))
+            indicator.setText(R.string.step_done)
         }
     }
 

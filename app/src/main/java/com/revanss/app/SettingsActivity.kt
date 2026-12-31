@@ -128,7 +128,10 @@ class SettingsActivity : ComponentActivity() {
         )
         providerPresetGroup.setOnCheckedChangeListener { _, checkedId ->
             val preset = if (checkedId == R.id.radioNvidia) AIProviderPreset.NVIDIA else AIProviderPreset.OPENROUTER
-            preferences().edit().putString(ProviderConfig.PREF_PRESET, preset.id).apply()
+            preferences().edit()
+                .putString(ProviderConfig.PREF_PRESET, preset.id)
+                .remove(ProviderConfig.PREF_MODEL)
+                .apply()
             modelInput.text.clear()
             providerResultText.text = ""
             refreshProviderStatus()
