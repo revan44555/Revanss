@@ -5,12 +5,12 @@ plugins {
 }
 
 dependencies {
-    implementation("androidx.activity:activity-ktx:1.10.0")
-    implementation("io.github.reandroid:ARSCLib:1.4.0")
+    implementation(libs.activity.ktx)
+    implementation(libs.arsclib)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
 }
 
 android {

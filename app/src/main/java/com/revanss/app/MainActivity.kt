@@ -247,36 +247,45 @@ class MainActivity : ComponentActivity() {
             report.nativeAbis.size,
             report.assetFiles.size
         ))
-        append("\nSHA-256: ")
-        append(report.sha256)
-        append("\nManifest: ")
-        append(if (report.hasManifest) "found" else "missing")
-        append(" · resources.arsc: ")
-        append(if (report.hasResourceTable) "found" else "missing")
-        append(" · classes.dex: ")
-        append(if (report.hasClassesDex) "found" else "missing")
+        append("\n")
+        append(getString(R.string.apk_summary_hash, report.sha256))
+        append("\n")
+        append(getString(
+            R.string.apk_summary_components,
+            present(report.hasManifest),
+            present(report.hasResourceTable),
+            present(report.hasClassesDex)
+        ))
         report.resourceTableReport?.let { table ->
-            append("\nResource entries: ")
-            append(table.resourceCount)
-            append(" · string values: ")
-            append(table.stringValueCount)
-            append(" · complex entries: ")
-            append(table.complexEntryCount)
+            append("\n")
+            append(getString(
+                R.string.apk_summary_resource_entries,
+                table.resourceCount,
+                table.stringValueCount,
+                table.complexEntryCount
+            ))
         }
         report.manifestMetadata?.let { metadata ->
-            append("\n\nPackage: ")
-            append(metadata.packageName ?: "unknown")
-            append("\nVersion: ")
-            append(metadata.versionName ?: metadata.versionCode?.toString() ?: "unknown")
-            append("\nSDK: min ")
-            append(metadata.minSdk ?: "?")
-            append(", target ")
-            append(metadata.targetSdk ?: "?")
-            append("\nLabel: ")
-            append(metadata.applicationLabel ?: "not declared")
+            append("\n\n")
+            append(getString(
+                R.string.apk_summary_package,
+                metadata.packageName ?: getString(R.string.apk_summary_unknown)
+            ))
+            append("\n")
+            append(getString(
+                R.string.apk_summary_version,
+                metadata.versionName ?: metadata.versionCode?.toString() ?: getString(R.string.apk_summary_unknown)
+            ))
+            append("\n")
+            append(getString(R.string.apk_summary_sdk, metadata.minSdk ?: "?", metadata.targetSdk ?: "?"))
+            append("\n")
+            append(getString(
+                R.string.apk_summary_label,
+                metadata.applicationLabel ?: getString(R.string.apk_summary_not_declared)
+            ))
             if (metadata.permissions.isNotEmpty()) {
-                append("\nPermissions: ")
-                append(metadata.permissions.joinToString())
+                append("\n")
+                append(getString(R.string.apk_summary_permissions, metadata.permissions.joinToString()))
             }
         }
         if (report.warnings.isNotEmpty()) {
@@ -284,6 +293,9 @@ class MainActivity : ComponentActivity() {
             append(report.warnings.joinToString("\n"))
         }
     }
+
+    private fun present(found: Boolean): String =
+        getString(if (found) R.string.apk_summary_found else R.string.apk_summary_missing)
 
     override fun onDestroy() {
         scanGeneration++

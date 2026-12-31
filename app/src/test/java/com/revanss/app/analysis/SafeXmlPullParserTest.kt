@@ -41,6 +41,14 @@ class SafeXmlPullParserTest {
     }
 
     @Test
+    fun rejectsLowercaseDoctypeDeclaration() {
+        val failure = runCatching {
+            SafeXmlPullParser().setInput(StringReader("<!doctype root><root/>"))
+        }.exceptionOrNull()
+        assertTrue(failure != null)
+    }
+
+    @Test
     fun missingAttributeReturnsNull() {
         val parser = SafeXmlPullParser().apply { setInput(StringReader("<root/>")) }
         while (parser.nextToken() != SafeXmlPullParser.START_TAG) Unit
