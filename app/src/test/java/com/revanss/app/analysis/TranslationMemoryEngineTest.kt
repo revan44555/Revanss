@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.security.MessageDigest
 
 class TranslationMemoryEngineTest {
     private val engine = TranslationMemoryEngine()
@@ -116,6 +117,15 @@ class TranslationMemoryEngineTest {
         assertEquals(original, TranslationMemoryEngine.fingerprint("en", "Hello\nworld"))
         assertNotEquals(original, TranslationMemoryEngine.fingerprint("en", "Hello world"))
         assertNotEquals(original, TranslationMemoryEngine.fingerprint("tr", "Hello\nworld"))
+    }
+
+    @Test fun fingerprintSeparatesLocaleAndTextWithNullCharacter() {
+        val canonical = "Hello world"
+        fun sha256(input: String): String = MessageDigest.getInstance("SHA-256")
+            .digest(input.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        assertEquals(sha256("en\u0000$canonical"), TranslationMemoryEngine.fingerprint("en", canonical))
+        assertNotEquals(sha256("en\\u0000$canonical"), TranslationMemoryEngine.fingerprint("en", canonical))
     }
 
     @Test fun validatesDuplicateIdsAndInvalidApprovedRecords() {

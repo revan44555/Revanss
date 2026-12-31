@@ -276,6 +276,12 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Build cleanup: moved the hardcoded `activity-ktx`, ARSCLib and JUnit coordinates from `app/build.gradle.kts` into the `gradle/libs.versions.toml` version catalog so all dependencies are version-managed in one place. No dependency versions changed.
+
+- **2026-12-31** — Parser hardening batch: `SafeXmlPullParser` and `ValuesResourceParser` now treat parser feature/attribute toggles as optional so unsupported Expat features cannot break parsing on device; `ValuesResourceParser` additionally reads bounded input, decodes UTF-8/UTF-16 with BOM detection, and rejects DOCTYPE declarations up front as the safety net. Regression tests added for UTF-16 input and case-insensitive DOCTYPE rejection. Local `testDebugUnitTest`, `lintDebug` and `assembleDebug` verification follows in CI.
+
+- **2026-12-31** — Code-review fix batch: corrected the literal `\\n` warning separator in XLIFF/XLIFF 2 import previews and the literal `\\u0000` separator in `TranslationMemoryEngine.fingerprint` (null-character separator restored, regression test added); moved `MainActivity` APK summary labels into string resources; aligned the translation memory screen with dark theme color resources; repeat imports now skip existing segment IDs via `addAllIfAbsent` instead of aborting the batch; export pending state is tracked per format and cleared when the save dialog is cancelled. Verified locally with Temurin JDK 17, Gradle 8.9 and Android SDK 35: `testDebugUnitTest` (135 tests, including the new fingerprint regression test), `lintDebug` (0 errors) and `assembleDebug` all pass; CI re-verification on the pull request remains pending.
+
 - **2026-12-30** — Extended the active Android verification workflow to run on pull requests targeting `main`, in addition to `main` pushes and manual dispatch. CI result for this change remains pending.
 
 - **2026-12-30** — Deepened localization research with context packets, approval-gated TM match tiers, glossary enforcement, source-hash change detection, locale-aware CLDR plural handling, Android pseudolocale/RTL preflight, CI Lint and risk-based review. Fixed the malformed ZIP QA test fixture that caused CI Run #5 to fail at Kotlin test compilation; corrected printf/ICU placeholder signature parsing and added plural quantity validation plus regression tests. Latest CI verification pending.
