@@ -320,6 +320,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Scan observer race fix: the WorkManager observer could react to the previous scan's SUCCEEDED state and mark the new scan finished, freezing step updates. The observer now tracks the current request's work ID (saved across recreation) and only falls back to the latest active job when no ID is known, so stale results can no longer overwrite or finish a new scan.
+
 - **2026-12-31** — Scan step visibility and provider/model consistency: scan steps now show ✓ for completed and ● for pending/active with the active step in bold, and the summary line reports the current step (Step X of 4); switching the AI provider also clears the stored model preference so preset/model pairs cannot go stale (fixes the NVIDIA + OpenRouter-model mismatch found in owner diagnostics).
 
 - **2026-12-31** — UI polish batch: accessibility pass (48dp settings touch target), richer empty states with next-step guidance, action icons on main and settings buttons, and Translation Memory / Glossary screens moved to XML layouts aligned with the shared design system (`buildScreen`/`field` replaced by `bindViews`; dynamic cards keep `UiTheme`). 259 tests, lint and debug APK assembly clean.

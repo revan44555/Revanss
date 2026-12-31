@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.View
 import android.graphics.Typeface
+import java.util.UUID
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ProgressBar
@@ -123,6 +124,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val workManager by lazy { WorkManager.getInstance(applicationContext) }
+    private var currentScanWorkId: UUID? = null
 
     private val apkPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -139,6 +141,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        currentScanWorkId = savedInstanceState?.getString("scan_work_id")?.let {
+            runCatching { UUID.fromString(it) }.getOrNull()
+        }
         setContentView(R.layout.activity_main)
         selectedApkText = findViewById(R.id.selectedApkText)
         apkSummaryText = findViewById(R.id.apkSummaryText)
@@ -213,6 +218,7 @@ class MainActivity : ComponentActivity() {
         val request = OneTimeWorkRequestBuilder<ApkScanWorker>()
             .setInputData(Data.Builder().putString(ApkScanWorker.KEY_URI, uri.toString()).build())
             .build()
+        currentScanWorkId = request.id
         workManager.enqueueUniqueWork(
             ApkScanWorker.UNIQUE_WORK_NAME,
             ExistingWorkPolicy.REPLACE,
@@ -224,8 +230,13 @@ class MainActivity : ComponentActivity() {
     private fun observeApkScan() {
         workManager.getWorkInfosForUniqueWorkLiveData(ApkScanWorker.UNIQUE_WORK_NAME)
             .observe(this) { workInfos ->
-                val workInfo = workInfos.firstOrNull { it.state != WorkInfo.State.CANCELLED }
-                    ?: workInfos.firstOrNull() ?: return@observe
+                // Only react to the scan requested by this screen instance; a previous
+                // job's SUCCEEDED state must not finish or overwrite the current scan.
+                // Without a known id (fresh start after process death) fall back to the
+                // latest active job so an in-flight scan still resumes.
+                val workInfo = currentScanWorkId?.let { id -> workInfos.firstOrNull { it.id == id } }
+                    ?: workInfos.firstOrNull { it.state != WorkInfo.State.CANCELLED }
+                    ?: return@observe
                 when (workInfo.state) {
                     WorkInfo.State.RUNNING -> {
                         val stepName = workInfo.progress.getString(ApkScanWorker.KEY_STEP)
@@ -636,6 +647,11 @@ class MainActivity : ComponentActivity() {
 
     private fun present(found: Boolean): String =
         getString(if (found) R.string.apk_summary_found else R.string.apk_summary_missing)
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("scan_work_id", currentScanWorkId?.toString())
+        super.onSaveInstanceState(outState)
+    }
 
     override fun onDestroy() {
         // The scan work is owned by WorkManager and intentionally survives
