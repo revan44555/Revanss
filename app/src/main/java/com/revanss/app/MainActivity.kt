@@ -15,6 +15,7 @@ import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.fragment.app.FragmentActivity
+import androidx.activity.viewModels
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
@@ -52,13 +53,21 @@ class MainActivity : FragmentActivity() {
     private val stepAnimators = mutableMapOf<Int, ObjectAnimator>()
     private var apkUiFailed = false
     private var apkUiFinished = false
-    private var lastScanReport: ApkArchiveInspector.Report? = null
-    private var existingValuesXml: String? = null
-    private var confirmedSourceLocale: String? = null
+    private val mainViewModel: MainViewModel by viewModels()
+    private var lastScanReport: ApkArchiveInspector.Report?
+        get() = mainViewModel.lastScanReport
+        set(value) { mainViewModel.lastScanReport = value }
+    private var existingValuesXml: String?
+        get() = mainViewModel.existingValuesXml
+        set(value) { mainViewModel.existingValuesXml = value }
+    private var confirmedSourceLocale: String?
+        get() = mainViewModel.confirmedSourceLocale
+        set(value) { mainViewModel.confirmedSourceLocale = value }
     private lateinit var patchSummaryText: TextView
     private lateinit var qaFindingsText: TextView
     private var scanLogContent = ""
-    private val pendingExports = ArrayDeque<Pair<String, String>>()
+    private val pendingExports: ArrayDeque<Pair<String, String>>
+        get() = mainViewModel.pendingExports
 
     private val projectMetadataRepository by lazy {
         ProjectMetadataRepository(
@@ -112,6 +121,7 @@ class MainActivity : FragmentActivity() {
             }
             result.onSuccess {
                 pendingExports.clear()
+                mainViewModel.patchReportSha = null
                 patchSummaryText.setText(R.string.patch_exported)
                 Toast.makeText(this@MainActivity, getString(R.string.patch_exported), Toast.LENGTH_LONG).show()
             }.onFailure { error ->
@@ -158,7 +168,9 @@ class MainActivity : FragmentActivity() {
     }
 
     private val workManager by lazy { WorkManager.getInstance(applicationContext) }
+    private val scanStatePreferences by lazy { getSharedPreferences(SCAN_STATE_PREFS, MODE_PRIVATE) }
     private var currentScanWorkId: UUID? = null
+    private var scanRestoredFromState = false
     private var currentStepIndex = 0
 
     private val apkPicker = registerForActivityResult(
@@ -176,6 +188,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        scanRestoredFromState = savedInstanceState?.getString("scan_work_id") != null
         currentScanWorkId = savedInstanceState?.getString("scan_work_id")?.let {
             runCatching { UUID.fromString(it) }.getOrNull()
         }
@@ -209,9 +222,11 @@ class MainActivity : FragmentActivity() {
                 patchSummaryText.setText(R.string.patch_locale_required)
                 return@setFragmentResultListener
             }
-            val locale = bundle.getString(SourceLocaleDialogFragment.RESULT_LOCALE).orEmpty().trim()
-            if (locale.isEmpty()) {
-                patchSummaryText.setText(R.string.patch_locale_required)
+            val rawLocale = bundle.getString(SourceLocaleDialogFragment.RESULT_LOCALE).orEmpty().trim()
+            val locale = try {
+                ProjectMetadataRepository.canonicalSourceLocale(rawLocale)
+            } catch (error: Exception) {
+                patchSummaryText.text = error.message ?: getString(R.string.patch_locale_required)
                 return@setFragmentResultListener
             }
             val report = lastScanReport
@@ -220,15 +235,24 @@ class MainActivity : FragmentActivity() {
                 patchSummaryText.setText(R.string.apk_scan_result_lost)
                 return@setFragmentResultListener
             }
-            confirmedSourceLocale = locale
+            val action = bundle.getString(SourceLocaleDialogFragment.RESULT_ACTION)?.let { value ->
+                runCatching { SourceLocaleAction.valueOf(value) }.getOrNull()
+            } ?: SourceLocaleAction.PREPARE_PATCH
             lifecycleScope.launch {
-                runCatching { projectMetadataRepository.confirmSourceLocale(locale) }
-                    .onSuccess { loadProjectMetadata() }
-                    .onFailure { error ->
-                        patchSummaryText.text = error.message ?: getString(R.string.unknown_error)
+                try {
+                    projectMetadataRepository.confirmSourceLocale(locale)
+                    confirmedSourceLocale = locale
+                    loadProjectMetadata()
+                    when (action) {
+                        SourceLocaleAction.PREPARE_PATCH -> startPatchPreparation(report, locale)
+                        SourceLocaleAction.IMPORT_TM -> importScanToTm()
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    patchSummaryText.text = error.message ?: getString(R.string.unknown_error)
+                }
             }
-            startPatchPreparation(report, locale)
         }
 
         findViewById<Button>(R.id.importApkButton).setOnClickListener {
@@ -257,7 +281,7 @@ class MainActivity : FragmentActivity() {
                 exportFolderLauncher.launch(null)
             }
         }
-        resetApkUi(clearScanLog = false)
+        resetApkUi(clearScanLog = false, clearScanState = false)
         if (restoredSelectedApkText != null) {
             selectedApkText.text = restoredSelectedApkText
         }
@@ -276,13 +300,25 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             val metadata = runCatching { projectMetadataRepository.get() }.getOrNull() ?: return@launch
             storedSourceLocale = metadata.sourceLocale.takeIf { metadata.sourceLocaleConfirmed }
-            if (restoreConfirmation) {
+            if (restoreConfirmation && confirmedSourceLocale == null) {
                 confirmedSourceLocale = storedSourceLocale
             }
         }
     }
 
-    private fun startApkInspection(uri: Uri) {
+    private fun startApkInspection(uri: Uri, isRecovery: Boolean = false) {
+        if (isRecovery) {
+            resetApkUi(clearScanLog = false)
+            selectedApkText.text = scanStatePreferences.getString(KEY_SCAN_DISPLAY_TEXT, null)
+                ?: getString(R.string.no_apk_selected)
+        } else {
+            scanStatePreferences.edit()
+                .putString(KEY_SCAN_URI, uri.toString())
+                .putString(KEY_SCAN_DISPLAY_TEXT, selectedApkText.text.toString())
+                .remove(KEY_RECOVERY_WORK_ID)
+                .apply()
+        }
+        scanRestoredFromState = false
         apkUiFailed = false
         apkUiFinished = false
         apkSummaryText.setText(R.string.apk_scan_in_progress)
@@ -296,11 +332,30 @@ class MainActivity : FragmentActivity() {
             .setInputData(Data.Builder().putString(ApkScanWorker.KEY_URI, uri.toString()).build())
             .build()
         currentScanWorkId = request.id
+        if (isRecovery) {
+            scanStatePreferences.edit()
+                .putString(KEY_RECOVERY_WORK_ID, request.id.toString())
+                .apply()
+        }
         workManager.enqueueUniqueWork(
             ApkScanWorker.UNIQUE_WORK_NAME,
             ExistingWorkPolicy.REPLACE,
             request
         )
+    }
+
+    private fun recoverScanIfNeeded(workId: UUID): Boolean {
+        val uriString = scanStatePreferences.getString(KEY_SCAN_URI, null) ?: return false
+        if (!ScanRecoveryPolicy.shouldRecover(
+                scanRestoredFromState,
+                scanStatePreferences.getString(KEY_RECOVERY_WORK_ID, null),
+                workId
+            )
+        ) {
+            return false
+        }
+        startApkInspection(Uri.parse(uriString), isRecovery = true)
+        return true
     }
 
     /** Observes the unique scan work so progress and results survive recreation. */
@@ -324,10 +379,14 @@ class MainActivity : FragmentActivity() {
                     WorkInfo.State.SUCCEEDED -> {
                         val report = ApkScanResultHolder.reportFor(selectedId)
                         if (report == null) {
-                            showApkError(getString(R.string.apk_scan_result_lost))
+                            if (!recoverScanIfNeeded(selectedId)) {
+                                currentStepIndex = stepLabels.lastIndex
+                                showApkError(getString(R.string.apk_scan_result_lost))
+                            }
                         } else if (report.isLikelyApk) {
                             showApkSuccess(report)
                         } else {
+                            currentStepIndex = stepLabels.lastIndex
                             showApkError(getString(R.string.apk_invalid))
                         }
                     }
@@ -452,11 +511,17 @@ class MainActivity : FragmentActivity() {
 
     private fun showApkSuccess(report: ApkArchiveInspector.Report) {
         if (apkUiFailed) return
+        scanRestoredFromState = false
+        val reportChanged = lastScanReport?.sha256 != report.sha256
         lastScanReport = report
+        if (reportChanged && mainViewModel.patchReportSha != report.sha256) {
+            pendingExports.clear()
+            mainViewModel.patchReportSha = null
+            mainViewModel.patchSummary = null
+        }
         findViewById<Button>(R.id.preparePatchButton).isEnabled = true
         findViewById<Button>(R.id.importScanTmButton).isEnabled = true
-        findViewById<Button>(R.id.exportPatchButton).isEnabled = false
-        pendingExports.clear()
+        findViewById<Button>(R.id.exportPatchButton).isEnabled = pendingExports.isNotEmpty()
         runQaFindings(report)
         apkStepsContainer.visibility = View.VISIBLE
         completeApkSteps()
@@ -474,14 +539,31 @@ class MainActivity : FragmentActivity() {
         cancelStepAnimations()
         apkStepsContainer.visibility = View.VISIBLE
         apkProgressBar.visibility = View.GONE
-        apkStepsContainer.visibility = View.VISIBLE
-        stepLabels.forEach { label ->
+        stepLabels.forEachIndexed { index, label ->
+            val color = when {
+                index == currentStepIndex -> getColor(R.color.revanss_error)
+                index < currentStepIndex -> getColor(R.color.revanss_success)
+                else -> getColor(R.color.revanss_pending)
+            }
             label.alpha = 1f
-            label.setTextColor(getColor(R.color.revanss_error))
+            label.setTextColor(color)
+            label.setTypeface(label.typeface, if (index == currentStepIndex) Typeface.BOLD else Typeface.NORMAL)
         }
-        stepIndicators.forEach { indicator ->
+        stepIndicators.forEachIndexed { index, indicator ->
+            val color = when {
+                index == currentStepIndex -> getColor(R.color.revanss_error)
+                index < currentStepIndex -> getColor(R.color.revanss_success)
+                else -> getColor(R.color.revanss_pending)
+            }
             indicator.alpha = 1f
-            indicator.setTextColor(getColor(R.color.revanss_error))
+            indicator.setTextColor(color)
+            indicator.setText(
+                when {
+                    index == currentStepIndex -> "✗"
+                    index < currentStepIndex -> getString(R.string.step_done)
+                    else -> getString(R.string.step_indicator)
+                }
+            )
         }
         apkSummaryText.text = getString(R.string.apk_scan_failed, message)
         apkSummaryText.setTextColor(getColor(R.color.revanss_error))
@@ -489,22 +571,34 @@ class MainActivity : FragmentActivity() {
         showScanLogDialog()
     }
 
-    private fun resetApkUi(clearScanLog: Boolean = true) {
+    private fun resetApkUi(clearScanLog: Boolean = true, clearScanState: Boolean = true) {
         apkUiFailed = false
         apkUiFinished = false
-        lastScanReport = null
-        confirmedSourceLocale = null
-        pendingExports.clear()
+        if (clearScanState) {
+            lastScanReport = null
+            confirmedSourceLocale = null
+            pendingExports.clear()
+            mainViewModel.patchReportSha = null
+            mainViewModel.patchSummary = null
+        }
         qaFindingsText.setText(R.string.qa_findings_wait)
         if (clearScanLog) {
             scanLogContent = ""
             scanLogFragment()?.updateLog("")
         }
         currentStepIndex = 0
-        findViewById<Button>(R.id.preparePatchButton).isEnabled = false
-        findViewById<Button>(R.id.importScanTmButton).isEnabled = false
-        findViewById<Button>(R.id.exportPatchButton).isEnabled = false
-        patchSummaryText.setText(R.string.patch_no_scan)
+        if (clearScanState) {
+            findViewById<Button>(R.id.preparePatchButton).isEnabled = false
+            findViewById<Button>(R.id.importScanTmButton).isEnabled = false
+            findViewById<Button>(R.id.exportPatchButton).isEnabled = false
+            patchSummaryText.setText(R.string.patch_no_scan)
+        } else {
+            val hasReport = lastScanReport != null
+            findViewById<Button>(R.id.preparePatchButton).isEnabled = hasReport
+            findViewById<Button>(R.id.importScanTmButton).isEnabled = hasReport
+            findViewById<Button>(R.id.exportPatchButton).isEnabled = pendingExports.isNotEmpty()
+            patchSummaryText.text = mainViewModel.patchSummary ?: getString(R.string.patch_no_scan)
+        }
         cancelStepAnimations()
         apkProgressBar.visibility = View.GONE
         apkStepsContainer.visibility = View.GONE
@@ -633,7 +727,7 @@ class MainActivity : FragmentActivity() {
         }
         val locale = confirmedSourceLocale
         if (locale == null) {
-            promptSourceLocale()
+            promptSourceLocale(SourceLocaleAction.PREPARE_PATCH)
         } else {
             startPatchPreparation(report, locale)
         }
@@ -643,7 +737,10 @@ class MainActivity : FragmentActivity() {
     private fun importScanToTm() {
         val report = lastScanReport ?: return
         val tableReport = report.resourceTableReport ?: return
-        val sourceLocale = confirmedSourceLocale ?: "en"
+        val sourceLocale = confirmedSourceLocale ?: run {
+            promptSourceLocale(SourceLocaleAction.IMPORT_TM)
+            return
+        }
         if (sourceLocale.equals("tr", ignoreCase = true)) {
             Toast.makeText(this, getString(R.string.patch_no_translations), Toast.LENGTH_LONG).show()
             return
@@ -670,9 +767,9 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun promptSourceLocale() {
+    private fun promptSourceLocale(action: SourceLocaleAction) {
         if (supportFragmentManager.findFragmentByTag(SourceLocaleDialogFragment.TAG) != null) return
-        SourceLocaleDialogFragment.newInstance(storedSourceLocale)
+        SourceLocaleDialogFragment.newInstance(storedSourceLocale, action)
             .show(supportFragmentManager, SourceLocaleDialogFragment.TAG)
     }
 
@@ -695,6 +792,7 @@ class MainActivity : FragmentActivity() {
                 }
                 if (plan.canDeliver && merge != null) {
                     pendingExports.clear()
+                    mainViewModel.patchReportSha = report.sha256
                     pendingExports.addLast("revanss-values-tr.xml" to merge.mergedXml)
                     pendingExports.addLast("locale_config.xml" to plan.localeConfigXml)
                     pendingExports.addLast("revanss-patch-metadata.json" to patchMetadataJson(plan, merge, sourceLocale))
@@ -709,6 +807,7 @@ class MainActivity : FragmentActivity() {
                 } else {
                     findViewById<Button>(R.id.exportPatchButton).isEnabled = false
                     pendingExports.clear()
+                    mainViewModel.patchReportSha = null
                     patchSummaryText.text = if (plan.findings.isEmpty()) {
                         getString(R.string.patch_no_translations)
                     } else {
@@ -720,6 +819,7 @@ class MainActivity : FragmentActivity() {
             } catch (error: Exception) {
                 findViewById<Button>(R.id.exportPatchButton).isEnabled = false
                 pendingExports.clear()
+                mainViewModel.patchReportSha = null
                 patchSummaryText.text = error.message ?: getString(R.string.unknown_error)
             }
         }
@@ -758,6 +858,7 @@ class MainActivity : FragmentActivity() {
         getString(if (found) R.string.apk_summary_found else R.string.apk_summary_missing)
 
     override fun onSaveInstanceState(outState: Bundle) {
+        mainViewModel.patchSummary = patchSummaryText.text.toString()
         outState.putString("scan_work_id", currentScanWorkId?.toString())
         outState.putString("selected_apk_text", selectedApkText.text.toString())
         outState.putString("scan_log_content", scanLogContent)
@@ -788,5 +889,9 @@ class MainActivity : FragmentActivity() {
 
     private companion object {
         const val SCAN_LOG_TAG = "scan_log"
+        const val SCAN_STATE_PREFS = "apk_scan_state"
+        const val KEY_SCAN_URI = "uri"
+        const val KEY_SCAN_DISPLAY_TEXT = "display_text"
+        const val KEY_RECOVERY_WORK_ID = "recovery_work_id"
     }
 }

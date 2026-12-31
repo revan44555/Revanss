@@ -13,9 +13,7 @@ class ProjectMetadataRepository(private val dao: ProjectMetadataDao) {
     }
 
     suspend fun confirmSourceLocale(locale: String) {
-        require(locale.isNotBlank()) { "Source locale is required." }
-        val tag = canonicalLocale(locale)
-        require(tag != "und") { "Invalid source locale tag: $locale." }
+        val tag = canonicalSourceLocale(locale)
         update { it.copy(sourceLocale = tag, sourceLocaleConfirmed = true) }
     }
 
@@ -35,6 +33,12 @@ class ProjectMetadataRepository(private val dao: ProjectMetadataDao) {
         }
     }
 
-    private fun canonicalLocale(value: String): String =
-        Locale.forLanguageTag(value.trim().replace('_', '-')).toLanguageTag()
+    companion object {
+        fun canonicalSourceLocale(locale: String): String {
+            require(locale.isNotBlank()) { "Source locale is required." }
+            val tag = Locale.forLanguageTag(locale.trim().replace('_', '-')).toLanguageTag()
+            require(tag != "und") { "Invalid source locale tag: $locale." }
+            return tag
+        }
+    }
 }

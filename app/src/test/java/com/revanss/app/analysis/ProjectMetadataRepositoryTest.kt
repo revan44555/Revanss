@@ -46,6 +46,12 @@ class ProjectMetadataRepositoryTest {
     }
 
     @Test
+    fun canonicalSourceLocale_validatesWithoutWritingMetadata() = runBlocking {
+        assertEquals("tr-TR", ProjectMetadataRepository.canonicalSourceLocale("tr_TR"))
+        assertFalse(repository.get().sourceLocaleConfirmed)
+    }
+
+    @Test
     fun confirmSourceLocale_blankIsRejected() = runBlocking {
         try {
             repository.confirmSourceLocale("  ")

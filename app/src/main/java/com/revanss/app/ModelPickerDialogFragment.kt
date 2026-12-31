@@ -13,8 +13,16 @@ import androidx.fragment.app.DialogFragment
 import com.revanss.app.analysis.ProviderModel
 
 class ModelPickerDialogFragment : DialogFragment() {
+    private var pendingQuery: String? = null
+
     private data class Item(val id: String, val label: String) {
         override fun toString(): String = label
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        pendingQuery = savedInstanceState?.getString(STATE_QUERY)
+            ?: arguments?.getString(ARG_CURRENT_ID).orEmpty()
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -41,7 +49,7 @@ class ModelPickerDialogFragment : DialogFragment() {
         )
         val input = EditText(requireContext()).apply {
             hint = getString(R.string.settings_model_search)
-            setText(args.getString(ARG_CURRENT_ID).orEmpty())
+            setText(pendingQuery.orEmpty())
             setSelection(text.length)
             textSize = 16f
         }
@@ -55,6 +63,7 @@ class ModelPickerDialogFragment : DialogFragment() {
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                pendingQuery = s?.toString().orEmpty()
                 adapter.filter.filter(s)
             }
             override fun afterTextChanged(s: Editable?) = Unit
@@ -82,6 +91,11 @@ class ModelPickerDialogFragment : DialogFragment() {
         return dialog
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_QUERY, pendingQuery)
+        super.onSaveInstanceState(outState)
+    }
+
     companion object {
         const val TAG = "model_picker"
         const val REQUEST_KEY = "model_picker_request"
@@ -90,6 +104,7 @@ class ModelPickerDialogFragment : DialogFragment() {
         private const val ARG_NAMES = "names"
         private const val ARG_FREE = "free"
         private const val ARG_CURRENT_ID = "current_id"
+        private const val STATE_QUERY = "query"
 
         fun newInstance(models: List<ProviderModel>, currentId: String) =
             ModelPickerDialogFragment().apply {

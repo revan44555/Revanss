@@ -13,7 +13,7 @@ object NvidiaCatalogParser {
         val model = linkText(cells[1])
         val endpoint = linkText(cells[2])
         if (model.isBlank() || model.equals("Model", ignoreCase = true) || model.startsWith(":")) return null
-        val id = model.replace(Regex("\\s*/\\s*"), "/").replace("`", "").trim()
+        val id = model.replace("`", "").replace(Regex("\\s+"), "").trim()
         if (!id.contains('/')) return null
         if (isTaskSpecificModel(id) || !isChatEndpoint(endpoint)) return null
         return ProviderModel(id = id, name = id, isFree = false)

@@ -307,9 +307,11 @@ flowchart LR
 - Model browsing uses OpenRouter's chat-endpoint filter and NVIDIA's official LLM API Markdown catalog; task-specific non-chat entries are excluded and duplicate IDs/fetch status are fixed. Provider status now distinguishes saved configuration from unsaved edits.
 - Network and Keystore work uses appropriate IO threading. Scan reports are keyed by WorkManager ID and stale work fallback is closed. Scan completion waits for `SUCCEEDED` plus a valid report, and the compact log uses lifecycle-safe `DialogFragment` state restoration.
 - Build workflows use SHA-pinned actions and disable checkout credential persistence. The hosted build worker remains debug-only and is not a hard isolation boundary.
-- Verification: local `testDebugUnitTest lintDebug assembleDebug` passes (268 tests). Real-device verification and phase exit gates remain open.
+- Verification: local `testDebugUnitTest lintDebug assembleDebug` passes (272 tests). Real-device verification and phase exit gates remain open.
 
 ## Update log
+
+- **2026-12-31** — Evidence-driven API and state fixes: normalized NVIDIA display model IDs against the official inference ID format (including `thinkingmachines/inkling`), retained patch/export and dialog input state across rotation with `ViewModel` and saved state, canonicalized and persisted source locales before patch/TM actions, restored per-step error colors, normalized provider inputs after saving, and added a bounded one-time scan recovery after process death using the persisted APK URI. OpenRouter and NVIDIA documentation were checked live; 272 JVM tests, lint and debug assembly pass. Real-device rotation, process-death recovery and BYOK verification remain open.
 
 - **2026-12-31** — Final log/provider hardening: replaced raw scan-log, model-picker and source-locale dialogs with lifecycle-safe `DialogFragment` implementations; preserved log and selected-APK state across recreation, restored scan step visibility, and made `COMPLETE` progress wait for `SUCCEEDED` plus a valid report. Replaced NVIDIA's ambiguous model list with the official LLM API Markdown catalog, excluding task-specific non-chat and guard rows without sending the API key to the docs host. Fixed duplicate model IDs/labels, stale fetch status, and saved-versus-unsaved provider status; added parser and request regression tests.
 

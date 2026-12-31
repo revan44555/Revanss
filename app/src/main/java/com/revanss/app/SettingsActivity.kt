@@ -210,6 +210,8 @@ class SettingsActivity : FragmentActivity() {
                 ProviderConfig.writeModel(preferences(), preset, model)
                 if (selectedPreset() == preset) {
                     loadedApiKey = key
+                    apiKeyInput.setText(key)
+                    modelInput.setText(model)
                     preferences().edit().putString(ProviderConfig.PREF_PRESET, preset.id).apply()
                     refreshProviderStatus()
                 }

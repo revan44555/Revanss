@@ -24,8 +24,10 @@ project owner. minSdk is 24 (Android 7.0+).
 4. Rotate the device during a scan with the log open: the WorkManager job
    continues, the selected APK and step visibility are restored, the result is
    restored while the process remains alive, and the log window is restored by
-   DialogFragment. After process death the result is intentionally lost and the
-   APK must be scanned again.
+   DialogFragment. Rotate again after preparing a patch: pending export files,
+   the loaded values XML and the patch summary remain available. After process
+   death, one bounded recovery scan is attempted with the persisted APK URI;
+   if permission or the result cannot be restored, scan the APK again.
 
 ### 2. Translation memory
 
@@ -45,7 +47,8 @@ project owner. minSdk is 24 (Android 7.0+).
 1. Open **AI provider settings** from the main screen.
 2. Paste an OpenRouter key and a model id: the status shows unsaved changes.
    Tap **Save settings**: the masked key field remains populated and the status
-   shows `Key stored`.
+   shows `Key stored`, including when the entered values had surrounding
+   whitespace.
 3. Tap **Test translation**: the result shows a Turkish translation of "Hello".
    The call goes directly from the device to the selected provider.
 4. Switch to NVIDIA and save a separate NVIDIA key/model. Switch back: each
@@ -62,9 +65,12 @@ project owner. minSdk is 24 (Android 7.0+).
 
 ### 6. Turkish patch export
 
-1. Inspect an APK, confirm the source language when asked. Blank input keeps
-   the dialog open with an error; rotating with it open restores the dialog.
+1. Inspect an APK, confirm the source language when asked. Blank or invalid
+   input keeps the dialog open with an error; rotating with it open restores
+   the typed value. TM import also asks for confirmation instead of assuming
+   English.
 2. **Prepare Turkish patch** plans translations from approved TM segments.
+   Rotate after preparation: pending export files and the summary remain.
 3. **Export Turkish resources** opens a folder picker: choose a folder and all
    files (values-tr, locale_config.xml, patch metadata and backups) are written
    into it in one go; existing files with the same names are overwritten.
@@ -78,10 +84,12 @@ project owner. minSdk is 24 (Android 7.0+).
 2. Settings: save a project name; switch the provider radio between OpenRouter
    and NVIDIA. Each provider keeps its own model. Tap **Models** to fetch the
    catalog, type in the search field to filter, and pick a model — the model
-   field fills with the chosen id. Rotate with the picker open; it is restored
-   without duplicating the dialog. OpenRouter filters the chat endpoint;
-   NVIDIA uses the official LLM API catalog and excludes task-specific non-chat
-   entries. Manual model IDs can be checked with **Test translation**.
+   field fills with the chosen id. Rotate with the picker open; its search text
+   and dialog are restored without duplication. OpenRouter filters the chat
+   endpoint; NVIDIA uses the official LLM API catalog, normalizes display IDs
+   such as `thinking machines / inkling` to `thinkingmachines/inkling`, and
+   excludes task-specific non-chat entries. Manual model IDs can be checked
+   with **Test translation**.
 3. Visual check: cards, typography tokens and button hierarchy render
    correctly in the dark theme on your device and screen size.
 

@@ -6,7 +6,7 @@ import java.util.UUID
 /**
  * Process-local hand-off between [ApkScanWorker] and the main screen. Reports are
  * keyed by WorkManager ID so a replaced scan cannot publish into another scan's UI.
- * A process death clears the holder, in which case the user scans the APK again.
+ * A process death clears the holder; MainActivity can request a bounded recovery scan.
  */
 object ApkScanResultHolder {
     private val reports = LinkedHashMap<UUID, ApkArchiveInspector.Report>()
