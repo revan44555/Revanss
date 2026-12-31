@@ -71,7 +71,12 @@ class ResourcePatchPlanner {
         val xmlEntries = mutableListOf<ResolvedTranslation>()
 
         val sourceResources = manifest.resources.filter { it.translatable && it.value.isNotBlank() }
-        for (group in groupResources(sourceResources)) {
+        val (references, translatable) = sourceResources.partition { isReference(it.value) }
+        references.forEach { item ->
+            skipped += PatchEntry(item.id, item.name, item.kind, item.quantity, item.value, "",
+                EntryStatus.SKIPPED, "Resource reference; not translated")
+        }
+        for (group in groupResources(translatable)) {
             when (group.kind) {
                 "STRING_ARRAY" -> planArray(group, approved, findings, ready, skipped, xmlEntries)
                 "PLURAL" -> planPlural(group, approved, findings, ready, skipped, xmlEntries)
@@ -315,6 +320,12 @@ class ResourcePatchPlanner {
             flush()
         }
         return writer.toString()
+    }
+
+    /** Values starting with @ or ? are resource/theme references, not translatable text. */
+    private fun isReference(value: String): Boolean {
+        val trimmed = value.trim()
+        return trimmed.startsWith("@") || trimmed.startsWith("?")
     }
 
     private fun arrayIndex(name: String): Int =

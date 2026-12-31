@@ -10,11 +10,14 @@ import android.view.View
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.app.AlertDialog
+import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.revanss.app.analysis.ApkArchiveInspector
+import com.revanss.app.analysis.ArscResourceTableInspector
 import com.revanss.app.analysis.ResourceMergeEngine
 import com.revanss.app.analysis.ResourcePatchPlanner
 import com.revanss.app.analysis.ScanManifestMapper
@@ -43,6 +46,7 @@ class MainActivity : ComponentActivity() {
     private var apkUiFinished = false
     private var lastScanReport: ApkArchiveInspector.Report? = null
     private var existingValuesXml: String? = null
+    private var confirmedSourceLocale: String? = null
     private lateinit var patchSummaryText: TextView
     private val pendingExports = ArrayDeque<Pair<String, String>>()
 
@@ -302,6 +306,7 @@ class MainActivity : ComponentActivity() {
         apkUiFailed = false
         apkUiFinished = false
         lastScanReport = null
+        confirmedSourceLocale = null
         pendingExports.clear()
         findViewById<Button>(R.id.preparePatchButton).isEnabled = false
         findViewById<Button>(R.id.exportPatchButton).isEnabled = false
@@ -394,9 +399,45 @@ class MainActivity : ComponentActivity() {
             patchSummaryText.setText(R.string.patch_no_resources)
             return
         }
+        val locale = confirmedSourceLocale
+        if (locale == null) {
+            promptSourceLocale(tableReport)
+        } else {
+            startPatchPreparation(tableReport, locale)
+        }
+    }
+
+    /** Original-locale metadata is only recorded after explicit user confirmation. */
+    private fun promptSourceLocale(tableReport: ArscResourceTableInspector.Report) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.patch_source_locale_hint)
+            setText("en")
+            inputType = android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.patch_source_locale_title)
+            .setMessage(R.string.patch_source_locale_message)
+            .setView(input)
+            .setPositiveButton(R.string.patch_confirm) { _, _ ->
+                val locale = input.text.toString().trim()
+                if (locale.isEmpty()) {
+                    patchSummaryText.setText(R.string.patch_locale_required)
+                    return@setPositiveButton
+                }
+                confirmedSourceLocale = locale
+                startPatchPreparation(tableReport, locale)
+            }
+            .setNegativeButton(R.string.patch_cancel) { _, _ ->
+                patchSummaryText.setText(R.string.patch_locale_required)
+            }
+            .show()
+    }
+
+    private fun startPatchPreparation(tableReport: ArscResourceTableInspector.Report, sourceLocale: String) {
         lifecycleScope.launch {
             try {
-                val manifest = withContext(Dispatchers.Default) { ScanManifestMapper.fromArsc(tableReport) }
+                val manifest = withContext(Dispatchers.Default) { ScanManifestMapper.fromArsc(tableReport, sourceLocale) }
                 val segments = withContext(Dispatchers.IO) { tmRepository.listApprovedForTarget("tr") }
                 val (plan, merge) = withContext(Dispatchers.Default) {
                     val plan = ResourcePatchPlanner().plan(manifest, segments, "tr")
@@ -411,6 +452,7 @@ class MainActivity : ComponentActivity() {
                     pendingExports.clear()
                     pendingExports.addLast("revanss-values-tr.xml" to merge.mergedXml)
                     pendingExports.addLast("locale_config.xml" to plan.localeConfigXml)
+                    pendingExports.addLast("revanss-patch-metadata.json" to patchMetadataJson(plan, merge, sourceLocale))
                     merge.backupXml?.let { pendingExports.addLast("revanss-values-tr-backup.xml" to it) }
                     findViewById<Button>(R.id.exportPatchButton).isEnabled = true
                     patchSummaryText.text = getString(
@@ -436,6 +478,20 @@ class MainActivity : ComponentActivity() {
                 patchSummaryText.text = error.message ?: getString(R.string.unknown_error)
             }
         }
+    }
+
+    private fun patchMetadataJson(
+        plan: ResourcePatchPlanner.PatchPlan,
+        merge: ResourceMergeEngine.MergeResult,
+        sourceLocale: String
+    ): String = buildString {
+        append("{\"sourceLocale\":\"")
+        append(sourceLocale.replace("\\", "\\\\").replace("\"", "\\\""))
+        append("\",\"targetLocale\":\"").append(plan.targetLocale)
+        append("\",\"readyCount\":").append(plan.readyEntries.size)
+        append(",\"addedCount\":").append(merge.added.size)
+        append(",\"updatedCount\":").append(merge.updated.size)
+        append("}")
     }
 
     private fun readBoundedText(input: InputStream): String {
