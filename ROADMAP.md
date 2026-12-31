@@ -320,6 +320,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Human-readable scan log: the inspection steps area now includes a selectable per-step log where every step shows its marker (✓ done / ▶ running / ○ pending), position, name and status text, plus a final "Scan complete" line; the log clears on a new scan selection.
+
 - **2026-12-31** — Provider settings UX fix: saving no longer clears the API key field (it stays masked), the field is repopulated from secure storage when Settings reopens, and Test translation / Fetch models now use the field value with stored-key fallback, so testing works immediately after saving without re-entering the key. Clearing the key also clears the field.
 
 - **2026-12-31** — Scan observer race fix: the WorkManager observer could react to the previous scan's SUCCEEDED state and mark the new scan finished, freezing step updates. The observer now tracks the current request's work ID (saved across recreation) and only falls back to the latest active job when no ID is known, so stale results can no longer overwrite or finish a new scan.

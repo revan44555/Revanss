@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
     private var confirmedSourceLocale: String? = null
     private lateinit var patchSummaryText: TextView
     private lateinit var qaFindingsText: TextView
+    private lateinit var apkLogText: TextView
     private val pendingExports = ArrayDeque<Pair<String, String>>()
 
     private val projectMetadataRepository by lazy {
@@ -149,6 +150,7 @@ class MainActivity : ComponentActivity() {
         apkSummaryText = findViewById(R.id.apkSummaryText)
         patchSummaryText = findViewById(R.id.patchSummaryText)
         qaFindingsText = findViewById(R.id.qaFindingsText)
+        apkLogText = findViewById(R.id.apkLogText)
         apkProgressBar = findViewById(R.id.apkProgressBar)
         apkStepsContainer = findViewById(R.id.apkStepsContainer)
         stepLabels = listOf(
@@ -296,6 +298,7 @@ class MainActivity : ComponentActivity() {
         apkSummaryText.text = getString(
             R.string.apk_step_progress, activeIndex + 1, stepLabels[activeIndex].text
         )
+        renderStepLog(activeIndex, finished = false)
         val animator = ObjectAnimator.ofFloat(
             stepLabels[activeIndex],
             View.ALPHA,
@@ -323,6 +326,36 @@ class MainActivity : ComponentActivity() {
             indicator.alpha = 1f
             indicator.setTextColor(getColor(R.color.revanss_success))
             indicator.setText(R.string.step_done)
+        }
+        renderStepLog(activeIndex = stepLabels.size, finished = true)
+    }
+
+    /** Human-readable per-step log: every step with its visible state. */
+    private fun renderStepLog(activeIndex: Int, finished: Boolean) {
+        apkLogText.text = buildString {
+            stepLabels.forEachIndexed { index, label ->
+                val marker: String
+                val status: String
+                when {
+                    finished || index < activeIndex -> {
+                        marker = getString(R.string.step_done)
+                        status = getString(R.string.step_status_done)
+                    }
+                    index == activeIndex -> {
+                        marker = "▶"
+                        status = getString(R.string.step_status_running)
+                    }
+                    else -> {
+                        marker = "○"
+                        status = getString(R.string.step_status_pending)
+                    }
+                }
+                append(marker).append(' ').append(index + 1).append(". ")
+                append(label.text).append(" — ").append(status).append('\n')
+            }
+            if (finished) {
+                append(getString(R.string.step_scan_complete))
+            }
         }
     }
 
@@ -368,6 +401,7 @@ class MainActivity : ComponentActivity() {
         confirmedSourceLocale = null
         pendingExports.clear()
         qaFindingsText.setText(R.string.qa_findings_wait)
+        apkLogText.text = ""
         findViewById<Button>(R.id.preparePatchButton).isEnabled = false
         findViewById<Button>(R.id.importScanTmButton).isEnabled = false
         findViewById<Button>(R.id.exportPatchButton).isEnabled = false
