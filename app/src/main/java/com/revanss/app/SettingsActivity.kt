@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
+import android.view.View
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.ArrayAdapter
@@ -45,6 +46,10 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var providerPresetGroup: RadioGroup
     private lateinit var providerStatusText: TextView
     private lateinit var providerResultText: TextView
+    private lateinit var advancedToggleButton: Button
+    private lateinit var aboutCard: LinearLayout
+    private lateinit var diagnosticsCard: LinearLayout
+    private var advancedVisible = false
 
     private val projectMetadataRepository by lazy {
         ProjectMetadataRepository(
@@ -112,6 +117,10 @@ class SettingsActivity : ComponentActivity() {
         findViewById<Button>(R.id.clearProviderButton).setOnClickListener { clearKey() }
         findViewById<Button>(R.id.copyDiagnosticsButton).setOnClickListener { copyDiagnostics() }
         findViewById<Button>(R.id.saveDiagnosticsButton).setOnClickListener { saveDiagnostics() }
+        advancedToggleButton = findViewById(R.id.advancedToggleButton)
+        aboutCard = findViewById(R.id.aboutCard)
+        diagnosticsCard = findViewById(R.id.diagnosticsCard)
+        advancedToggleButton.setOnClickListener { toggleAdvanced() }
         findViewById<Button>(R.id.fetchModelsButton).setOnClickListener { fetchModels() }
 
         providerPresetGroup.check(
@@ -258,6 +267,16 @@ class SettingsActivity : ComponentActivity() {
                 providerResultText.text = getString(R.string.provider_test_failed, error.message ?: "")
             }
         }
+    }
+
+    private fun toggleAdvanced() {
+        advancedVisible = !advancedVisible
+        val visibility = if (advancedVisible) View.VISIBLE else View.GONE
+        aboutCard.visibility = visibility
+        diagnosticsCard.visibility = visibility
+        advancedToggleButton.setText(
+            if (advancedVisible) R.string.settings_hide_advanced else R.string.settings_show_advanced
+        )
     }
 
     private fun selectedPreset(): AIProviderPreset = AIProviderPreset.fromId(
