@@ -1,9 +1,11 @@
 package com.revanss.app.analysis
 
 import java.io.InputStream
+import java.io.StringReader
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.w3c.dom.Node
+import org.xml.sax.InputSource
 
 /** Secure, read-only parser for Android values XML resources. */
 class ValuesResourceParser {
@@ -21,20 +23,25 @@ class ValuesResourceParser {
     enum class Kind { STRING, STRING_ARRAY, INTEGER_ARRAY, PLURAL }
 
     fun parse(input: InputStream): List<Entry> {
+        val xml = decode(readBounded(input))
+        // Rejecting DOCTYPE up front keeps the document safe even on parsers that
+        // do not support the hardening features applied below (e.g. Android Expat).
+        require(!DOCTYPE_REGEX.containsMatchIn(xml)) { "DOCTYPE declarations are not permitted." }
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
-            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-            setFeature("http://xml.org/sax/features/external-general-entities", false)
-            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-            setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
-            // Use the standard property URIs as strings: Android's XMLConstants
-            // stubs do not expose these constants on every supported API level.
-            setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "")
-            setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", "")
             isXIncludeAware = false
             isExpandEntityReferences = false
         }
-        val document = factory.newDocumentBuilder().parse(input)
+        // Use the standard property URIs as strings: Android's XMLConstants
+        // stubs do not expose these constants on every supported API level.
+        // Unsupported features are skipped; the DOCTYPE pre-scan is the safety net.
+        runCatching { factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+        runCatching { factory.setFeature("http://xml.org/sax/features/external-general-entities", false) }
+        runCatching { factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+        runCatching { factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
+        runCatching { factory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "") }
+        runCatching { factory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", "") }
+        val document = factory.newDocumentBuilder().parse(InputSource(StringReader(xml)))
         val root = document.documentElement
         require(root.tagName == "resources") { "Expected a <resources> root element." }
 
@@ -109,4 +116,31 @@ class ValuesResourceParser {
 
     private fun elementTags(element: Element): List<String> =
         childElements(element).flatMap { child -> listOf(child.tagName) + elementTags(child) }
+
+    private fun readBounded(input: InputStream): ByteArray {
+        val output = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            require(total <= MAX_INPUT_BYTES) { "XML document exceeds the configured size limit." }
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray()
+    }
+
+    private fun decode(bytes: ByteArray): String = when {
+        bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() ->
+            String(bytes, Charsets.UTF_16)
+        bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() ->
+            String(bytes, Charsets.UTF_16)
+        else -> String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
+    }
+
+    private companion object {
+        const val MAX_INPUT_BYTES = 10 * 1024 * 1024
+        val DOCTYPE_REGEX = Regex("<!\\s*DOCTYPE", RegexOption.IGNORE_CASE)
+    }
 }

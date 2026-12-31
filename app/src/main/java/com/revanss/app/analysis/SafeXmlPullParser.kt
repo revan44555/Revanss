@@ -43,13 +43,14 @@ internal class SafeXmlPullParser {
         val factory = SAXParserFactory.newInstance().apply {
             isNamespaceAware = true
             isValidating = false
-            // Android's Expat SAX reader supports these entity features but not JAXP FSP or Xerces DOCTYPE toggles.
-            setFeature(FEATURE_EXTERNAL_GENERAL_ENTITIES, false)
-            setFeature(FEATURE_EXTERNAL_PARAMETER_ENTITIES, false)
         }
+        // Feature support differs between JAXP and Android's Expat. Unsupported features are
+        // skipped: the DOCTYPE pre-scan and the entity resolver below remain the safety net.
+        runCatching { factory.setFeature(FEATURE_EXTERNAL_GENERAL_ENTITIES, false) }
+        runCatching { factory.setFeature(FEATURE_EXTERNAL_PARAMETER_ENTITIES, false) }
         val xmlReader = factory.newSAXParser().xmlReader
-        xmlReader.setFeature(FEATURE_EXTERNAL_GENERAL_ENTITIES, false)
-        xmlReader.setFeature(FEATURE_EXTERNAL_PARAMETER_ENTITIES, false)
+        runCatching { xmlReader.setFeature(FEATURE_EXTERNAL_GENERAL_ENTITIES, false) }
+        runCatching { xmlReader.setFeature(FEATURE_EXTERNAL_PARAMETER_ENTITIES, false) }
         xmlReader.entityResolver = org.xml.sax.EntityResolver { _, systemId ->
             if (systemId != null) throw SAXException("External XML entities are not permitted.")
             InputSource()

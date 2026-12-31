@@ -61,6 +61,23 @@ class ValuesResourceParserTest {
     }
 
     @Test
+    fun decodesUtf16InputWithByteOrderMark() {
+        val xml = "<resources><string name=\"title\">Merhaba</string></resources>"
+        val entries = parser.parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_16)))
+        assertEquals(1, entries.size)
+        assertEquals("Merhaba", entries[0].value)
+    }
+
+    @Test
+    fun rejectsLowercaseDoctypeDeclaration() {
+        val xml = "<!doctype resources><resources><string name=\"a\">A</string></resources>"
+        val failure = runCatching {
+            parser.parse(ByteArrayInputStream(xml.toByteArray()))
+        }.exceptionOrNull()
+        assertTrue(failure != null)
+    }
+
+    @Test
     fun rejectsUnexpectedRoot() {
         val failure = runCatching {
             parser.parse(ByteArrayInputStream("<not-resources/>".toByteArray()))
