@@ -4,8 +4,11 @@ run-name: "Build worker #${{ github.run_number }}"
 # Reusable debug-build worker (Phase 6, debug-only first increment).
 # Callable by project repositories via `uses: revan44555/Revanss/.github/workflows/build-worker.yml@main`.
 # Security model: no secrets, read-only token, pinned toolchain/actions, hardcoded
-# allowlisted tasks, the project Gradle wrapper is never executed, artifacts
-# are short-lived and provenance-hashed. Hosted runners are not a hard isolation boundary.
+# allowlisted Gradle tasks, artifacts are short-lived and provenance-hashed.
+# The job runs only for repositories owned by revan44555 (see job 'if').
+# Gradle executes the project's build scripts and plugins: the wrapper is not used,
+# but that does NOT sandbox the code. Hosted runners are not a hard isolation boundary,
+# so do not use this worker to build untrusted submissions.
 
 on:
   workflow_call:
@@ -21,6 +24,8 @@ concurrency:
 jobs:
   build:
     name: Debug build (hosted runner)
+    # Caller-side owner gate: github.repository_owner is derived from the calling repo.
+    if: github.repository_owner == 'revan44555'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -43,7 +48,7 @@ jobs:
 
       - name: Record isolation warnings
         run: |
-          echo "::warning::The project Gradle wrapper is intentionally not executed; the pinned Gradle 8.9 binary is used instead."
+          echo "::warning::The project Gradle wrapper is not executed; the pinned Gradle 8.9 binary runs the project build scripts and plugins. This is not a sandbox."
           echo "::warning::Hosted runners are not a hard isolation boundary for untrusted builds; use an isolated worker for that threat model."
           if [ -d revanss ]; then
             echo "::warning::Patch bundle directory revanss/ found. Applying patch files into module resource folders is a project-specific owner step; see docs/phase6-build-worker-design.md."
