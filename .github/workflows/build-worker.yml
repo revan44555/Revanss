@@ -1,0 +1,67 @@
+name: Revanss Build Worker
+run-name: "Build worker #${{ github.run_number }}"
+
+# Reusable isolated debug-build worker (Phase 6, debug-only first increment).
+# Callable by project repositories via `uses: revan44555/Revanss/.github/workflows/build-worker.yml@main`.
+# Security model: no secrets, read-only token, pinned toolchain, hardcoded
+# allowlisted tasks, the project Gradle wrapper is never executed, artifacts
+# are short-lived and provenance-hashed.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: revanss-build-worker-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Isolated debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up pinned Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Record isolation warnings
+        run: |
+          echo "::warning::The project Gradle wrapper is intentionally not executed; the pinned Gradle 8.9 binary is used instead."
+          if [ -d revanss ]; then
+            echo "::warning::Patch bundle directory revanss/ found. Applying patch files into module resource folders is a project-specific owner step; see docs/phase6-build-worker-design.md."
+            ls revanss
+          fi
+
+      - name: Run allowlisted verification and debug build
+        run: gradle --no-daemon lintDebug testDebugUnitTest assembleDebug
+
+      - name: Verify debug APK and compute provenance
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -n1)
+          test -n "$apk"
+          sha256sum "$apk" | tee revanss-apk.sha256
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: revanss-worker-debug-apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            revanss-apk.sha256
+          if-no-files-found: error
+          retention-days: 7
