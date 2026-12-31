@@ -39,12 +39,13 @@ class MainActivity : ComponentActivity() {
     private val apkPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
+        // A dismissed picker is not a new attempt. Keep the previous result/error visible.
+        if (uri == null) return@registerForActivityResult
+
         apkScanJob?.cancel()
         apkScanJob = null
         val currentGeneration = ++scanGeneration
         resetApkUi()
-        if (uri == null) return@registerForActivityResult
-
         persistReadPermission(uri)
         val name = queryDisplayName(uri) ?: uri.lastPathSegment ?: getString(R.string.unknown_file)
         selectedApkText.text = getString(R.string.apk_selected, name)
