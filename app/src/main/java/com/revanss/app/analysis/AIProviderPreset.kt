@@ -5,19 +5,22 @@ enum class AIProviderPreset(
     val id: String,
     val displayName: String,
     val modelsEndpoint: String,
-    val chatEndpoint: String
+    val chatEndpoint: String,
+    val chatPath: String
 ) {
     OPENROUTER(
         id = "openrouter",
         displayName = "OpenRouter",
         modelsEndpoint = "https://openrouter.ai/api/v1/models",
-        chatEndpoint = "https://openrouter.ai/api/v1/chat/completions"
+        chatEndpoint = "https://openrouter.ai/api/v1/chat/completions",
+        chatPath = "/api/v1/chat/completions"
     ),
     NVIDIA(
         id = "nvidia",
         displayName = "NVIDIA",
         modelsEndpoint = "https://integrate.api.nvidia.com/v1/models",
-        chatEndpoint = "https://integrate.api.nvidia.com/v1/chat/completions"
+        chatEndpoint = "https://integrate.api.nvidia.com/v1/chat/completions",
+        chatPath = "/v1/chat/completions"
     );
 
     companion object {

@@ -6,23 +6,30 @@ import kotlinx.coroutines.withContext
 data class ProviderModel(
     val id: String,
     val name: String,
-    val isFree: Boolean
+    val isFree: Boolean,
+    val supportsChat: Boolean? = true
 )
 
-/** Lists chat models from an OpenAI-compatible provider catalog (OpenRouter, NVIDIA). */
+/** Lists provider catalog models and filters explicitly non-chat entries. */
 class ProviderModelsClient(
     private val preset: AIProviderPreset,
     private val apiKey: String = "",
     private val transport: ProviderTransport = UrlConnectionTransport()
 ) {
-    suspend fun listModels(): List<ProviderModel> = withContext(Dispatchers.Default) {
+    private val requestUrl: String = when (preset) {
+        AIProviderPreset.OPENROUTER ->
+            "${preset.modelsEndpoint}?endpoints=%2Fapi%2Fv1%2Fchat%2Fcompletions&limit=1000"
+        AIProviderPreset.NVIDIA -> preset.modelsEndpoint
+    }
+
+    suspend fun listModels(): List<ProviderModel> = withContext(Dispatchers.IO) {
         val headers = mutableMapOf<String, String>()
         if (apiKey.isNotBlank()) {
             headers["Authorization"] = "Bearer $apiKey"
         }
         val response = transport.send(
             ProviderHttpRequest(
-                url = preset.modelsEndpoint,
+                url = requestUrl,
                 method = "GET",
                 headers = headers,
                 body = ""
@@ -42,12 +49,27 @@ class ProviderModelsClient(
         data.mapNotNull { item ->
             val map = item as? Map<*, *> ?: return@mapNotNull null
             val id = map["id"] as? String ?: return@mapNotNull null
+            val endpoints = (map["endpoints"] as? List<*>)
+                ?: (map["supported_endpoints"] as? List<*>)
+            val supportsChat = when {
+                endpoints != null -> endpoints.any { it.toString().endsWith(preset.chatPath) }
+                preset == AIProviderPreset.OPENROUTER -> true
+                else -> null
+            }
+            if (supportsChat == false) return@mapNotNull null
             val pricing = map["pricing"] as? Map<*, *>
             ProviderModel(
                 id = id,
                 name = map["name"] as? String ?: id,
-                isFree = id.endsWith(":free") || pricing?.get("prompt") == "0"
+                isFree = id.endsWith(":free") || isZeroPrice(pricing?.get("prompt")),
+                supportsChat = supportsChat
             )
         }.sortedWith(compareBy<ProviderModel> { !it.isFree }.thenBy { it.name.lowercase() })
+    }
+
+    private fun isZeroPrice(value: Any?): Boolean = when (value) {
+        is Number -> value.toDouble() == 0.0
+        is String -> value.toDoubleOrNull() == 0.0
+        else -> false
     }
 }

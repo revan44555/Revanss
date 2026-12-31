@@ -10,14 +10,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.IvParameterSpec
 
-/** Object holding the preference and Keystore aliases used for BYOK provider settings. */
-object ProviderConfig {
-    const val PREFS_NAME = "ai_provider"
-    const val PREF_MODEL = "model"
-    const val PREF_PRESET = "preset"
-    const val KEY_API_KEY = "openrouter_api_key"
-}
-
 /**
  * Stores user-provided provider API keys in Android Keystore-backed AES/GCM
  * encryption. The raw key never enters SharedPreferences, logs, exports or
@@ -27,7 +19,7 @@ class SecureKeyStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(
         ProviderConfig.PREFS_NAME, Context.MODE_PRIVATE
     )
-    private val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
+    private val keyStore by lazy { KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) } }
 
     fun contains(key: String): Boolean = prefs.contains(storedKey(key))
 

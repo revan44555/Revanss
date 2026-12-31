@@ -239,20 +239,20 @@ class TranslationMemoryActivity : ComponentActivity() {
         val to = targetLocale.text.toString().trim()
         lifecycleScope.launch {
             runCatchingCancellable {
-                val key = SecureKeyStore(this@TranslationMemoryActivity)
-                    .readSecret(ProviderConfig.KEY_API_KEY)
-                    ?: error(getString(R.string.tm_provider_not_configured))
-                val model = getSharedPreferences(ProviderConfig.PREFS_NAME, MODE_PRIVATE)
-                    .getString(ProviderConfig.PREF_MODEL, "").orEmpty()
+                val preferences = getSharedPreferences(ProviderConfig.PREFS_NAME, MODE_PRIVATE)
+                val preset = AIProviderPreset.fromId(
+                    preferences.getString(ProviderConfig.PREF_PRESET, AIProviderPreset.OPENROUTER.id)
+                )
+                val model = ProviderConfig.readModel(preferences, preset)
                 require(model.isNotBlank()) { getString(R.string.tm_provider_not_configured) }
                 val drafts = repository.list(from, to).filter {
                     it.status == TranslationMemoryEngine.Status.DRAFT && it.targetText.isBlank()
                 }
                 require(drafts.isNotEmpty()) { getString(R.string.tm_no_blank_drafts) }
-                val preset = AIProviderPreset.fromId(
-                    getSharedPreferences(ProviderConfig.PREFS_NAME, MODE_PRIVATE)
-                        .getString(ProviderConfig.PREF_PRESET, AIProviderPreset.OPENROUTER.id)
-                )
+                val key = withContext(Dispatchers.IO) {
+                    SecureKeyStore(this@TranslationMemoryActivity)
+                        .readSecret(ProviderConfig.apiKeyStorageKey(preset))
+                } ?: error(getString(R.string.tm_provider_not_configured))
                 val coordinator = BatchTranslationCoordinator(
                     OpenRouterTranslationProvider(key, model, preset = preset)
                 )

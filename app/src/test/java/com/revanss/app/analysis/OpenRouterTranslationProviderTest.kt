@@ -107,7 +107,7 @@ class OpenRouterTranslationProviderTest {
         val result = provider.translate(request())
 
         assertEquals("https://integrate.api.nvidia.com/v1/chat/completions", transport.lastRequest!!.url)
-        assertEquals("nvidia/nvidia/llama-3.1-70b-instruct", result.providerId)
+        assertEquals("nvidia/llama-3.1-70b-instruct", result.providerId)
     }
 
     @Test

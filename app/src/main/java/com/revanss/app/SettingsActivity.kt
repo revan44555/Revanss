@@ -50,6 +50,7 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var aboutCard: LinearLayout
     private lateinit var diagnosticsCard: LinearLayout
     private var advancedVisible = false
+    private var providerLoadGeneration = 0
 
     private val projectMetadataRepository by lazy {
         ProjectMetadataRepository(
@@ -91,6 +92,7 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         secureKeyStore = SecureKeyStore(applicationContext)
+        ProviderConfig.migrateLegacyModel(preferences())
 
         projectNameInput = findViewById(R.id.projectNameInput)
         projectMetadataText = findViewById(R.id.projectMetadataText)
@@ -130,10 +132,10 @@ class SettingsActivity : ComponentActivity() {
             val preset = if (checkedId == R.id.radioNvidia) AIProviderPreset.NVIDIA else AIProviderPreset.OPENROUTER
             preferences().edit()
                 .putString(ProviderConfig.PREF_PRESET, preset.id)
-                .remove(ProviderConfig.PREF_MODEL)
                 .apply()
-            modelInput.text.clear()
+            modelInput.setText(ProviderConfig.readModel(preferences(), preset))
             providerResultText.text = ""
+            loadStoredApiKey()
             refreshProviderStatus()
         }
 
@@ -141,11 +143,8 @@ class SettingsActivity : ComponentActivity() {
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrNull() ?: "?"
         findViewById<TextView>(R.id.appVersionText).text = getString(R.string.settings_version, versionName)
-        modelInput.setText(preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty())
-        val storedKey = runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull()
-        if (!storedKey.isNullOrBlank()) {
-            apiKeyInput.setText(storedKey)
-        }
+        modelInput.setText(ProviderConfig.readModel(preferences(), selectedPreset()))
+        loadStoredApiKey()
         loadProjectMetadata()
         refreshProviderStatus()
     }
@@ -173,33 +172,40 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun saveProviderSettings() {
+        val preset = selectedPreset()
         val key = apiKeyInput.text.toString().trim()
         val model = modelInput.text.toString().trim()
         if (key.isBlank() || model.isBlank()) {
             message(getString(R.string.provider_required_fields))
             return
         }
-        if (selectedPreset() == AIProviderPreset.NVIDIA && !model.startsWith("nvidia/")) {
-            message(getString(R.string.provider_model_mismatch))
+        if (model.any { it.isWhitespace() }) {
+            message(getString(R.string.provider_model_invalid))
             return
         }
-        try {
-            secureKeyStore.saveSecret(ProviderConfig.KEY_API_KEY, key)
-            preferences().edit()
-                .putString(ProviderConfig.PREF_MODEL, model)
-                .putString(ProviderConfig.PREF_PRESET, selectedPreset().id)
-                .apply()
-        } catch (error: Exception) {
-            message(getString(R.string.provider_keystore_failed, error.message ?: ""))
-            return
+        lifecycleScope.launch {
+            val result = runCatchingCancellable {
+                withContext(Dispatchers.IO) {
+                    secureKeyStore.saveSecret(ProviderConfig.apiKeyStorageKey(preset), key)
+                }
+            }
+            result.onSuccess {
+                ProviderConfig.writeModel(preferences(), preset, model)
+                if (selectedPreset() == preset) {
+                    preferences().edit().putString(ProviderConfig.PREF_PRESET, preset.id).apply()
+                    refreshProviderStatus()
+                }
+                message(getString(R.string.provider_saved))
+            }.onFailure { error ->
+                message(getString(R.string.provider_keystore_failed, error.message ?: ""))
+            }
         }
-        message(getString(R.string.provider_saved))
-        refreshProviderStatus()
     }
 
     private fun clearKey() {
+        val preset = selectedPreset()
         try {
-            secureKeyStore.deleteSecret(ProviderConfig.KEY_API_KEY)
+            secureKeyStore.deleteSecret(ProviderConfig.apiKeyStorageKey(preset))
         } catch (error: Exception) {
             message(getString(R.string.provider_keystore_failed, error.message ?: ""))
             return
@@ -218,17 +224,15 @@ class SettingsActivity : ComponentActivity() {
         val tmCount = runCatching { tmRepository.count() }.getOrNull()
         val glossaryCount = runCatching { glossaryRepository.count() }.getOrNull()
         val preset = selectedPreset()
-        val model = preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty()
-        val modelMismatch = preset == AIProviderPreset.NVIDIA && model.isNotBlank() && !model.startsWith("nvidia/")
+        val model = ProviderConfig.readModel(preferences(), preset)
         return buildString {
             append("Revanss diagnostics\n")
             append("Version: ").append(version).append('\n')
             append("Provider: ").append(preset.displayName).append('\n')
             append("Model: ").append(model.ifBlank { "-" }).append('\n')
-            if (modelMismatch) {
-                append(getString(R.string.diagnostics_model_mismatch_warning)).append('\n')
-            }
-            val keyStored = runCatching { secureKeyStore.contains(ProviderConfig.KEY_API_KEY) }.getOrDefault(false)
+            val keyStored = runCatching {
+                secureKeyStore.contains(ProviderConfig.apiKeyStorageKey(preset))
+            }.getOrDefault(false)
             append("API key stored: ").append(keyStored).append('\n')
             append("Project name: ").append(project?.projectName?.ifBlank { "-" } ?: "-").append('\n')
             append("Source locale: ").append(project?.sourceLocale?.ifBlank { "-" } ?: "-").append('\n')
@@ -262,19 +266,20 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun testTranslation() {
-        val key = apiKeyInput.text.toString().trim().ifBlank {
-            runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull().orEmpty()
-        }
+        val preset = selectedPreset()
+        val enteredKey = apiKeyInput.text.toString().trim()
         val model = modelInput.text.toString().trim().ifBlank {
-            preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty()
+            ProviderConfig.readModel(preferences(), preset)
         }
-        if (key.isNullOrBlank() || model.isBlank()) {
+        if (model.isBlank()) {
             message(getString(R.string.provider_not_configured))
             return
         }
-        val provider = OpenRouterTranslationProvider(key, model, preset = selectedPreset())
         lifecycleScope.launch {
             runCatchingCancellable {
+                val key = resolveApiKey(enteredKey, preset)
+                if (key.isBlank()) error(getString(R.string.provider_not_configured))
+                val provider = OpenRouterTranslationProvider(key, model, preset = preset)
                 provider.translate(
                     TranslationProvider.Request(
                         sourceText = "Hello",
@@ -306,33 +311,47 @@ class SettingsActivity : ComponentActivity() {
 
     private fun fetchModels() {
         val preset = selectedPreset()
-        val key = apiKeyInput.text.toString().trim().ifBlank {
-            runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull().orEmpty()
-        }
+        val enteredKey = apiKeyInput.text.toString().trim()
         providerResultText.text = getString(R.string.settings_models_loading)
         lifecycleScope.launch {
-            runCatchingCancellable { ProviderModelsClient(preset, key).listModels() }
-                .onSuccess { models ->
-                    if (models.isEmpty()) {
-                        providerResultText.text = getString(R.string.settings_models_empty)
-                    } else {
-                        showModelPicker(models)
-                    }
+            runCatchingCancellable {
+                val key = resolveApiKey(enteredKey, preset)
+                ProviderModelsClient(preset, key).listModels()
+            }.onSuccess { models ->
+                if (models.isEmpty()) {
+                    providerResultText.text = getString(R.string.settings_models_empty)
+                } else {
+                    showModelPicker(models)
                 }
-                .onFailure { error ->
-                    providerResultText.text = getString(R.string.provider_models_failed, error.message ?: "")
-                }
+            }.onFailure { error ->
+                providerResultText.text = getString(R.string.provider_models_failed, error.message ?: "")
+            }
         }
     }
 
-    private data class ModelLabel(val model: ProviderModel) {
-        override fun toString(): String =
-            (if (model.isFree) "FREE · " else "") + model.name + " (" + model.id + ")"
+    private data class ModelLabel(
+        val model: ProviderModel,
+        val capabilityLabel: String? = null
+    ) {
+        override fun toString(): String = buildString {
+            if (model.isFree) append("FREE · ")
+            capabilityLabel?.let { append(it).append(" · ") }
+            append(model.name).append(" (").append(model.id).append(")")
+        }
     }
 
     /** Searchable model picker; the adapter filter matches the label text. */
     private fun showModelPicker(models: List<ProviderModel>) {
-        val items = models.map(::ModelLabel).toMutableList()
+        val items = models.map { model ->
+            ModelLabel(
+                model = model,
+                capabilityLabel = if (model.supportsChat == null) {
+                    getString(R.string.settings_model_chat_unverified)
+                } else {
+                    null
+                }
+            )
+        }.toMutableList()
         val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items)
         val input = EditText(this).apply {
             hint = getString(R.string.settings_model_search)
@@ -368,19 +387,49 @@ class SettingsActivity : ComponentActivity() {
         listView.setOnItemClickListener { _, _, position, _ ->
             val label = adapter.getItem(position) as ModelLabel
             modelInput.setText(label.model.id)
-            providerResultText.text = getString(R.string.settings_model_selected, label.model.id)
+            providerResultText.text = if (label.model.supportsChat == null) {
+                getString(R.string.settings_model_chat_unverified)
+            } else {
+                getString(R.string.settings_model_selected, label.model.id)
+            }
             dialog.dismiss()
         }
         dialog.show()
     }
 
     private fun refreshProviderStatus() {
-        val configured = runCatching { secureKeyStore.contains(ProviderConfig.KEY_API_KEY) }.getOrDefault(false)
-        val model = preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty()
+        val preset = selectedPreset()
+        val configured = runCatching {
+            secureKeyStore.contains(ProviderConfig.apiKeyStorageKey(preset))
+        }.getOrDefault(false)
+        val model = ProviderConfig.readModel(preferences(), preset)
         providerStatusText.text = if (configured) {
             getString(R.string.provider_status_configured, model.ifBlank { "?" })
         } else {
             getString(R.string.provider_status_empty)
+        }
+    }
+
+    private fun loadStoredApiKey() {
+        val preset = selectedPreset()
+        val generation = ++providerLoadGeneration
+        apiKeyInput.text.clear()
+        lifecycleScope.launch {
+            val stored = withContext(Dispatchers.IO) {
+                runCatching {
+                    secureKeyStore.readSecret(ProviderConfig.apiKeyStorageKey(preset))
+                }.getOrNull()
+            }
+            if (generation == providerLoadGeneration && selectedPreset() == preset && !stored.isNullOrBlank()) {
+                apiKeyInput.setText(stored)
+            }
+        }
+    }
+
+    private suspend fun resolveApiKey(enteredKey: String, preset: AIProviderPreset): String {
+        if (enteredKey.isNotBlank()) return enteredKey
+        return withContext(Dispatchers.IO) {
+            secureKeyStore.readSecret(ProviderConfig.apiKeyStorageKey(preset)).orEmpty()
         }
     }
 

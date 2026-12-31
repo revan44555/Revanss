@@ -24,19 +24,22 @@ fun interface ProviderTransport {
 class UrlConnectionTransport : ProviderTransport {
     override fun send(request: ProviderHttpRequest): ProviderHttpResponse {
         val connection = URL(request.url).openConnection() as HttpURLConnection
-        connection.requestMethod = request.method
-        connection.connectTimeout = 30_000
-        connection.readTimeout = 60_000
-        request.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
-        if (request.method != "GET") {
-            connection.doOutput = true
-            connection.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
+        try {
+            connection.requestMethod = request.method
+            connection.connectTimeout = 30_000
+            connection.readTimeout = 60_000
+            request.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+            if (request.method != "GET") {
+                connection.doOutput = true
+                connection.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            return ProviderHttpResponse(status, body)
+        } finally {
+            connection.disconnect()
         }
-        val status = connection.responseCode
-        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        connection.disconnect()
-        return ProviderHttpResponse(status, body)
     }
 }
 
@@ -54,12 +57,12 @@ class OpenRouterTranslationProvider(
     private val endpoint: String = preset.chatEndpoint
 ) : TranslationProvider {
     override val providerId: String
-        get() = "${preset.id}/$model"
+        get() = if (model.startsWith("${preset.id}/")) model else "${preset.id}/$model"
 
     override suspend fun translate(request: TranslationProvider.Request): TranslationProvider.Result =
-        withContext(Dispatchers.Default) {
-            require(apiKey.isNotBlank()) { "OpenRouter API key is not configured." }
-            require(model.isNotBlank()) { "OpenRouter model is not selected." }
+        withContext(Dispatchers.IO) {
+            require(apiKey.isNotBlank()) { "${preset.displayName} API key is not configured." }
+            require(model.isNotBlank()) { "${preset.displayName} model is not selected." }
             require(request.sourceText.isNotBlank()) { "Source text must not be blank." }
 
             val response = transport.send(
@@ -79,12 +82,12 @@ class OpenRouterTranslationProvider(
             if (response.statusCode !in 200..299) {
                 val detail = OpenRouterProtocol.parseError(response.body)
                 error(
-                    "OpenRouter request failed (HTTP ${response.statusCode})" +
+                    "${preset.displayName} request failed (HTTP ${response.statusCode})" +
                         detail?.let { ": $it" }.orEmpty()
                 )
             }
             val content = OpenRouterProtocol.parseContent(response.body)
-                ?: error("OpenRouter response did not contain message content.")
+                ?: error("${preset.displayName} response did not contain message content.")
             TranslationProvider.Result(
                 translatedText = content,
                 providerId = providerId,

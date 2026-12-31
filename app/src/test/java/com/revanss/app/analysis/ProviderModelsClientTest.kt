@@ -71,7 +71,51 @@ class ProviderModelsClientTest {
         ProviderModelsClient(AIProviderPreset.OPENROUTER, transport = transport).listModels()
 
         assertNull(transport.lastRequest!!.headers["Authorization"])
-        assertEquals("https://openrouter.ai/api/v1/models", transport.lastRequest!!.url)
+        assertEquals(
+            "https://openrouter.ai/api/v1/models?endpoints=%2Fapi%2Fv1%2Fchat%2Fcompletions&limit=1000",
+            transport.lastRequest!!.url
+        )
+    }
+
+    @Test
+    fun excludesExplicitNonChatModelsAndMarksUnknownNvidiaCapability() = runBlocking {
+        val transport = catalog(
+            """{"data":[
+                {"id":"nvidia/chat","supported_endpoints":["/v1/chat/completions"]},
+                {"id":"nvidia/decision","supported_endpoints":["/v1/decisions"]},
+                {"id":"nvidia/embed"}
+            ]}"""
+        )
+
+        val models = ProviderModelsClient(AIProviderPreset.NVIDIA, transport = transport).listModels()
+
+        assertEquals(listOf("nvidia/chat", "nvidia/embed"), models.map { it.id })
+        assertEquals(true, models[0].supportsChat)
+        assertNull(models[1].supportsChat)
+    }
+
+    @Test
+    fun openRouterExcludesModelsWithoutChatEndpoint() = runBlocking {
+        val transport = catalog(
+            """{"data":[
+                {"id":"vendor/embed","endpoints":["/api/v1/embeddings"]},
+                {"id":"vendor/chat","endpoints":["/api/v1/chat/completions"]}
+            ]}"""
+        )
+
+        val models = ProviderModelsClient(AIProviderPreset.OPENROUTER, transport = transport).listModels()
+
+        assertEquals(listOf("vendor/chat"), models.map { it.id })
+        assertEquals(true, models.single().supportsChat)
+    }
+
+    @Test
+    fun numericZeroPricingIsDetectedAsFree() = runBlocking {
+        val transport = catalog("""{"data":[{"id":"vendor/zero","pricing":{"prompt":0}}]}""")
+
+        val models = ProviderModelsClient(AIProviderPreset.OPENROUTER, transport = transport).listModels()
+
+        assertTrue(models.single().isFree)
     }
 
     @Test

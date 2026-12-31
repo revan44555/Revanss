@@ -41,8 +41,7 @@
     <string name="step_status_pending">Pending</string>
     <string name="step_scan_complete">Scan complete.</string>
     <string name="apk_scan_result_lost">Scan finished, but the result was lost when the app restarted. Please scan the APK again.</string>
-    <string name="provider_model_mismatch">NVIDIA provider requires an NVIDIA model (nvidia/…). Select NVIDIA, tap Models, and pick a NVIDIA model.</string>
-    <string name="diagnostics_model_mismatch_warning">Warning: model does not belong to the selected provider catalog.</string>
+    <string name="provider_model_invalid">Model ID cannot contain whitespace.</string>
     <string name="translation_memory">Translation memory</string>
     <string name="qa_findings_wait">QA findings will appear after APK inspection.</string>
     <string name="qa_findings_clear">No QA findings for the inspected resources.</string>
@@ -155,11 +154,11 @@
     <string name="glossary_preserved">Preserved as-is</string>
     <string name="glossary_forbidden_shown">Forbidden: %1$s</string>
     <string name="glossary_open">Glossary</string>
-    <string name="provider_title">AI provider (OpenRouter)</string>
+    <string name="provider_title">AI provider</string>
     <string name="provider_description">Bring your own key (BYOK). Your API key is encrypted into Android Keystore and sent only directly to the provider you choose. Source text leaves the device only when you run a translation.</string>
-    <string name="provider_api_key">API key (OpenRouter)</string>
+    <string name="provider_api_key">Provider API key</string>
     <string name="provider_model">Model ID</string>
-    <string name="provider_model_hint">e.g. nvidia/nemotron-3.5-lightning:free or openrouter/free</string>
+    <string name="provider_model_hint">e.g. publisher/model or a provider-specific model ID</string>
     <string name="provider_save">Save settings</string>
     <string name="provider_test">Test translation</string>
     <string name="provider_clear_key">Delete stored key</string>
@@ -203,6 +202,7 @@
     <string name="settings_models_title">Select model</string>
     <string name="settings_model_search">Search models…</string>
     <string name="settings_model_selected">Model selected: %1$s</string>
+    <string name="settings_model_chat_unverified">Chat capability is not listed; test this model before use.</string>
     <string name="provider_models_failed">Could not fetch models: %1$s</string>
     <string name="settings_diagnostics_section">DIAGNOSTICS</string>
     <string name="settings_diagnostics_description">App status and configuration summary. Contains no API key. Copy it or save it to a file and share it with bug reports.</string>
