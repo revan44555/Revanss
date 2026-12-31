@@ -260,6 +260,9 @@ flowchart LR
 
 ## Phase 6 — Isolated build worker & APK delivery
 
+**Research & design · 2026-12-31**
+- Added `docs/phase6-build-worker-design.md`: web-verified Gradle untrusted-build risks (configuration-phase code execution, init scripts/`buildSrc`/remote apply), gVisor/rootless isolation guidance and CI signing secret-handling guidance; evaluated deployment options (owner-local worker, GitHub Actions, hosted service). Design only — no implementation until the owner approves the plan.
+
 - [ ] Create an ephemeral Linux worker with pinned JDK, Android SDK, and Gradle policy.
 - [ ] Run untrusted build scripts without privileged host access or unrestricted secrets/network.
 - [ ] Allowlist build tasks and block suspicious init scripts/plugins.
@@ -315,6 +318,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 6 research & design: web-researched isolated build worker security (Gradle official security guides, gVisor/rootless isolation, CI signing secret handling) and wrote `docs/phase6-build-worker-design.md` with deployment options and phased increments. Planning only; implementation awaits owner approval.
 
 - **2026-12-31** — Phase 1 increment: added local project metadata — `ProjectMetadataRepository` over a dedicated on-device Room store (`revanss-project.db`) for project name, confirmed source locale and last scan summary, with a main-screen project section. The confirmed source locale now survives recreation and pre-fills the confirmation dialog; new APK selections still require fresh confirmation. 5 new JVM tests (235 total, all passing; lint and debug APK assembly clean). Only the build-history screen remains open in Phase 1.
 
