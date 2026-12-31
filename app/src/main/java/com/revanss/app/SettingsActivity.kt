@@ -142,6 +142,10 @@ class SettingsActivity : ComponentActivity() {
         }.getOrNull() ?: "?"
         findViewById<TextView>(R.id.appVersionText).text = getString(R.string.settings_version, versionName)
         modelInput.setText(preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty())
+        val storedKey = runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull()
+        if (!storedKey.isNullOrBlank()) {
+            apiKeyInput.setText(storedKey)
+        }
         loadProjectMetadata()
         refreshProviderStatus()
     }
@@ -185,7 +189,6 @@ class SettingsActivity : ComponentActivity() {
             message(getString(R.string.provider_keystore_failed, error.message ?: ""))
             return
         }
-        apiKeyInput.text.clear()
         message(getString(R.string.provider_saved))
         refreshProviderStatus()
     }
@@ -197,6 +200,7 @@ class SettingsActivity : ComponentActivity() {
             message(getString(R.string.provider_keystore_failed, error.message ?: ""))
             return
         }
+        apiKeyInput.text.clear()
         message(getString(R.string.provider_key_cleared))
         refreshProviderStatus()
     }
@@ -248,8 +252,12 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun testTranslation() {
-        val key = runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull()
-        val model = modelInput.text.toString().trim()
+        val key = apiKeyInput.text.toString().trim().ifBlank {
+            runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull().orEmpty()
+        }
+        val model = modelInput.text.toString().trim().ifBlank {
+            preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty()
+        }
         if (key.isNullOrBlank() || model.isBlank()) {
             message(getString(R.string.provider_not_configured))
             return
@@ -288,7 +296,9 @@ class SettingsActivity : ComponentActivity() {
 
     private fun fetchModels() {
         val preset = selectedPreset()
-        val key = runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull().orEmpty()
+        val key = apiKeyInput.text.toString().trim().ifBlank {
+            runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull().orEmpty()
+        }
         providerResultText.text = getString(R.string.settings_models_loading)
         lifecycleScope.launch {
             runCatchingCancellable { ProviderModelsClient(preset, key).listModels() }

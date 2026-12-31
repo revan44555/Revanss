@@ -320,6 +320,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Provider settings UX fix: saving no longer clears the API key field (it stays masked), the field is repopulated from secure storage when Settings reopens, and Test translation / Fetch models now use the field value with stored-key fallback, so testing works immediately after saving without re-entering the key. Clearing the key also clears the field.
+
 - **2026-12-31** — Scan observer race fix: the WorkManager observer could react to the previous scan's SUCCEEDED state and mark the new scan finished, freezing step updates. The observer now tracks the current request's work ID (saved across recreation) and only falls back to the latest active job when no ID is known, so stale results can no longer overwrite or finish a new scan.
 
 - **2026-12-31** — Scan step visibility and provider/model consistency: scan steps now show ✓ for completed and ● for pending/active with the active step in bold, and the summary line reports the current step (Step X of 4); switching the AI provider also clears the stored model preference so preset/model pairs cannot go stale (fixes the NVIDIA + OpenRouter-model mismatch found in owner diagnostics).
