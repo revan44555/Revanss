@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.revanss.app.analysis.ApkArchiveInspector
 import com.revanss.app.analysis.ArscResourceTableInspector
+import com.revanss.app.analysis.ResourceQaAnalyzer
 import com.revanss.app.analysis.ResourceMergeEngine
 import com.revanss.app.analysis.ResourcePatchPlanner
 import com.revanss.app.analysis.ScanManifestMapper
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
     private var existingValuesXml: String? = null
     private var confirmedSourceLocale: String? = null
     private lateinit var patchSummaryText: TextView
+    private lateinit var qaFindingsText: TextView
     private val pendingExports = ArrayDeque<Pair<String, String>>()
 
     private val tmRepository by lazy {
@@ -132,6 +134,7 @@ class MainActivity : ComponentActivity() {
         selectedApkText = findViewById(R.id.selectedApkText)
         apkSummaryText = findViewById(R.id.apkSummaryText)
         patchSummaryText = findViewById(R.id.patchSummaryText)
+        qaFindingsText = findViewById(R.id.qaFindingsText)
         apkProgressBar = findViewById(R.id.apkProgressBar)
         apkStepsContainer = findViewById(R.id.apkStepsContainer)
         stepLabels = listOf(
@@ -279,6 +282,7 @@ class MainActivity : ComponentActivity() {
         findViewById<Button>(R.id.preparePatchButton).isEnabled = true
         findViewById<Button>(R.id.exportPatchButton).isEnabled = false
         pendingExports.clear()
+        runQaFindings(report)
         completeApkSteps()
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
         apkSummaryText.text = buildApkSummary(report)
@@ -308,6 +312,7 @@ class MainActivity : ComponentActivity() {
         lastScanReport = null
         confirmedSourceLocale = null
         pendingExports.clear()
+        qaFindingsText.setText(R.string.qa_findings_wait)
         findViewById<Button>(R.id.preparePatchButton).isEnabled = false
         findViewById<Button>(R.id.exportPatchButton).isEnabled = false
         patchSummaryText.setText(R.string.patch_no_scan)
@@ -386,6 +391,42 @@ class MainActivity : ComponentActivity() {
         if (report.warnings.isNotEmpty()) {
             append("\n\n")
             append(report.warnings.joinToString("\n"))
+        }
+    }
+
+    /** Runs the deterministic resource QA pass over the inspected APK and lists findings. */
+    private fun runQaFindings(report: ApkArchiveInspector.Report) {
+        val tableReport = report.resourceTableReport ?: run {
+            qaFindingsText.setText(R.string.patch_no_resources)
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val findings = withContext(Dispatchers.Default) {
+                    val manifest = ScanManifestMapper.fromArsc(tableReport)
+                    ResourceQaAnalyzer().analyze(manifest.resources)
+                }
+                if (findings.isEmpty()) {
+                    qaFindingsText.setText(R.string.qa_findings_clear)
+                } else {
+                    val shown = findings.take(8)
+                    qaFindingsText.text = buildString {
+                        append(getString(R.string.qa_findings_summary, findings.size, shown.size))
+                        shown.forEach { finding ->
+                            append("\n• ")
+                            append(finding.severity)
+                            append(" ")
+                            append(finding.code)
+                            append(": ")
+                            append(finding.message)
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                qaFindingsText.text = error.message ?: getString(R.string.unknown_error)
+            }
         }
     }
 

@@ -35,6 +35,9 @@
     <string name="apk_step_report">Build inspection report</string>
     <string name="step_indicator">●</string>
     <string name="translation_memory">Translation memory</string>
+    <string name="qa_findings_wait">QA findings will appear after APK inspection.</string>
+    <string name="qa_findings_clear">No QA findings for the inspected resources.</string>
+    <string name="qa_findings_summary">QA findings: %1$d · showing up to %2$d</string>
     <string name="patch_load_existing">Load existing values-tr (optional)</string>
     <string name="patch_prepare">Prepare Turkish patch</string>
     <string name="patch_export">Export Turkish resources</string>
