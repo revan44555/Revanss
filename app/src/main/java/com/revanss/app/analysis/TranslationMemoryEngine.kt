@@ -246,7 +246,7 @@ open class TranslationMemoryEngine {
             val canonical = Normalizer.normalize(
                 sourceText.replace("\r\n", "\n").replace('\r', '\n'), Normalizer.Form.NFC
             )
-            val input = "${Locale.forLanguageTag(locale.trim().replace('_', '-')).toLanguageTag()}\\u0000$canonical"
+            val input = "${Locale.forLanguageTag(locale.trim().replace('_', '-')).toLanguageTag()}\u0000$canonical"
             return MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
                 .joinToString("") { "%02x".format(it) }
         }

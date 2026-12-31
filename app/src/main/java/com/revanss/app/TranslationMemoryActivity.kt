@@ -26,8 +26,12 @@ import java.io.InputStream
 import java.util.UUID
 
 class TranslationMemoryActivity : ComponentActivity() {
+    private enum class ExportFormat { TMX, XLIFF, XLIFF2 }
+
+    private data class PendingExport(val format: ExportFormat, val xml: String)
+
     private var pendingImport: List<TranslationMemoryEngine.Segment> = emptyList()
-    private var pendingExportXml: String? = null
+    private var pendingExport: PendingExport? = null
     private var pendingImportFormat: String = "TMX"
     private lateinit var confirmImportButton: Button
 
@@ -37,7 +41,7 @@ class TranslationMemoryActivity : ComponentActivity() {
     private val exportTmxLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/x-tmx+xml")
     ) { uri ->
-        if (uri != null) writeTmxExport(uri)
+        if (uri != null) writeTmxExport(uri) else clearPendingExport(ExportFormat.TMX)
     }
     private val importXliffLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) previewXliffImport(uri)
@@ -45,7 +49,7 @@ class TranslationMemoryActivity : ComponentActivity() {
     private val exportXliffLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/xliff+xml")
     ) { uri ->
-        if (uri != null) writeXliffExport(uri)
+        if (uri != null) writeXliffExport(uri) else clearPendingExport(ExportFormat.XLIFF)
     }
     private val importXliff2Launcher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) previewXliff2Import(uri)
@@ -53,7 +57,7 @@ class TranslationMemoryActivity : ComponentActivity() {
     private val exportXliff2Launcher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/xliff+xml")
     ) { uri ->
-        if (uri != null) writeXliff2Export(uri)
+        if (uri != null) writeXliff2Export(uri) else clearPendingExport(ExportFormat.XLIFF2)
     }
     private lateinit var repository: TranslationMemoryRepository
     private lateinit var sourceLocale: EditText
@@ -88,7 +92,7 @@ class TranslationMemoryActivity : ComponentActivity() {
         root.addView(TextView(this).apply {
             text = getString(R.string.tm_title)
             textSize = 24f
-            setTextColor(0xff263238.toInt())
+            setTextColor(getColor(R.color.revanss_primary))
         })
         root.addView(TextView(this).apply {
             text = getString(R.string.tm_description)
@@ -324,7 +328,7 @@ class TranslationMemoryActivity : ComponentActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            setBackgroundColor(0xfff1f3f4.toInt())
+            setBackgroundColor(getColor(R.color.revanss_surface_high))
         }
         card.addView(TextView(this).apply {
             text = "${segment.sourceText}\n→ ${segment.targetText}\n${segment.status}"
@@ -412,11 +416,17 @@ class TranslationMemoryActivity : ComponentActivity() {
         val batch = pendingImport
         if (batch.isEmpty()) return
         lifecycleScope.launch {
-            runCatchingCancellable { repository.addAll(batch) }
-                .onSuccess { count ->
+            runCatchingCancellable { repository.addAllIfAbsent(batch) }
+                .onSuccess { result ->
                     pendingImport = emptyList()
                     confirmImportButton.visibility = ViewGroup.GONE
-                    message(getString(R.string.tm_imported_as_drafts, count, pendingImportFormat))
+                    val base = getString(R.string.tm_imported_as_drafts, result.inserted, pendingImportFormat)
+                    val skippedNote = if (result.skipped > 0) {
+                        " " + getString(R.string.tm_import_skipped_existing, result.skipped)
+                    } else {
+                        ""
+                    }
+                    message(base + skippedNote)
                     refreshSegments()
                 }
                 .onFailure { message(getString(R.string.tm_import_failed, it.message ?: "")) }
@@ -440,7 +450,7 @@ class TranslationMemoryActivity : ComponentActivity() {
                 pendingImport = result.segments
                 confirmImportButton.visibility = if (pendingImport.isNotEmpty()) ViewGroup.VISIBLE else ViewGroup.GONE
                 resultText.text = getString(R.string.tm_xliff_preview, result.segments.size, result.skippedUnits,
-                    result.warnings.take(8).joinToString("\\n"))
+                    result.warnings.take(8).joinToString("\n"))
             }.onFailure { error ->
                 pendingImport = emptyList()
                 confirmImportButton.visibility = ViewGroup.GONE
@@ -466,7 +476,7 @@ class TranslationMemoryActivity : ComponentActivity() {
                 pendingImport = result.segments
                 confirmImportButton.visibility = if (pendingImport.isNotEmpty()) ViewGroup.VISIBLE else ViewGroup.GONE
                 resultText.text = getString(R.string.tm_xliff_preview, result.segments.size, result.skippedUnits,
-                    result.warnings.take(8).joinToString("\\n"))
+                    result.warnings.take(8).joinToString("\n"))
             }.onFailure { error ->
                 pendingImport = emptyList()
                 confirmImportButton.visibility = ViewGroup.GONE
@@ -484,27 +494,43 @@ class TranslationMemoryActivity : ComponentActivity() {
                 require(segments.any { it.status == TranslationMemoryEngine.Status.APPROVED }) {
                     getString(R.string.tm_tmx_no_approved)
                 }
-                pendingExportXml = withContext(Dispatchers.Default) {
+                pendingExport = PendingExport(ExportFormat.XLIFF2, withContext(Dispatchers.Default) {
                     Xliff2Codec.export(segments, from, to)
-                }
+                })
                 exportXliff2Launcher.launch("revanss-translation-memory-2.xliff")
             }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
         }
     }
 
-    private fun writeXliff2Export(uri: android.net.Uri) {
-        val xml = pendingExportXml ?: return
+    private fun writeXliff2Export(uri: android.net.Uri) = writeExport(
+        uri, ExportFormat.XLIFF2, R.string.tm_xliff2_exported, R.string.tm_export_failed,
+        "Could not create selected XLIFF 2.x document."
+    )
+
+    private fun writeExport(
+        uri: android.net.Uri,
+        format: ExportFormat,
+        successText: Int,
+        failureText: Int,
+        openError: String
+    ) {
+        val pending = pendingExport
+        if (pending == null || pending.format != format) return
+        pendingExport = null
+        val xml = pending.xml
         lifecycleScope.launch {
             runCatchingCancellable {
                 withContext(Dispatchers.IO) {
                     contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray(Charsets.UTF_8)) }
-                        ?: error("Could not create selected XLIFF 2.x document.")
+                        ?: error(openError)
                 }
-            }.onSuccess {
-                pendingExportXml = null
-                message(getString(R.string.tm_xliff2_exported))
-            }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
+            }.onSuccess { message(getString(successText)) }
+                .onFailure { message(getString(failureText, it.message ?: "")) }
         }
+    }
+
+    private fun clearPendingExport(format: ExportFormat) {
+        if (pendingExport?.format == format) pendingExport = null
     }
 
     private fun prepareXliffExport() {
@@ -516,28 +542,18 @@ class TranslationMemoryActivity : ComponentActivity() {
                 require(segments.any { it.status == TranslationMemoryEngine.Status.APPROVED }) {
                     getString(R.string.tm_tmx_no_approved)
                 }
-                pendingExportXml = withContext(Dispatchers.Default) {
+                pendingExport = PendingExport(ExportFormat.XLIFF, withContext(Dispatchers.Default) {
                     XliffCodec.export(segments, from, to)
-                }
+                })
                 exportXliffLauncher.launch("revanss-translation-memory.xliff")
             }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
         }
     }
 
-    private fun writeXliffExport(uri: android.net.Uri) {
-        val xml = pendingExportXml ?: return
-        lifecycleScope.launch {
-            runCatchingCancellable {
-                withContext(Dispatchers.IO) {
-                    contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray(Charsets.UTF_8)) }
-                        ?: error("Could not create selected XLIFF document.")
-                }
-            }.onSuccess {
-                pendingExportXml = null
-                message(getString(R.string.tm_xliff_exported))
-            }.onFailure { message(getString(R.string.tm_export_failed, it.message ?: "")) }
-        }
-    }
+    private fun writeXliffExport(uri: android.net.Uri) = writeExport(
+        uri, ExportFormat.XLIFF, R.string.tm_xliff_exported, R.string.tm_export_failed,
+        "Could not create selected XLIFF document."
+    )
 
     private fun prepareTmxExport() {
         val from = sourceLocale.text.toString().trim()
@@ -547,29 +563,18 @@ class TranslationMemoryActivity : ComponentActivity() {
                 val segments = repository.list(from, to)
                 val approvedCount = segments.count { it.status == TranslationMemoryEngine.Status.APPROVED }
                 require(approvedCount > 0) { getString(R.string.tm_tmx_no_approved) }
-                pendingExportXml = withContext(Dispatchers.Default) {
+                pendingExport = PendingExport(ExportFormat.TMX, withContext(Dispatchers.Default) {
                     TmxCodec.export(segments, from, to)
-                }
+                })
                 exportTmxLauncher.launch("revanss-translation-memory.tmx")
             }.onFailure { message(getString(R.string.tm_tmx_export_failed, it.message ?: "")) }
         }
     }
 
-    private fun writeTmxExport(uri: android.net.Uri) {
-        val xml = pendingExportXml ?: return
-        lifecycleScope.launch {
-            runCatchingCancellable {
-                withContext(Dispatchers.IO) {
-                    contentResolver.openOutputStream(uri)?.use { output ->
-                        output.write(xml.toByteArray(Charsets.UTF_8))
-                    } ?: error("Could not create selected TMX document.")
-                }
-            }.onSuccess {
-                pendingExportXml = null
-                message(getString(R.string.tm_tmx_exported))
-            }.onFailure { message(getString(R.string.tm_tmx_export_failed, it.message ?: "")) }
-        }
-    }
+    private fun writeTmxExport(uri: android.net.Uri) = writeExport(
+        uri, ExportFormat.TMX, R.string.tm_tmx_exported, R.string.tm_tmx_export_failed,
+        "Could not create selected TMX document."
+    )
 
     private fun readBoundedTmx(input: InputStream): ByteArray {
         val output = ByteArrayOutputStream()
