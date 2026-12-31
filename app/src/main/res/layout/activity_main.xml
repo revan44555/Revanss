@@ -51,8 +51,8 @@
 
             <ImageButton
                 android:id="@+id/settingsButton"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/settings_open"
                 android:src="@drawable/ic_settings" />
@@ -149,7 +149,9 @@
                 android:layout_height="54dp"
                 android:layout_marginTop="18dp"
                 android:text="@string/import_apk"
-                android:textSize="15sp" />
+                android:textSize="15sp"
+                android:drawableStart="@drawable/ic_file_upload"
+                android:drawablePadding="8dp" />
 
             <TextView
                 style="@style/Revanss_Text_Caption"
@@ -331,7 +333,9 @@
                 style="@style/Revanss_Button_Secondary"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:text="@string/translation_memory" />
+                android:text="@string/translation_memory"
+                android:drawableStart="@drawable/ic_layers"
+                android:drawablePadding="8dp" />
 
             <Button
                 android:id="@+id/glossaryButton"
@@ -339,7 +343,9 @@
                 android:layout_width="0dp"
                 android:layout_marginStart="12dp"
                 android:layout_weight="1"
-                android:text="@string/glossary_open" />
+                android:text="@string/glossary_open"
+                android:drawableStart="@drawable/ic_book"
+                android:drawablePadding="8dp" />
         </LinearLayout>
 
         <LinearLayout
