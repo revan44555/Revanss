@@ -53,6 +53,7 @@ class SecureKeyStore(context: Context) {
         prefs.edit().remove(storedKey(key)).apply()
     }
 
+    @Synchronized
     private fun getOrCreateKey(): SecretKey {
         (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEY_STORE)
@@ -69,6 +70,7 @@ class SecureKeyStore(context: Context) {
         return generator.generateKey()
     }
 
+    @Synchronized
     private fun requireKey(): SecretKey =
         keyStore.getKey(KEY_ALIAS, null) as? SecretKey
             ?: error("Secure key has not been generated yet.")

@@ -87,6 +87,7 @@ class ReviewFlagEngine {
         if (entry.caseSensitive) text.contains(entry.sourceTerm)
         else text.contains(entry.sourceTerm, ignoreCase = true)
 
+    /** Lexicon tokens are user-approved exact terms and match case-sensitively. */
     private fun containsToken(text: String, token: String): Boolean =
-        text.contains(token, ignoreCase = true)
+        text.contains(token)
 }

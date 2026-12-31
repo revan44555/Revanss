@@ -50,11 +50,15 @@ jobs:
       - name: Run allowlisted verification and debug build
         run: gradle --no-daemon lintDebug testDebugUnitTest assembleDebug
 
-      - name: Verify debug APK and compute provenance
+      - name: Verify debug APKs and compute provenance
         run: |
-          apk=$(ls app/build/outputs/apk/debug/*.apk | head -n1)
-          test -n "$apk"
-          sha256sum "$apk" | tee revanss-apk.sha256
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/debug/*.apk)
+          if [ ${#apks[@]} -eq 0 ]; then
+            echo "No debug APK found" >&2
+            exit 1
+          fi
+          sha256sum "${apks[@]}" | tee revanss-apk.sha256
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4

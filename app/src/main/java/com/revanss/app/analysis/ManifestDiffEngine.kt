@@ -17,7 +17,8 @@ class ManifestDiffEngine {
         val name: String,
         val change: Change,
         val previousFingerprint: String? = null,
-        val currentFingerprint: String? = null
+        val currentFingerprint: String? = null,
+        val quantity: String? = null
     )
 
     data class SourceStringDelta(
@@ -47,16 +48,18 @@ class ManifestDiffEngine {
     }
 
     fun diff(previous: ScanManifest, current: ScanManifest): Result {
-        val currentById = current.resources.associateBy { it.id }
-        val previousIds = previous.resources.mapTo(hashSetOf()) { it.id }
+        // Plural quantities and array items share one resource ID by design, so
+        // matching must use a composite item key, never the bare resource ID.
+        val currentByKey = current.resources.associateBy(::itemKey)
+        val previousKeys = previous.resources.mapTo(hashSetOf(), ::itemKey)
 
         val resourceDeltas = mutableListOf<ResourceDelta>()
         previous.resources.forEach { old ->
-            val new = currentById[old.id]
+            val new = currentByKey[itemKey(old)]
             if (new == null) {
                 resourceDeltas += ResourceDelta(
                     id = old.id, name = old.name, change = Change.REMOVED,
-                    previousFingerprint = fingerprint(old)
+                    previousFingerprint = fingerprint(old), quantity = old.quantity
                 )
             } else {
                 val oldFingerprint = fingerprint(old)
@@ -65,14 +68,15 @@ class ManifestDiffEngine {
                     id = old.id, name = new.name,
                     change = if (oldFingerprint == newFingerprint) Change.UNCHANGED else Change.MODIFIED,
                     previousFingerprint = oldFingerprint,
-                    currentFingerprint = newFingerprint
+                    currentFingerprint = newFingerprint,
+                    quantity = new.quantity
                 )
             }
         }
-        current.resources.filter { it.id !in previousIds }.forEach { new ->
+        current.resources.filter { itemKey(it) !in previousKeys }.forEach { new ->
             resourceDeltas += ResourceDelta(
                 id = new.id, name = new.name, change = Change.ADDED,
-                currentFingerprint = fingerprint(new)
+                currentFingerprint = fingerprint(new), quantity = new.quantity
             )
         }
 
@@ -108,6 +112,10 @@ class ManifestDiffEngine {
 
         return Result(resources = resourceDeltas, sourceStrings = sourceDeltas)
     }
+
+    /** Composite identity: resource ID + plural quantity + item name (arrays). */
+    private fun itemKey(item: ScanManifest.ResourceItem): String =
+        listOf(item.id, item.quantity.orEmpty(), item.name).joinToString("\u0000")
 
     /** Content fingerprint; path is excluded because the stable ID already covers identity. */
     private fun fingerprint(item: ScanManifest.ResourceItem): String = digest(

@@ -57,6 +57,17 @@ class ProjectMetadataRepositoryTest {
     }
 
     @Test
+    fun confirmSourceLocale_invalidTagIsRejected() = runBlocking {
+        try {
+            repository.confirmSourceLocale("!!!")
+            fail("expected validation failure")
+        } catch (expected: IllegalArgumentException) {
+            // expected
+        }
+        assertFalse(repository.get().sourceLocaleConfirmed)
+    }
+
+    @Test
     fun recordScanSummary_preservesOtherFields() = runBlocking {
         repository.saveProjectName("Game")
         repository.confirmSourceLocale("en")
