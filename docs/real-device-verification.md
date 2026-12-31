@@ -7,8 +7,8 @@ project owner. minSdk is 24 (Android 7.0+).
 ## Prerequisites
 
 - A device or emulator running Android 7.0 or later.
-- An OpenRouter API key (https://openrouter.ai/keys) and a free model id, for
-  example `nvidia/nemotron-3.5-lightning:free` or `openrouter/free`.
+- An OpenRouter API key (https://openrouter.ai/keys) and, optionally, an NVIDIA
+  API key from NVIDIA Build. Use model IDs from the selected provider catalog.
 - A sample APK to inspect (use an app you own or are authorized to test).
 
 ## Test cases
@@ -21,7 +21,8 @@ project owner. minSdk is 24 (Android 7.0+).
 3. Select a non-APK file: a persistent red error stays until another file is
    selected.
 4. Rotate the device during a scan: the WorkManager job continues and the
-   result is restored.
+   result is restored while the process remains alive. After process death the
+   result is intentionally lost and the APK must be scanned again.
 
 ### 2. Translation memory
 
@@ -39,11 +40,13 @@ project owner. minSdk is 24 (Android 7.0+).
 ### 4. BYOK provider settings
 
 1. Open **AI provider settings** from the main screen.
-2. Paste an OpenRouter key and a model id, tap **Save settings**: the key field
-   clears and the status shows `Key stored`.
+2. Paste an OpenRouter key and a model id, tap **Save settings**: the masked key
+   field remains populated and the status shows `Key stored`.
 3. Tap **Test translation**: the result shows a Turkish translation of "Hello".
-   The call goes directly from the device to OpenRouter.
-4. Tap **Delete stored key**: the status returns to empty.
+   The call goes directly from the device to the selected provider.
+4. Switch to NVIDIA and save a separate NVIDIA key/model. Switch back: each
+   provider's saved key and model are restored independently.
+5. Tap **Delete stored key**: only the selected provider's key is removed.
 
 ### 5. AI translation of drafts
 
@@ -68,16 +71,18 @@ project owner. minSdk is 24 (Android 7.0+).
    sit side by side; patch actions are grouped in one card with a clear
    primary (accent) export button versus secondary buttons.
 2. Settings: save a project name; switch the provider radio between OpenRouter
-   and NVIDIA (the model field must clear on switch); tap **Models** to fetch
-   the catalog, type in the search field to filter, and pick a model — the
-   model field fills with the chosen id.
+   and NVIDIA. Each provider keeps its own model. Tap **Models** to fetch the
+   catalog, type in the search field to filter, and pick a model — the model
+   field fills with the chosen id. Explicitly non-chat catalog entries are
+   excluded; entries without NVIDIA chat metadata are marked for a test before use.
 3. Visual check: cards, typography tokens and button hierarchy render
    correctly in the dark theme on your device and screen size.
 
 ## Security notes
 
-- The API key is encrypted with Android Keystore AES/GCM; the raw key is never
-  written to preferences, logs or exports.
+- Each provider's API key is encrypted with Android Keystore AES/GCM under a
+  provider-specific storage key; raw keys are never written to preferences,
+  logs or exports.
 - Translation requests send source strings to the selected provider only when
   you explicitly run a translation or a test.
 - Free OpenRouter models may be rate-limited; retry from the app uses bounded

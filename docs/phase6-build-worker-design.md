@@ -1,7 +1,7 @@
 # Phase 6 — Isolated build worker: research & design
 
-Status: research and design only. No worker code, deployment or secret handling
-has been implemented. Implementation starts only after owner plan approval.
+Status: the debug-only contract and hosted workflow increment are implemented.
+Full worker isolation, deployment hardening and secret handling remain open.
 
 ## 1. Goal
 
@@ -95,8 +95,11 @@ from the development sandbox (no public exposure). Later option only.
 - `.github/workflows/build-worker.yml`: reusable `workflow_call` workflow with
   ephemeral ubuntu runners, pinned Temurin JDK 17 and Gradle 8.9, hardcoded
   allowlisted tasks (`lintDebug testDebugUnitTest assembleDebug`), no secrets,
-  read-only token, the project Gradle wrapper never executed, SHA-256
-  provenance and 7-day artifact retention.
+  read-only token, SHA-pinned actions, checkout credentials disabled, the
+  project Gradle wrapper never executed, SHA-256 provenance and 7-day artifact
+  retention. Hosted runners are not a hard isolation boundary; Android SDK
+  pinning, network egress controls, stronger resource limits and signing remain
+  open Phase 6 work.
 
 ## 8. Usage in a project repository
 

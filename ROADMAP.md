@@ -302,23 +302,16 @@ flowchart LR
 
 ## Current status
 
-**Review and build-tooling batch · 2026-12-31**
-- Code-review fixes merged via PR #16: literal separator corrections with regression tests, string and color resource alignment, import/export flow hardening, XML parser hardening for Android Expat, and version-catalog cleanup.
-- kapt replaced by KSP 2.0.21-1.0.28 via PR #17; Room annotation processing now runs on KSP.
-- Verification: local Temurin JDK 17 + Gradle 8.9 + Android SDK 35 — `testDebugUnitTest` (138 tests, 0 failures), `lintDebug` (0 errors) and `assembleDebug` all pass; CI is green on `main`.
-- Implemented and JVM-tested components include APK intake and inspection, binary manifest/DEX/ARSC parsing, values XML parsing, hardcoded-string scanning, scan manifest, resource QA, glossary engine, translation memory engine with Room storage and review screen, and TMX/XLIFF/XLIFF 2 codecs.
-- Still open: real-device/emulator verification (no KVM available in the build environment), phase exit gates, AI provider integration, Turkish resource integration, isolated build worker, and release readiness. Phase 1 and Phase 2 remain in progress.
-
-**APK-only UI update · 2026-12-30**
-- Removed source-project ZIP intake, its picker, dedicated Gradle metadata parsers, and related tests.
-- The main screen now provides APK-only import, animated inspection stages, green success states, and persistent red errors until another APK is selected.
-- APK container reading retains Java's ZIP stream internally because an APK is a ZIP container; no source-project ZIP support remains.
-- Local Java/Gradle were unavailable for this change; current-head CI verification is required.
-- Remaining follow-ups: real APK/device fixtures, Android parser compatibility, and XLIFF export fidelity.
-
-**Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
+**Web/live API audit fixes · 2026-12-31**
+- Removed the invalid NVIDIA `nvidia/` model-prefix requirement. OpenRouter and NVIDIA now use separate API-key storage and provider-specific model preferences; existing OpenRouter storage remains compatible.
+- Model browsing filters explicit non-chat catalog entries. NVIDIA entries without chat metadata are labeled for a test before use because the hosted catalog does not consistently expose capability metadata.
+- Network and Keystore work uses appropriate IO threading. Scan reports are keyed by WorkManager ID and stale work fallback is closed.
+- Build workflows use SHA-pinned actions and disable checkout credential persistence. The hosted build worker remains debug-only and is not a hard isolation boundary.
+- Verification: local `testDebugUnitTest lintDebug assembleDebug` passes. Real-device verification and phase exit gates remain open; CI was not monitored for this batch.
 
 ## Update log
+
+- **2026-12-31** — Web and live-API audit fixes: removed the incorrect NVIDIA `nvidia/` prefix validation, split OpenRouter/NVIDIA API keys and model preferences, added chat catalog filtering with explicit unknown-capability labeling, moved blocking network/Keystore work to IO, keyed scan reports by WorkManager ID with stale-work regression tests, and SHA-pinned workflow actions with checkout credentials disabled. NVIDIA's hosted catalog does not expose chat capability for every model, so unknown entries still require a translation test. Hosted-worker isolation and the remaining Phase 6 exit gates stay open.
 
 - **2026-12-31** — Single-folder patch export: replaced the sequential per-file SAF pickers with one folder picker (OpenDocumentTree); all patch files (values-tr, locale_config, metadata, backup) are written into the chosen folder in one go, existing files with the same names are overwritten, and partial failures leave the export queued for a safe retry.
 
