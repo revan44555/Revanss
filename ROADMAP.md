@@ -190,7 +190,7 @@ flowchart LR
 - Fixed ranked Translation Memory retrieval so the Room query filters `APPROVED` rows before applying its candidate limit. Added a regression test against the DAO's shared SQL constant; execution remains pending.
 - Added a pure Kotlin glossary model, integrity/conflict validator, and deterministic source/target terminology QA. Approved terms are enforced; drafts are informational only when explicitly requested. Matching uses NFC normalization, locale-aware case folding, and Unicode code-point boundaries. The engine reports findings and never rewrites translations. Regression tests are committed; CI verification pending.
 
-- [ ] Define a provider-neutral translation interface.
+- [x] Define a provider-neutral translation interface.
 - [ ] Create per-game glossary for names, items, skills, places, UI terms, and protected terms.
 - [x] Add glossary definitions, usage context, forbidden variants, preserve-as-is flags, and versioning.
 - [x] Create translation memory keyed by locales, stable resource key, source text, and glossary version.
@@ -206,7 +206,7 @@ flowchart LR
 
 **Status sync · 2026-12-31**
 - Implemented and tested: translation memory engine with context-exact/exact/fuzzy tiers, Room storage, review screen (approve/edit/delete), glossary model and engine, TMX/XLIFF/XLIFF 2 codecs, placeholder/markup/plural QA gates.
-- Still missing: provider-neutral AI interface and all AI integration, glossary persistence/UI, repetition match tier, manifest diffing, lore-sensitive flagging. The review screen now supports approve, reject, edit and delete. Checkbox [x] means implemented with JVM/CI verification; real-device verification remains a global open gate.
+- Still missing: remote AI provider integration (the provider-neutral interface and a dry-run provider now exist), glossary persistence/UI, repetition match tier, manifest diffing, lore-sensitive flagging. The review screen now supports approve, reject, edit and delete. Checkbox [x] means implemented with JVM/CI verification; real-device verification remains a global open gate.
 
 **Exit gate:** every extracted resource has a stable ID and review status; no original locale is overwritten.
 
@@ -306,6 +306,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 3 increment: added the provider-neutral `TranslationProvider` interface with draft mapping and a deterministic `DryRunTranslationProvider` for development and tests; remote AI providers remain open. 3 new JVM tests.
 
 - **2026-12-31** — Phase 2 increment: DEX string-table candidates are mapped into the scan manifest and can be imported into translation memory as drafts from the main screen; source-language evidence and ambiguity handling are connected. 1 new JVM test (173 total).
 
