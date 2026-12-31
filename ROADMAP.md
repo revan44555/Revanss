@@ -276,6 +276,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Build tooling: migrated Room annotation processing from kapt to KSP (`com.google.devtools.ksp` 2.0.21-1.0.28, matching Kotlin 2.0.21). The kapt plugin and its `correctErrorTypes` block were removed; `ksp(libs.room.compiler)` replaces `kapt(libs.room.compiler)`. Verified locally with `testDebugUnitTest`, `lintDebug` and `assembleDebug`.
+
 - **2026-12-30** — Extended the active Android verification workflow to run on pull requests targeting `main`, in addition to `main` pushes and manual dispatch. CI result for this change remains pending.
 
 - **2026-12-30** — Deepened localization research with context packets, approval-gated TM match tiers, glossary enforcement, source-hash change detection, locale-aware CLDR plural handling, Android pseudolocale/RTL preflight, CI Lint and risk-based review. Fixed the malformed ZIP QA test fixture that caused CI Run #5 to fail at Kotlin test compilation; corrected printf/ICU placeholder signature parsing and added plural quantity validation plus regression tests. Latest CI verification pending.
