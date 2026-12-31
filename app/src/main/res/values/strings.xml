@@ -35,6 +35,17 @@
     <string name="apk_step_report">Build inspection report</string>
     <string name="step_indicator">●</string>
     <string name="translation_memory">Translation memory</string>
+    <string name="patch_load_existing">Load existing values-tr (optional)</string>
+    <string name="patch_prepare">Prepare Turkish patch</string>
+    <string name="patch_export">Export Turkish resources</string>
+    <string name="patch_ready">Turkish patch ready: %1$d translations, %2$d added, %3$d updated. Export when ready.</string>
+    <string name="patch_exported">Turkish resources exported. Original files were kept as backups.</string>
+    <string name="patch_export_failed">Export failed: %1$s</string>
+    <string name="patch_load_failed">Could not read values file: %1$s</string>
+    <string name="patch_loaded">Existing values-tr loaded; it will be merged without deletions.</string>
+    <string name="patch_no_scan">Inspect an APK first to prepare the Turkish patch.</string>
+    <string name="patch_no_resources">No resource table found in this APK; the Turkish patch is unavailable.</string>
+    <string name="patch_no_translations">No approved Turkish translations yet. Add and approve segments in Translation memory first.</string>
     <string name="tm_title">Translation memory</string>
     <string name="tm_description">Store reviewed translations locally. Only approved segments are offered as suggestions; all matches require human review.</string>
     <string name="tm_source_locale">Source locale</string>

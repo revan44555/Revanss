@@ -125,6 +125,25 @@ class TranslationMemoryRepositoryTest {
         }
     }
 
+    @Test
+    fun listsApprovedSegmentsForTargetAcrossSources() = runBlocking {
+        fun entity(id: String, targetLocale: String, status: String) = TranslationMemoryEntity(
+            id = id, sourceLocale = "en", targetLocale = targetLocale,
+            sourceText = "Source $id", targetText = "Target $id",
+            resourceId = "res-$id", contextKey = "", resourceKind = "STRING",
+            placeholderSignature = "", markupSignature = "", glossaryVersion = null,
+            status = status, sourceHash = TranslationMemoryEngine.fingerprint("en", "Source $id"),
+            provenance = "TEST", updatedAtEpochMillis = 1L
+        )
+        val repository = TranslationMemoryRepository(FakeTranslationMemoryDao(listOf(
+            entity("approved-tr", "tr", "APPROVED"),
+            entity("draft-tr", "tr", "DRAFT"),
+            entity("approved-de", "de", "APPROVED")
+        )))
+        val result = repository.listApprovedForTarget("tr")
+        assertEquals(listOf("approved-tr"), result.map { it.id })
+    }
+
     private class FakeTranslationMemoryDao(
         rows: List<TranslationMemoryEntity>
     ) : TranslationMemoryDao {
@@ -170,6 +189,8 @@ class TranslationMemoryRepositoryTest {
         ): List<TranslationMemoryEntity> = rows.take(limit)
         override suspend fun getLocalePair(sourceLocale: String, targetLocale: String): List<TranslationMemoryEntity> =
             rows
+        override suspend fun getApprovedForTarget(targetLocale: String): List<TranslationMemoryEntity> =
+            rows.filter { it.targetLocale == targetLocale && it.status == "APPROVED" }
         override suspend fun count(): Int = rows.size
     }
 }

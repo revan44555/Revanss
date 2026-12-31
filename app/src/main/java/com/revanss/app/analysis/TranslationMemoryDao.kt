@@ -80,6 +80,15 @@ interface TranslationMemoryDao {
     )
     suspend fun getLocalePair(sourceLocale: String, targetLocale: String): List<TranslationMemoryEntity>
 
+    @Query(
+        """
+        SELECT * FROM translation_memory_segments
+        WHERE targetLocale = :targetLocale AND status = 'APPROVED'
+        ORDER BY updatedAtEpochMillis DESC, id ASC
+        """
+    )
+    suspend fun getApprovedForTarget(targetLocale: String): List<TranslationMemoryEntity>
+
     @Query("SELECT COUNT(*) FROM translation_memory_segments")
     suspend fun count(): Int
 

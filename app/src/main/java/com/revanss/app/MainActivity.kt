@@ -11,9 +11,15 @@ import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.revanss.app.analysis.ApkArchiveInspector
+import com.revanss.app.analysis.ResourceMergeEngine
+import com.revanss.app.analysis.ResourcePatchPlanner
+import com.revanss.app.analysis.ScanManifestMapper
+import com.revanss.app.analysis.TranslationMemoryDatabase
+import com.revanss.app.analysis.TranslationMemoryRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -21,6 +27,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.InputStream
+import android.widget.Toast
 
 class MainActivity : ComponentActivity() {
     private lateinit var selectedApkText: TextView
@@ -33,6 +41,67 @@ class MainActivity : ComponentActivity() {
     private var apkScanJob: Job? = null
     private var apkUiFailed = false
     private var apkUiFinished = false
+    private var lastScanReport: ApkArchiveInspector.Report? = null
+    private var existingValuesXml: String? = null
+    private lateinit var patchSummaryText: TextView
+    private val pendingExports = ArrayDeque<Pair<String, String>>()
+
+    private val tmRepository by lazy {
+        TranslationMemoryRepository(
+            TranslationMemoryDatabase.getInstance(applicationContext).translationMemoryDao()
+        )
+    }
+
+    private val existingValuesLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: android.net.Uri? ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)?.use(::readBoundedText)
+                        ?: error("Could not open the selected values file.")
+                }
+            }
+            result.onSuccess { xml ->
+                existingValuesXml = xml
+                Toast.makeText(this@MainActivity, getString(R.string.patch_loaded), Toast.LENGTH_LONG).show()
+            }.onFailure { error ->
+                existingValuesXml = null
+                Toast.makeText(this@MainActivity, getString(R.string.patch_load_failed, error.message ?: ""), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private val exportFileLauncher: ActivityResultLauncher<String> = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/xml")
+    ) { uri: android.net.Uri? ->
+        if (uri == null) {
+            pendingExports.clear()
+            return@registerForActivityResult
+        }
+        val (_, content) = pendingExports.firstOrNull() ?: return@registerForActivityResult
+        lifecycleScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                        ?: error("Could not create the selected file.")
+                }
+            }
+            result.onSuccess {
+                pendingExports.removeFirst()
+                if (pendingExports.isNotEmpty()) {
+                    exportFileLauncher.launch(pendingExports.first().first)
+                } else {
+                    patchSummaryText.setText(R.string.patch_exported)
+                    Toast.makeText(this@MainActivity, getString(R.string.patch_exported), Toast.LENGTH_LONG).show()
+                }
+            }.onFailure { error ->
+                pendingExports.clear()
+                patchSummaryText.text = getString(R.string.patch_export_failed, error.message ?: "")
+            }
+        }
+    }
 
     @Volatile
     private var scanGeneration = 0
@@ -58,6 +127,7 @@ class MainActivity : ComponentActivity() {
         setContentView(R.layout.activity_main)
         selectedApkText = findViewById(R.id.selectedApkText)
         apkSummaryText = findViewById(R.id.apkSummaryText)
+        patchSummaryText = findViewById(R.id.patchSummaryText)
         apkProgressBar = findViewById(R.id.apkProgressBar)
         apkStepsContainer = findViewById(R.id.apkStepsContainer)
         stepLabels = listOf(
@@ -78,6 +148,17 @@ class MainActivity : ComponentActivity() {
         }
         findViewById<Button>(R.id.translationMemoryButton).setOnClickListener {
             startActivity(Intent(this, TranslationMemoryActivity::class.java))
+        }
+        findViewById<Button>(R.id.loadExistingValuesButton).setOnClickListener {
+            existingValuesLauncher.launch(arrayOf("application/xml", "text/xml", "application/octet-stream"))
+        }
+        findViewById<Button>(R.id.preparePatchButton).setOnClickListener {
+            prepareTurkishPatch()
+        }
+        findViewById<Button>(R.id.exportPatchButton).setOnClickListener {
+            if (pendingExports.isNotEmpty()) {
+                exportFileLauncher.launch(pendingExports.first().first)
+            }
         }
         resetApkUi()
     }
@@ -190,6 +271,10 @@ class MainActivity : ComponentActivity() {
 
     private fun showApkSuccess(report: ApkArchiveInspector.Report) {
         if (apkUiFailed) return
+        lastScanReport = report
+        findViewById<Button>(R.id.preparePatchButton).isEnabled = true
+        findViewById<Button>(R.id.exportPatchButton).isEnabled = false
+        pendingExports.clear()
         completeApkSteps()
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
         apkSummaryText.text = buildApkSummary(report)
@@ -216,6 +301,11 @@ class MainActivity : ComponentActivity() {
     private fun resetApkUi() {
         apkUiFailed = false
         apkUiFinished = false
+        lastScanReport = null
+        pendingExports.clear()
+        findViewById<Button>(R.id.preparePatchButton).isEnabled = false
+        findViewById<Button>(R.id.exportPatchButton).isEnabled = false
+        patchSummaryText.setText(R.string.patch_no_scan)
         cancelStepAnimations()
         apkProgressBar.visibility = View.GONE
         apkStepsContainer.visibility = View.GONE
@@ -292,6 +382,75 @@ class MainActivity : ComponentActivity() {
             append("\n\n")
             append(report.warnings.joinToString("\n"))
         }
+    }
+
+    private fun prepareTurkishPatch() {
+        val report = lastScanReport ?: run {
+            patchSummaryText.setText(R.string.patch_no_scan)
+            return
+        }
+        val tableReport = report.resourceTableReport
+        if (tableReport == null) {
+            patchSummaryText.setText(R.string.patch_no_resources)
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val manifest = withContext(Dispatchers.Default) { ScanManifestMapper.fromArsc(tableReport) }
+                val segments = withContext(Dispatchers.IO) { tmRepository.listApprovedForTarget("tr") }
+                val (plan, merge) = withContext(Dispatchers.Default) {
+                    val plan = ResourcePatchPlanner().plan(manifest, segments, "tr")
+                    val merge = if (plan.canDeliver) {
+                        ResourceMergeEngine().merge(existingValuesXml, plan)
+                    } else {
+                        null
+                    }
+                    plan to merge
+                }
+                if (plan.canDeliver && merge != null) {
+                    pendingExports.clear()
+                    pendingExports.addLast("revanss-values-tr.xml" to merge.mergedXml)
+                    pendingExports.addLast("locale_config.xml" to plan.localeConfigXml)
+                    merge.backupXml?.let { pendingExports.addLast("revanss-values-tr-backup.xml" to it) }
+                    findViewById<Button>(R.id.exportPatchButton).isEnabled = true
+                    patchSummaryText.text = getString(
+                        R.string.patch_ready,
+                        plan.readyEntries.size,
+                        merge.added.size,
+                        merge.updated.size
+                    )
+                } else {
+                    findViewById<Button>(R.id.exportPatchButton).isEnabled = false
+                    pendingExports.clear()
+                    patchSummaryText.text = if (plan.findings.isEmpty()) {
+                        getString(R.string.patch_no_translations)
+                    } else {
+                        plan.findings.joinToString("\n") { "${it.severity}: ${it.message}" }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                findViewById<Button>(R.id.exportPatchButton).isEnabled = false
+                pendingExports.clear()
+                patchSummaryText.text = error.message ?: getString(R.string.unknown_error)
+            }
+        }
+    }
+
+    private fun readBoundedText(input: InputStream): String {
+        val builder = StringBuilder()
+        val buffer = CharArray(8192)
+        var total = 0
+        val reader = input.reader(Charsets.UTF_8)
+        while (true) {
+            val read = reader.read(buffer)
+            if (read < 0) break
+            total += read
+            require(total <= 10 * 1024 * 1024) { "Values file exceeds the 10 MiB limit." }
+            builder.append(buffer, 0, read)
+        }
+        return builder.toString()
     }
 
     private fun present(found: Boolean): String =
