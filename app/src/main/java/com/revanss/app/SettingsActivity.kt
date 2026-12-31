@@ -179,6 +179,10 @@ class SettingsActivity : ComponentActivity() {
             message(getString(R.string.provider_required_fields))
             return
         }
+        if (selectedPreset() == AIProviderPreset.NVIDIA && !model.startsWith("nvidia/")) {
+            message(getString(R.string.provider_model_mismatch))
+            return
+        }
         try {
             secureKeyStore.saveSecret(ProviderConfig.KEY_API_KEY, key)
             preferences().edit()
@@ -213,11 +217,17 @@ class SettingsActivity : ComponentActivity() {
         val project = runCatching { projectMetadataRepository.get() }.getOrNull()
         val tmCount = runCatching { tmRepository.count() }.getOrNull()
         val glossaryCount = runCatching { glossaryRepository.count() }.getOrNull()
+        val preset = selectedPreset()
+        val model = preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty()
+        val modelMismatch = preset == AIProviderPreset.NVIDIA && model.isNotBlank() && !model.startsWith("nvidia/")
         return buildString {
             append("Revanss diagnostics\n")
             append("Version: ").append(version).append('\n')
-            append("Provider: ").append(selectedPreset().displayName).append('\n')
-            append("Model: ").append(preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty().ifBlank { "-" }).append('\n')
+            append("Provider: ").append(preset.displayName).append('\n')
+            append("Model: ").append(model.ifBlank { "-" }).append('\n')
+            if (modelMismatch) {
+                append(getString(R.string.diagnostics_model_mismatch_warning)).append('\n')
+            }
             val keyStored = runCatching { secureKeyStore.contains(ProviderConfig.KEY_API_KEY) }.getOrDefault(false)
             append("API key stored: ").append(keyStored).append('\n')
             append("Project name: ").append(project?.projectName?.ifBlank { "-" } ?: "-").append('\n')

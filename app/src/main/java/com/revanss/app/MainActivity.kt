@@ -250,7 +250,7 @@ class MainActivity : ComponentActivity() {
                     WorkInfo.State.SUCCEEDED -> {
                         val report = ApkScanResultHolder.report
                         if (report == null) {
-                            showApkError(getString(R.string.unknown_error))
+                            showApkError(getString(R.string.apk_scan_result_lost))
                         } else if (report.isLikelyApk) {
                             showApkSuccess(report)
                         } else {
@@ -392,6 +392,7 @@ class MainActivity : ComponentActivity() {
         }
         apkSummaryText.text = getString(R.string.apk_scan_failed, message)
         apkSummaryText.setTextColor(getColor(R.color.revanss_error))
+        apkLogText.append("\n✗ " + message)
     }
 
     private fun resetApkUi() {
