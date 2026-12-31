@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private val stepAnimators = mutableMapOf<Int, ObjectAnimator>()
     private var apkScanJob: Job? = null
     private var apkUiFailed = false
+    private var apkUiFinished = false
 
     @Volatile
     private var scanGeneration = 0
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
 
     private fun startApkInspection(uri: Uri, currentGeneration: Int) {
         apkUiFailed = false
+        apkUiFinished = false
         apkSummaryText.setText(R.string.apk_scan_in_progress)
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
         apkProgressBar.visibility = View.VISIBLE
@@ -135,7 +137,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showApkStep(step: ApkArchiveInspector.InspectionStep) {
-        if (apkUiFailed) return
+        if (apkUiFailed || apkUiFinished) return
         if (step == ApkArchiveInspector.InspectionStep.COMPLETE) {
             completeApkSteps()
             return
@@ -173,6 +175,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun completeApkSteps() {
+        apkUiFinished = true
         cancelStepAnimations()
         apkProgressBar.visibility = View.GONE
         stepLabels.forEach { label ->
@@ -194,6 +197,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showApkError(message: String) {
         apkUiFailed = true
+        apkUiFinished = true
         cancelStepAnimations()
         apkProgressBar.visibility = View.GONE
         apkStepsContainer.visibility = View.VISIBLE
@@ -211,6 +215,7 @@ class MainActivity : ComponentActivity() {
 
     private fun resetApkUi() {
         apkUiFailed = false
+        apkUiFinished = false
         cancelStepAnimations()
         apkProgressBar.visibility = View.GONE
         apkStepsContainer.visibility = View.GONE
