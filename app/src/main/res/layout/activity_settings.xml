@@ -196,13 +196,22 @@
                 android:textColor="@color/revanss_teal" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/advancedToggleButton"
+            style="@style/Revanss_Button_Secondary"
+            android:layout_width="match_parent"
+            android:layout_marginTop="16dp"
+            android:text="@string/settings_show_advanced" />
+
         <LinearLayout
+            android:id="@+id/aboutCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="18dp"
+            android:visibility="gone">
 
             <TextView
                 style="@style/Revanss_Text_Section"
@@ -226,12 +235,14 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/diagnosticsCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="18dp"
+            android:visibility="gone">
 
             <TextView
                 style="@style/Revanss_Text_Section"

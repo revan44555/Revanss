@@ -320,6 +320,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Normal-user simplification: added a Quick start card with three numbered steps on the main screen and moved About/Diagnostics behind an Advanced options toggle in Settings so daily users see only Project and AI Provider. (Robolectric proposal declined by owner.)
+
 - **2026-12-31** — Crash hardening + diagnostics: deep static review found unguarded Keystore/repository calls in Settings and MainActivity that could crash the app; all are now wrapped with error messages instead of process death. Added a Diagnostics card to Settings with copy-to-clipboard and SAF file export of a shareable status summary (version, provider, model, key-stored flag, project metadata, TM/glossary counts — never the API key value) so owners can attach logs to bug reports without ADB.
 
 - **2026-12-31** — UI critique follow-up: added design tokens (`Revanss.Text.*`/`Revanss.Button.*` styles) applied across main and settings layouts with a clear primary/secondary button hierarchy; added a searchable model picker (filterable list) instead of a long static dialog; provider switches now clear the model field; programmatic TM/Glossary cards unified through `UiTheme`; real-device checklist gained redesigned-UI verification steps.

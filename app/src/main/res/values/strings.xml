@@ -204,6 +204,12 @@
     <string name="settings_diagnostics_failed">Could not collect diagnostics: %1$s</string>
     <string name="provider_keystore_failed">Could not store the key securely: %1$s</string>
     <string name="project_save_failed">Could not save project metadata: %1$s</string>
+    <string name="quick_start_title">Quick start</string>
+    <string name="quick_start_step1">1. Add an APK to inspect its resources.</string>
+    <string name="quick_start_step2">2. Translate with AI and review in Translation memory.</string>
+    <string name="quick_start_step3">3. Export the Turkish patch and build with the worker.</string>
+    <string name="settings_show_advanced">Advanced options</string>
+    <string name="settings_hide_advanced">Hide advanced options</string>
     <string name="unknown_file">Unknown file</string>
     <string name="unknown_error">Unknown error</string>
     <string name="next_steps">Read-only inspection · Original APK stays untouched · Build and signing are planned for a later phase</string>
