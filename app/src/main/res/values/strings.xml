@@ -170,6 +170,7 @@
     <string name="provider_key_cleared">Stored key deleted.</string>
     <string name="provider_not_configured">Configure an API key and model first.</string>
     <string name="provider_status_configured">Key stored · model: %1$s</string>
+    <string name="provider_status_unsaved">Unsaved changes · save settings to store them.</string>
     <string name="provider_status_empty">No provider key configured yet.</string>
     <string name="provider_test_success">Test translation: %1$s</string>
     <string name="provider_test_failed">Test failed: %1$s</string>
@@ -200,11 +201,11 @@
     <string name="provider_nvidia">NVIDIA</string>
     <string name="settings_fetch_models">Models</string>
     <string name="settings_models_loading">Fetching models…</string>
-    <string name="settings_models_empty">No models returned.</string>
+    <string name="settings_models_empty">No chat models returned.</string>
+    <string name="settings_models_loaded">%1$d chat models loaded.</string>
     <string name="settings_models_title">Select model</string>
     <string name="settings_model_search">Search models…</string>
     <string name="settings_model_selected">Model selected: %1$s</string>
-    <string name="settings_model_chat_unverified">Chat capability is not listed; test this model before use.</string>
     <string name="provider_models_failed">Could not fetch models: %1$s</string>
     <string name="settings_diagnostics_section">DIAGNOSTICS</string>
     <string name="settings_diagnostics_description">App status and configuration summary. Contains no API key. Copy it or save it to a file and share it with bug reports.</string>

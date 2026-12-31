@@ -1,22 +1,19 @@
 package com.revanss.app
 
-import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
 import android.view.View
 import android.text.Editable
 import android.text.TextWatcher
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ListView
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.revanss.app.analysis.AIProviderPreset
 import com.revanss.app.analysis.GlossaryDatabase
@@ -37,7 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Central settings screen: project metadata and BYOK provider configuration. */
-class SettingsActivity : ComponentActivity() {
+class SettingsActivity : FragmentActivity() {
     private lateinit var secureKeyStore: SecureKeyStore
     private lateinit var projectNameInput: EditText
     private lateinit var projectMetadataText: TextView
@@ -51,6 +48,7 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var diagnosticsCard: LinearLayout
     private var advancedVisible = false
     private var providerLoadGeneration = 0
+    private var loadedApiKey: String? = null
 
     private val projectMetadataRepository by lazy {
         ProjectMetadataRepository(
@@ -101,6 +99,25 @@ class SettingsActivity : ComponentActivity() {
         providerPresetGroup = findViewById(R.id.providerPresetGroup)
         providerStatusText = findViewById(R.id.providerStatusText)
         providerResultText = findViewById(R.id.providerResultText)
+        val providerStatusWatcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                refreshProviderStatus()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        }
+        apiKeyInput.addTextChangedListener(providerStatusWatcher)
+        modelInput.addTextChangedListener(providerStatusWatcher)
+        supportFragmentManager.setFragmentResultListener(
+            ModelPickerDialogFragment.REQUEST_KEY,
+            this
+        ) { _, bundle ->
+            val modelId = bundle.getString(ModelPickerDialogFragment.RESULT_ID).orEmpty()
+            if (modelId.isNotBlank()) {
+                modelInput.setText(modelId)
+                providerResultText.text = getString(R.string.settings_model_selected, modelId)
+            }
+        }
 
         findViewById<Button>(R.id.saveProjectButton).setOnClickListener {
             lifecycleScope.launch {
@@ -192,6 +209,7 @@ class SettingsActivity : ComponentActivity() {
             result.onSuccess {
                 ProviderConfig.writeModel(preferences(), preset, model)
                 if (selectedPreset() == preset) {
+                    loadedApiKey = key
                     preferences().edit().putString(ProviderConfig.PREF_PRESET, preset.id).apply()
                     refreshProviderStatus()
                 }
@@ -210,6 +228,7 @@ class SettingsActivity : ComponentActivity() {
             message(getString(R.string.provider_keystore_failed, error.message ?: ""))
             return
         }
+        loadedApiKey = null
         apiKeyInput.text.clear()
         message(getString(R.string.provider_key_cleared))
         refreshProviderStatus()
@@ -321,6 +340,7 @@ class SettingsActivity : ComponentActivity() {
                 if (models.isEmpty()) {
                     providerResultText.text = getString(R.string.settings_models_empty)
                 } else {
+                    providerResultText.text = getString(R.string.settings_models_loaded, models.size)
                     showModelPicker(models)
                 }
             }.onFailure { error ->
@@ -329,90 +349,31 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    private data class ModelLabel(
-        val model: ProviderModel,
-        val capabilityLabel: String? = null
-    ) {
-        override fun toString(): String = buildString {
-            if (model.isFree) append("FREE · ")
-            capabilityLabel?.let { append(it).append(" · ") }
-            append(model.name).append(" (").append(model.id).append(")")
-        }
-    }
-
-    /** Searchable model picker; the adapter filter matches the label text. */
     private fun showModelPicker(models: List<ProviderModel>) {
-        val items = models.map { model ->
-            ModelLabel(
-                model = model,
-                capabilityLabel = if (model.supportsChat == null) {
-                    getString(R.string.settings_model_chat_unverified)
-                } else {
-                    null
-                }
-            )
-        }.toMutableList()
-        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items)
-        val input = EditText(this).apply {
-            hint = getString(R.string.settings_model_search)
-            setText(modelInput.text.toString().trim())
-            setSelection(text.length)
-            textSize = 16f
-        }
-        val listView = ListView(this).apply {
-            this.adapter = adapter
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, UiTheme.dp(this@SettingsActivity, 320)
-            )
-        }
-        input.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                adapter.filter.filter(s)
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val padding = UiTheme.dp(this@SettingsActivity, 16)
-            setPadding(padding, 0, padding, 0)
-            addView(input)
-            addView(listView)
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.settings_models_title)
-            .setView(container)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        listView.setOnItemClickListener { _, _, position, _ ->
-            val label = adapter.getItem(position) as ModelLabel
-            modelInput.setText(label.model.id)
-            providerResultText.text = if (label.model.supportsChat == null) {
-                getString(R.string.settings_model_chat_unverified)
-            } else {
-                getString(R.string.settings_model_selected, label.model.id)
-            }
-            dialog.dismiss()
-        }
-        dialog.show()
+        if (supportFragmentManager.findFragmentByTag(ModelPickerDialogFragment.TAG) != null) return
+        ModelPickerDialogFragment.newInstance(models, modelInput.text.toString().trim())
+            .show(supportFragmentManager, ModelPickerDialogFragment.TAG)
     }
 
     private fun refreshProviderStatus() {
         val preset = selectedPreset()
-        val configured = runCatching {
+        val configured = !loadedApiKey.isNullOrBlank() || runCatching {
             secureKeyStore.contains(ProviderConfig.apiKeyStorageKey(preset))
         }.getOrDefault(false)
-        val model = ProviderConfig.readModel(preferences(), preset)
-        providerStatusText.text = if (configured) {
-            getString(R.string.provider_status_configured, model.ifBlank { "?" })
-        } else {
-            getString(R.string.provider_status_empty)
+        val savedModel = ProviderConfig.readModel(preferences(), preset)
+        val keyChanged = apiKeyInput.text.toString().trim() != loadedApiKey.orEmpty()
+        val modelChanged = modelInput.text.toString().trim() != savedModel
+        providerStatusText.text = when {
+            keyChanged || modelChanged -> getString(R.string.provider_status_unsaved)
+            configured -> getString(R.string.provider_status_configured, savedModel.ifBlank { "?" })
+            else -> getString(R.string.provider_status_empty)
         }
     }
 
     private fun loadStoredApiKey() {
         val preset = selectedPreset()
         val generation = ++providerLoadGeneration
+        loadedApiKey = null
         apiKeyInput.text.clear()
         lifecycleScope.launch {
             val stored = withContext(Dispatchers.IO) {
@@ -420,8 +381,12 @@ class SettingsActivity : ComponentActivity() {
                     secureKeyStore.readSecret(ProviderConfig.apiKeyStorageKey(preset))
                 }.getOrNull()
             }
-            if (generation == providerLoadGeneration && selectedPreset() == preset && !stored.isNullOrBlank()) {
-                apiKeyInput.setText(stored)
+            if (generation == providerLoadGeneration && selectedPreset() == preset) {
+                loadedApiKey = stored
+                if (!stored.isNullOrBlank()) {
+                    apiKeyInput.setText(stored)
+                }
+                refreshProviderStatus()
             }
         }
     }

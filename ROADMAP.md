@@ -304,12 +304,14 @@ flowchart LR
 
 **Web/live API audit fixes · 2026-12-31**
 - Removed the invalid NVIDIA `nvidia/` model-prefix requirement. OpenRouter and NVIDIA now use separate API-key storage and provider-specific model preferences; existing OpenRouter storage remains compatible.
-- Model browsing filters explicit non-chat catalog entries. NVIDIA entries without chat metadata are labeled for a test before use because the hosted catalog does not consistently expose capability metadata.
-- Network and Keystore work uses appropriate IO threading. Scan reports are keyed by WorkManager ID and stale work fallback is closed.
+- Model browsing uses OpenRouter's chat-endpoint filter and NVIDIA's official LLM API Markdown catalog; task-specific non-chat entries are excluded and duplicate IDs/fetch status are fixed. Provider status now distinguishes saved configuration from unsaved edits.
+- Network and Keystore work uses appropriate IO threading. Scan reports are keyed by WorkManager ID and stale work fallback is closed. Scan completion waits for `SUCCEEDED` plus a valid report, and the compact log uses lifecycle-safe `DialogFragment` state restoration.
 - Build workflows use SHA-pinned actions and disable checkout credential persistence. The hosted build worker remains debug-only and is not a hard isolation boundary.
-- Verification: local `testDebugUnitTest lintDebug assembleDebug` passes. Real-device verification and phase exit gates remain open; CI was not monitored for this batch.
+- Verification: local `testDebugUnitTest lintDebug assembleDebug` passes (268 tests). Real-device verification and phase exit gates remain open.
 
 ## Update log
+
+- **2026-12-31** — Final log/provider hardening: replaced raw scan-log, model-picker and source-locale dialogs with lifecycle-safe `DialogFragment` implementations; preserved log and selected-APK state across recreation, restored scan step visibility, and made `COMPLETE` progress wait for `SUCCEEDED` plus a valid report. Replaced NVIDIA's ambiguous model list with the official LLM API Markdown catalog, excluding task-specific non-chat and guard rows without sending the API key to the docs host. Fixed duplicate model IDs/labels, stale fetch status, and saved-versus-unsaved provider status; added parser and request regression tests.
 
 - **2026-12-31** — Compact scan log window: replaced the inline log text with an **Open scan log** button and a 220dp scrollable dialog. Scan start and errors open it automatically, each step updates with ✓/▶/○/✗ and auto-scrolls into view, rotation preserves the open state, and the real-device checklist covers the flow.
 

@@ -13,11 +13,8 @@ import java.util.UUID
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
-import android.app.AlertDialog
-import android.widget.EditText
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
@@ -44,7 +41,7 @@ import kotlinx.coroutines.withContext
 import java.io.InputStream
 import android.widget.Toast
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private lateinit var selectedApkText: TextView
     private var storedSourceLocale: String? = null
     private lateinit var apkSummaryText: TextView
@@ -61,9 +58,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var patchSummaryText: TextView
     private lateinit var qaFindingsText: TextView
     private var scanLogContent = ""
-    private var scanLogDialog: AlertDialog? = null
-    private var scanLogDialogText: TextView? = null
-    private var scanLogScrollView: ScrollView? = null
     private val pendingExports = ArrayDeque<Pair<String, String>>()
 
     private val projectMetadataRepository by lazy {
@@ -185,6 +179,8 @@ class MainActivity : ComponentActivity() {
         currentScanWorkId = savedInstanceState?.getString("scan_work_id")?.let {
             runCatching { UUID.fromString(it) }.getOrNull()
         }
+        val restoredScanLogContent = savedInstanceState?.getString("scan_log_content")
+        val restoredSelectedApkText = savedInstanceState?.getString("selected_apk_text")
         setContentView(R.layout.activity_main)
         selectedApkText = findViewById(R.id.selectedApkText)
         apkSummaryText = findViewById(R.id.apkSummaryText)
@@ -205,6 +201,35 @@ class MainActivity : ComponentActivity() {
             findViewById(R.id.apkStepResourcesIndicator),
             findViewById(R.id.apkStepReportIndicator)
         )
+        supportFragmentManager.setFragmentResultListener(
+            SourceLocaleDialogFragment.REQUEST_KEY,
+            this
+        ) { _, bundle ->
+            if (!bundle.getBoolean(SourceLocaleDialogFragment.RESULT_CONFIRMED)) {
+                patchSummaryText.setText(R.string.patch_locale_required)
+                return@setFragmentResultListener
+            }
+            val locale = bundle.getString(SourceLocaleDialogFragment.RESULT_LOCALE).orEmpty().trim()
+            if (locale.isEmpty()) {
+                patchSummaryText.setText(R.string.patch_locale_required)
+                return@setFragmentResultListener
+            }
+            val report = lastScanReport
+                ?: currentScanWorkId?.let { ApkScanResultHolder.reportFor(it) }
+            if (report == null) {
+                patchSummaryText.setText(R.string.apk_scan_result_lost)
+                return@setFragmentResultListener
+            }
+            confirmedSourceLocale = locale
+            lifecycleScope.launch {
+                runCatching { projectMetadataRepository.confirmSourceLocale(locale) }
+                    .onSuccess { loadProjectMetadata() }
+                    .onFailure { error ->
+                        patchSummaryText.text = error.message ?: getString(R.string.unknown_error)
+                    }
+            }
+            startPatchPreparation(report, locale)
+        }
 
         findViewById<Button>(R.id.importApkButton).setOnClickListener {
             apkPicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream"))
@@ -232,10 +257,16 @@ class MainActivity : ComponentActivity() {
                 exportFolderLauncher.launch(null)
             }
         }
-        resetApkUi()
+        resetApkUi(clearScanLog = false)
+        if (restoredSelectedApkText != null) {
+            selectedApkText.text = restoredSelectedApkText
+        }
+        if (restoredScanLogContent != null) {
+            scanLogContent = restoredScanLogContent
+        }
         loadProjectMetadata(restoreConfirmation = true)
         observeApkScan()
-        if (savedInstanceState?.getBoolean("scan_log_open") == true) {
+        if (savedInstanceState?.getBoolean("scan_log_open") == true && scanLogFragment() == null) {
             showScanLogDialog()
         }
     }
@@ -312,10 +343,8 @@ class MainActivity : ComponentActivity() {
 
     private fun showApkStep(step: ApkArchiveInspector.InspectionStep) {
         if (apkUiFailed || apkUiFinished) return
-        if (step == ApkArchiveInspector.InspectionStep.COMPLETE) {
-            completeApkSteps()
-            return
-        }
+        apkStepsContainer.visibility = View.VISIBLE
+        apkProgressBar.visibility = View.VISIBLE
         val activeIndex = when (step) {
             ApkArchiveInspector.InspectionStep.ARCHIVE -> 0
             ApkArchiveInspector.InspectionStep.METADATA -> 1
@@ -405,33 +434,20 @@ class MainActivity : ComponentActivity() {
                 append(getString(R.string.step_scan_complete))
             }
         }
-        scanLogDialogText?.text = scanLogContent
-        scanLogScrollView?.let { scroll ->
-            scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
-        }
+        scanLogFragment()?.updateLog(scanLogContent)
     }
 
+    private fun scanLogFragment(): ScanLogDialogFragment? =
+        supportFragmentManager.findFragmentByTag(SCAN_LOG_TAG) as? ScanLogDialogFragment
+
     private fun showScanLogDialog() {
-        if (scanLogDialog?.isShowing == true) return
-        val view = layoutInflater.inflate(R.layout.dialog_scan_log, null)
-        val dialogText = view.findViewById<TextView>(R.id.scanLogDialogText)
-        val scrollView = view.findViewById<ScrollView>(R.id.scanLogScrollView)
-        dialogText.text = scanLogContent
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.scan_log_title)
-            .setView(view)
-            .setPositiveButton(android.R.string.ok, null)
-            .create()
-        scanLogDialog = dialog
-        scanLogDialogText = dialogText
-        scanLogScrollView = scrollView
-        dialog.setOnDismissListener {
-            scanLogDialog = null
-            scanLogDialogText = null
-            scanLogScrollView = null
+        val existing = scanLogFragment()
+        if (existing != null) {
+            existing.updateLog(scanLogContent)
+            return
         }
-        dialog.show()
-        scrollView.post { scrollView.fullScroll(View.FOCUS_DOWN) }
+        ScanLogDialogFragment.newInstance(scanLogContent)
+            .show(supportFragmentManager, SCAN_LOG_TAG)
     }
 
     private fun showApkSuccess(report: ApkArchiveInspector.Report) {
@@ -442,6 +458,7 @@ class MainActivity : ComponentActivity() {
         findViewById<Button>(R.id.exportPatchButton).isEnabled = false
         pendingExports.clear()
         runQaFindings(report)
+        apkStepsContainer.visibility = View.VISIBLE
         completeApkSteps()
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
         apkSummaryText.text = buildApkSummary(report)
@@ -472,15 +489,17 @@ class MainActivity : ComponentActivity() {
         showScanLogDialog()
     }
 
-    private fun resetApkUi() {
+    private fun resetApkUi(clearScanLog: Boolean = true) {
         apkUiFailed = false
         apkUiFinished = false
         lastScanReport = null
         confirmedSourceLocale = null
         pendingExports.clear()
         qaFindingsText.setText(R.string.qa_findings_wait)
-        scanLogDialog?.dismiss()
-        scanLogContent = ""
+        if (clearScanLog) {
+            scanLogContent = ""
+            scanLogFragment()?.updateLog("")
+        }
         currentStepIndex = 0
         findViewById<Button>(R.id.preparePatchButton).isEnabled = false
         findViewById<Button>(R.id.importScanTmButton).isEnabled = false
@@ -614,7 +633,7 @@ class MainActivity : ComponentActivity() {
         }
         val locale = confirmedSourceLocale
         if (locale == null) {
-            promptSourceLocale(report)
+            promptSourceLocale()
         } else {
             startPatchPreparation(report, locale)
         }
@@ -651,34 +670,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun promptSourceLocale(report: ApkArchiveInspector.Report) {
-        val input = EditText(this).apply {
-            hint = getString(R.string.patch_source_locale_hint)
-            setText(storedSourceLocale ?: "en")
-            inputType = android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            setSelection(text.length)
-        }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.patch_source_locale_title)
-            .setMessage(R.string.patch_source_locale_message)
-            .setView(input)
-            .setPositiveButton(R.string.patch_confirm) { _, _ ->
-                val locale = input.text.toString().trim()
-                if (locale.isEmpty()) {
-                    patchSummaryText.setText(R.string.patch_locale_required)
-                    return@setPositiveButton
-                }
-                confirmedSourceLocale = locale
-                lifecycleScope.launch {
-                    runCatching { projectMetadataRepository.confirmSourceLocale(locale) }
-                    loadProjectMetadata()
-                }
-                startPatchPreparation(report, locale)
-            }
-            .setNegativeButton(R.string.patch_cancel) { _, _ ->
-                patchSummaryText.setText(R.string.patch_locale_required)
-            }
-            .show()
+    private fun promptSourceLocale() {
+        if (supportFragmentManager.findFragmentByTag(SourceLocaleDialogFragment.TAG) != null) return
+        SourceLocaleDialogFragment.newInstance(storedSourceLocale)
+            .show(supportFragmentManager, SourceLocaleDialogFragment.TAG)
     }
 
     private fun startPatchPreparation(report: ApkArchiveInspector.Report, sourceLocale: String) {
@@ -764,7 +759,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("scan_work_id", currentScanWorkId?.toString())
-        outState.putBoolean("scan_log_open", scanLogDialog?.isShowing == true)
+        outState.putString("selected_apk_text", selectedApkText.text.toString())
+        outState.putString("scan_log_content", scanLogContent)
+        outState.putBoolean("scan_log_open", scanLogFragment()?.isVisible == true)
         super.onSaveInstanceState(outState)
     }
 
@@ -772,10 +769,6 @@ class MainActivity : ComponentActivity() {
         // The scan work is owned by WorkManager and intentionally survives
         // Activity destruction so it can resume when the screen returns.
         cancelStepAnimations()
-        scanLogDialog?.dismiss()
-        scanLogDialog = null
-        scanLogDialogText = null
-        scanLogScrollView = null
         super.onDestroy()
     }
 
@@ -791,5 +784,9 @@ class MainActivity : ComponentActivity() {
     )?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
         else null
+    }
+
+    private companion object {
+        const val SCAN_LOG_TAG = "scan_log"
     }
 }

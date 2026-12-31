@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     implementation(libs.activity.ktx)
+    implementation(libs.fragment)
     implementation(libs.arsclib)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

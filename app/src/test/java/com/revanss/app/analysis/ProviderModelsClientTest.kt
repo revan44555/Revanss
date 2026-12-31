@@ -41,28 +41,49 @@ class ProviderModelsClientTest {
     @Test
     fun freeDetectedByPricingOrSuffixAndNameFallsBackToId() = runBlocking {
         val transport = catalog(
-            """{"data":[{"id":"nvidia/model-a"},{"id":"nvidia/model-b:free"}]}"""
+            """{"data":[{"id":"vendor/model-a"},{"id":"vendor/model-b:free"}]}"""
         )
-        val models = ProviderModelsClient(AIProviderPreset.NVIDIA, transport = transport)
+        val models = ProviderModelsClient(AIProviderPreset.OPENROUTER, transport = transport)
             .listModels()
 
-        assertEquals("nvidia/model-b:free", models[0].id)
+        assertEquals("vendor/model-b:free", models[0].id)
         assertTrue(models[0].isFree)
-        assertEquals("nvidia/model-a", models[1].id)
-        assertEquals("nvidia/model-a", models[1].name)
+        assertEquals("vendor/model-a", models[1].id)
+        assertEquals("vendor/model-a", models[1].name)
         assertFalse(models[1].isFree)
     }
 
     @Test
-    fun request_usesGetAndPresetEndpoint() = runBlocking {
-        val transport = catalog("""{"data":[]}""")
-        ProviderModelsClient(AIProviderPreset.NVIDIA, apiKey = "nvidia-key", transport = transport)
+    fun duplicateModelIdsAreShownOnlyOnce() = runBlocking {
+        val transport = catalog(
+            """{"data":[
+                {"id":"vendor/chat","name":"Chat Model"},
+                {"id":"vendor/chat","name":"Chat Model"}
+            ]}"""
+        )
+
+        val models = ProviderModelsClient(AIProviderPreset.OPENROUTER, transport = transport)
             .listModels()
 
+        assertEquals(listOf("vendor/chat"), models.map { it.id })
+    }
+
+    @Test
+    fun nvidiaUsesOfficialLlmCatalogWithoutSendingApiKey() = runBlocking {
+        val transport = catalog(
+            "| [minimaxai / minimax-m3.1-flash](https://example.test/model) | [Create a chat completion](https://example.test/chat) |"
+        )
+        val models = ProviderModelsClient(
+            AIProviderPreset.NVIDIA,
+            apiKey = "nvidia-key",
+            transport = transport
+        ).listModels()
+
+        assertEquals(listOf("minimaxai/minimax-m3.1-flash"), models.map { it.id })
         val sent = transport.lastRequest!!
         assertEquals("GET", sent.method)
-        assertEquals("https://integrate.api.nvidia.com/v1/models", sent.url)
-        assertEquals("Bearer nvidia-key", sent.headers["Authorization"])
+        assertEquals("https://docs.api.nvidia.com/nim/reference/llm-apis.md", sent.url)
+        assertNull(sent.headers["Authorization"])
     }
 
     @Test
@@ -78,23 +99,6 @@ class ProviderModelsClientTest {
     }
 
     @Test
-    fun excludesExplicitNonChatModelsAndMarksUnknownNvidiaCapability() = runBlocking {
-        val transport = catalog(
-            """{"data":[
-                {"id":"nvidia/chat","supported_endpoints":["/v1/chat/completions"]},
-                {"id":"nvidia/decision","supported_endpoints":["/v1/decisions"]},
-                {"id":"nvidia/embed"}
-            ]}"""
-        )
-
-        val models = ProviderModelsClient(AIProviderPreset.NVIDIA, transport = transport).listModels()
-
-        assertEquals(listOf("nvidia/chat", "nvidia/embed"), models.map { it.id })
-        assertEquals(true, models[0].supportsChat)
-        assertNull(models[1].supportsChat)
-    }
-
-    @Test
     fun openRouterExcludesModelsWithoutChatEndpoint() = runBlocking {
         val transport = catalog(
             """{"data":[
@@ -106,7 +110,6 @@ class ProviderModelsClientTest {
         val models = ProviderModelsClient(AIProviderPreset.OPENROUTER, transport = transport).listModels()
 
         assertEquals(listOf("vendor/chat"), models.map { it.id })
-        assertEquals(true, models.single().supportsChat)
     }
 
     @Test

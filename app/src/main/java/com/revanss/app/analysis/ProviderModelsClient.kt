@@ -6,11 +6,10 @@ import kotlinx.coroutines.withContext
 data class ProviderModel(
     val id: String,
     val name: String,
-    val isFree: Boolean,
-    val supportsChat: Boolean? = true
+    val isFree: Boolean
 )
 
-/** Lists provider catalog models and filters explicitly non-chat entries. */
+/** Lists chat-capable models from the selected provider catalog. */
 class ProviderModelsClient(
     private val preset: AIProviderPreset,
     private val apiKey: String = "",
@@ -24,7 +23,7 @@ class ProviderModelsClient(
 
     suspend fun listModels(): List<ProviderModel> = withContext(Dispatchers.IO) {
         val headers = mutableMapOf<String, String>()
-        if (apiKey.isNotBlank()) {
+        if (apiKey.isNotBlank() && preset == AIProviderPreset.OPENROUTER) {
             headers["Authorization"] = "Bearer $apiKey"
         }
         val response = transport.send(
@@ -42,6 +41,9 @@ class ProviderModelsClient(
                     detail?.let { ": $it" }.orEmpty()
             )
         }
+        if (preset == AIProviderPreset.NVIDIA) {
+            return@withContext NvidiaCatalogParser.parse(response.body)
+        }
         val root = MinimalJson.parseOrNull(response.body) as? Map<*, *>
             ?: error("Model list response is not valid JSON.")
         val data = root["data"] as? List<*>
@@ -53,18 +55,17 @@ class ProviderModelsClient(
                 ?: (map["supported_endpoints"] as? List<*>)
             val supportsChat = when {
                 endpoints != null -> endpoints.any { it.toString().endsWith(preset.chatPath) }
-                preset == AIProviderPreset.OPENROUTER -> true
-                else -> null
+                else -> true
             }
-            if (supportsChat == false) return@mapNotNull null
+            if (!supportsChat) return@mapNotNull null
             val pricing = map["pricing"] as? Map<*, *>
             ProviderModel(
                 id = id,
                 name = map["name"] as? String ?: id,
-                isFree = id.endsWith(":free") || isZeroPrice(pricing?.get("prompt")),
-                supportsChat = supportsChat
+                isFree = id.endsWith(":free") || isZeroPrice(pricing?.get("prompt"))
             )
-        }.sortedWith(compareBy<ProviderModel> { !it.isFree }.thenBy { it.name.lowercase() })
+        }.distinctBy { it.id }
+            .sortedWith(compareBy<ProviderModel> { !it.isFree }.thenBy { it.name.lowercase() })
     }
 
     private fun isZeroPrice(value: Any?): Boolean = when (value) {
