@@ -1,13 +1,18 @@
 package com.revanss.app
 
+import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import com.revanss.app.analysis.AIProviderPreset
 import com.revanss.app.analysis.OpenRouterTranslationProvider
+import com.revanss.app.analysis.ProviderModel
+import com.revanss.app.analysis.ProviderModelsClient
 import com.revanss.app.analysis.ProjectMetadataDatabase
 import com.revanss.app.analysis.ProjectMetadataRepository
 import com.revanss.app.analysis.ProviderConfig
@@ -23,6 +28,7 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var projectMetadataText: TextView
     private lateinit var apiKeyInput: EditText
     private lateinit var modelInput: EditText
+    private lateinit var providerPresetGroup: RadioGroup
     private lateinit var providerStatusText: TextView
     private lateinit var providerResultText: TextView
 
@@ -41,6 +47,7 @@ class SettingsActivity : ComponentActivity() {
         projectMetadataText = findViewById(R.id.projectMetadataText)
         apiKeyInput = findViewById(R.id.apiKeyInput)
         modelInput = findViewById(R.id.modelInput)
+        providerPresetGroup = findViewById(R.id.providerPresetGroup)
         providerStatusText = findViewById(R.id.providerStatusText)
         providerResultText = findViewById(R.id.providerResultText)
 
@@ -54,6 +61,16 @@ class SettingsActivity : ComponentActivity() {
         findViewById<Button>(R.id.saveProviderButton).setOnClickListener { saveProviderSettings() }
         findViewById<Button>(R.id.testProviderButton).setOnClickListener { testTranslation() }
         findViewById<Button>(R.id.clearProviderButton).setOnClickListener { clearKey() }
+        findViewById<Button>(R.id.fetchModelsButton).setOnClickListener { fetchModels() }
+
+        providerPresetGroup.check(
+            if (selectedPreset() == AIProviderPreset.NVIDIA) R.id.radioNvidia else R.id.radioOpenRouter
+        )
+        providerPresetGroup.setOnCheckedChangeListener { _, checkedId ->
+            val preset = if (checkedId == R.id.radioNvidia) AIProviderPreset.NVIDIA else AIProviderPreset.OPENROUTER
+            preferences().edit().putString(ProviderConfig.PREF_PRESET, preset.id).apply()
+            refreshProviderStatus()
+        }
 
         findViewById<TextView>(R.id.appVersionText).text = getString(
             R.string.settings_version,
@@ -94,7 +111,10 @@ class SettingsActivity : ComponentActivity() {
             return
         }
         secureKeyStore.saveSecret(ProviderConfig.KEY_API_KEY, key)
-        preferences().edit().putString(ProviderConfig.PREF_MODEL, model).apply()
+        preferences().edit()
+            .putString(ProviderConfig.PREF_MODEL, model)
+            .putString(ProviderConfig.PREF_PRESET, selectedPreset().id)
+            .apply()
         apiKeyInput.text.clear()
         message(getString(R.string.provider_saved))
         refreshProviderStatus()
@@ -113,7 +133,7 @@ class SettingsActivity : ComponentActivity() {
             message(getString(R.string.provider_not_configured))
             return
         }
-        val provider = OpenRouterTranslationProvider(key, model)
+        val provider = OpenRouterTranslationProvider(key, model, preset = selectedPreset())
         lifecycleScope.launch {
             runCatchingCancellable {
                 provider.translate(
@@ -129,6 +149,46 @@ class SettingsActivity : ComponentActivity() {
                 providerResultText.text = getString(R.string.provider_test_failed, error.message ?: "")
             }
         }
+    }
+
+    private fun selectedPreset(): AIProviderPreset = AIProviderPreset.fromId(
+        preferences().getString(ProviderConfig.PREF_PRESET, AIProviderPreset.OPENROUTER.id)
+    )
+
+    private fun fetchModels() {
+        val preset = selectedPreset()
+        val key = secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY).orEmpty()
+        providerResultText.text = getString(R.string.settings_models_loading)
+        lifecycleScope.launch {
+            runCatchingCancellable { ProviderModelsClient(preset, key).listModels() }
+                .onSuccess { models ->
+                    if (models.isEmpty()) {
+                        providerResultText.text = getString(R.string.settings_models_empty)
+                    } else {
+                        showModelPicker(models)
+                    }
+                }
+                .onFailure { error ->
+                    providerResultText.text = getString(R.string.provider_models_failed, error.message ?: "")
+                }
+        }
+    }
+
+    private fun showModelPicker(models: List<ProviderModel>) {
+        val labels = models.map { model ->
+            (if (model.isFree) "FREE · " else "") + model.name + " (" + model.id + ")"
+        }.toTypedArray()
+        val current = modelInput.text.toString().trim()
+        val selected = models.indexOfFirst { it.id == current }.let { if (it < 0) 0 else it }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_models_title)
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                modelInput.setText(models[which].id)
+                providerResultText.text = getString(R.string.settings_model_selected, models[which].id)
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun refreshProviderStatus() {

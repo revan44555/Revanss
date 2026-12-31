@@ -8,7 +8,8 @@ import java.net.URL
 data class ProviderHttpRequest(
     val url: String,
     val headers: Map<String, String>,
-    val body: String
+    val body: String,
+    val method: String = "POST"
 )
 
 data class ProviderHttpResponse(
@@ -23,12 +24,14 @@ fun interface ProviderTransport {
 class UrlConnectionTransport : ProviderTransport {
     override fun send(request: ProviderHttpRequest): ProviderHttpResponse {
         val connection = URL(request.url).openConnection() as HttpURLConnection
-        connection.requestMethod = "POST"
+        connection.requestMethod = request.method
         connection.connectTimeout = 30_000
         connection.readTimeout = 60_000
         request.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
-        connection.doOutput = true
-        connection.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
+        if (request.method != "GET") {
+            connection.doOutput = true
+            connection.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
+        }
         val status = connection.responseCode
         val stream = if (status in 200..299) connection.inputStream else connection.errorStream
         val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
@@ -47,10 +50,11 @@ class OpenRouterTranslationProvider(
     private val apiKey: String,
     private val model: String,
     private val transport: ProviderTransport = UrlConnectionTransport(),
-    private val endpoint: String = DEFAULT_ENDPOINT
+    private val preset: AIProviderPreset = AIProviderPreset.OPENROUTER,
+    private val endpoint: String = preset.chatEndpoint
 ) : TranslationProvider {
     override val providerId: String
-        get() = "openrouter/$model"
+        get() = "${preset.id}/$model"
 
     override suspend fun translate(request: TranslationProvider.Request): TranslationProvider.Result =
         withContext(Dispatchers.Default) {
@@ -99,9 +103,5 @@ class OpenRouterTranslationProvider(
         if (request.contextKey.isNotBlank()) {
             append(" Screen context: ").append(request.contextKey)
         }
-    }
-
-    companion object {
-        const val DEFAULT_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
     }
 }

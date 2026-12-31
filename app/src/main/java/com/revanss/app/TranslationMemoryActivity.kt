@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.revanss.app.analysis.AIProviderPreset
 import com.revanss.app.analysis.BatchTranslationCoordinator
 import com.revanss.app.analysis.OpenRouterTranslationProvider
 import com.revanss.app.analysis.ProviderConfig
@@ -330,7 +331,13 @@ class TranslationMemoryActivity : ComponentActivity() {
                     it.status == TranslationMemoryEngine.Status.DRAFT && it.targetText.isBlank()
                 }
                 require(drafts.isNotEmpty()) { getString(R.string.tm_no_blank_drafts) }
-                val coordinator = BatchTranslationCoordinator(OpenRouterTranslationProvider(key, model))
+                val preset = AIProviderPreset.fromId(
+                    getSharedPreferences(ProviderConfig.PREFS_NAME, MODE_PRIVATE)
+                        .getString(ProviderConfig.PREF_PRESET, AIProviderPreset.OPENROUTER.id)
+                )
+                val coordinator = BatchTranslationCoordinator(
+                    OpenRouterTranslationProvider(key, model, preset = preset)
+                )
                 val results = coordinator.translateBatch(drafts.map { draft ->
                     TranslationProvider.Request(
                         sourceText = draft.sourceText,

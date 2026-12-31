@@ -14,6 +14,7 @@ import javax.crypto.spec.IvParameterSpec
 object ProviderConfig {
     const val PREFS_NAME = "ai_provider"
     const val PREF_MODEL = "model"
+    const val PREF_PRESET = "preset"
     const val KEY_API_KEY = "openrouter_api_key"
 }
 
