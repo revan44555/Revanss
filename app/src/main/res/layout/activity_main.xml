@@ -292,6 +292,19 @@
             android:textSize="13sp"
             android:lineSpacingExtra="3dp" />
 
+        <TextView
+            android:id="@+id/qaFindingsText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/apk_steps_background"
+            android:padding="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/qa_findings_wait"
+            android:textColor="@color/revanss_text_secondary"
+            android:textSize="13sp"
+            android:lineSpacingExtra="3dp" />
+
         <Button
             android:id="@+id/translationMemoryButton"
             android:layout_width="match_parent"

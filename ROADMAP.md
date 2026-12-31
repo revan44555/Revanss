@@ -80,8 +80,8 @@ flowchart LR
 - [ ] Add local project metadata and secure token handling.
 
 **Status sync · 2026-12-31**
-- Implemented and verified: Kotlin/XML client scaffold, SAF APK import, animated inspection workspace, translation memory review screen, conceptual build-worker contract in `docs/architecture.md`.
-- Still missing: findings and build-history screens, WorkManager resumable jobs, local project metadata and secure token handling.
+- Implemented and verified: Kotlin/XML client scaffold, SAF APK import, animated inspection workspace, translation memory review screen, deterministic QA findings view on the main screen (runs `ResourceQaAnalyzer` over the inspected APK manifest), conceptual build-worker contract in `docs/architecture.md`.
+- Still missing: build-history screen, WorkManager resumable jobs, local project metadata and secure token handling.
 - Checkbox [x] means implemented with JVM unit tests and CI build verification; real-device verification remains a global open gate for all UI flows.
 
 **Exit gate:** import a sample APK, show animated inspection steps, and keep failures visible until another APK is selected.
@@ -306,6 +306,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 1 increment: added a deterministic QA findings view to the main screen, running the resource QA analyzer over the inspected APK manifest and listing findings. Build-history screen, WorkManager jobs and secure token handling remain open.
 
 - **2026-12-31** — Roadmap synchronization: Phase 1–3 checkboxes aligned with implemented code; per-phase status notes now list implemented components and remaining gaps explicitly, with a global real-device verification caveat.
 
