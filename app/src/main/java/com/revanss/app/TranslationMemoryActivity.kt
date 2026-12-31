@@ -351,6 +351,12 @@ class TranslationMemoryActivity : ComponentActivity() {
                 setOnClickListener { changeStatus(segment.id, TranslationMemoryEngine.Status.DRAFT) }
             })
         }
+        if (segment.status != TranslationMemoryEngine.Status.REJECTED) {
+            actions.addView(Button(this).apply {
+                text = getString(R.string.tm_reject)
+                setOnClickListener { changeStatus(segment.id, TranslationMemoryEngine.Status.REJECTED) }
+            })
+        }
         actions.addView(Button(this).apply {
             text = getString(R.string.tm_delete)
             setOnClickListener { deleteSegment(segment.id) }
@@ -365,8 +371,12 @@ class TranslationMemoryActivity : ComponentActivity() {
         lifecycleScope.launch {
             runCatchingCancellable { repository.setStatus(id, status) }
                 .onSuccess {
-                    message(if (status == TranslationMemoryEngine.Status.APPROVED)
-                        getString(R.string.tm_approved) else getString(R.string.tm_approval_revoked))
+                    val text = when (status) {
+                        TranslationMemoryEngine.Status.APPROVED -> getString(R.string.tm_approved)
+                        TranslationMemoryEngine.Status.REJECTED -> getString(R.string.tm_rejected)
+                        else -> getString(R.string.tm_approval_revoked)
+                    }
+                    message(text)
                     refreshSegments()
                 }
                 .onFailure { message(getString(R.string.tm_status_failed, it.message ?: "")) }

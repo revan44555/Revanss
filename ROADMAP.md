@@ -201,12 +201,12 @@ flowchart LR
 - [x] Preserve printf/ICU placeholders, markup, whitespace, and escaped characters.
 - [x] Translate plurals by quantity category.
 - [ ] Flag ambiguous, lore-sensitive, and low-confidence strings for review.
-- [ ] Add side-by-side source/Turkish review with approve, reject, and edit actions.
+- [x] Add side-by-side source/Turkish review with approve, reject, and edit actions.
 - [x] Keep provider secrets off the client and out of source control.
 
 **Status sync · 2026-12-31**
 - Implemented and tested: translation memory engine with context-exact/exact/fuzzy tiers, Room storage, review screen (approve/edit/delete), glossary model and engine, TMX/XLIFF/XLIFF 2 codecs, placeholder/markup/plural QA gates.
-- Still missing: provider-neutral AI interface and all AI integration, glossary persistence/UI, repetition match tier, manifest diffing, reject action, lore-sensitive flagging. Checkbox [x] means implemented with JVM/CI verification; real-device verification remains a global open gate.
+- Still missing: provider-neutral AI interface and all AI integration, glossary persistence/UI, repetition match tier, manifest diffing, lore-sensitive flagging. The review screen now supports approve, reject, edit and delete. Checkbox [x] means implemented with JVM/CI verification; real-device verification remains a global open gate.
 
 **Exit gate:** every extracted resource has a stable ID and review status; no original locale is overwritten.
 
@@ -306,6 +306,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 3 increment: added the reject action to the translation memory review screen; rejected segments are excluded from suggestions and exports. Approve/reject/edit/delete review actions are now complete.
 
 - **2026-12-31** — Phase 1 increment: added a deterministic QA findings view to the main screen, running the resource QA analyzer over the inspected APK manifest and listing findings. Build-history screen, WorkManager jobs and secure token handling remain open.
 

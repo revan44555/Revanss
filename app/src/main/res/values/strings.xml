@@ -82,6 +82,8 @@
     <string name="tm_empty">No segments for this locale pair yet.</string>
     <string name="tm_load_failed">Could not load segments: %1$s</string>
     <string name="tm_approve">Approve</string>
+    <string name="tm_reject">Reject</string>
+    <string name="tm_rejected">Segment rejected and excluded from suggestions.</string>
     <string name="tm_revoke_approval">Return to draft</string>
     <string name="tm_delete">Delete</string>
     <string name="tm_approved">Segment approved and available for suggestions.</string>
