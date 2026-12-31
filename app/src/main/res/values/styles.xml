@@ -14,4 +14,51 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
     </style>
+
+    <style name="Revanss_Text_Title">
+        <item name="android:textColor">@color/revanss_primary</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Revanss_Text_Section">
+        <item name="android:textColor">@color/revanss_accent</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <style name="Revanss_Text_CardTitle">
+        <item name="android:textColor">@color/revanss_primary</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Revanss_Text_Body">
+        <item name="android:textColor">@color/revanss_text_secondary</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+
+    <style name="Revanss_Text_Caption">
+        <item name="android:textColor">@color/revanss_text_secondary</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Revanss_Button_Primary">
+        <item name="android:layout_height">50dp</item>
+        <item name="android:backgroundTint">@color/revanss_accent</item>
+        <item name="android:textColor">#101326</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Revanss_Button_Secondary">
+        <item name="android:layout_height">50dp</item>
+        <item name="android:backgroundTint">@color/revanss_surface_high</item>
+        <item name="android:textColor">@color/revanss_primary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+    </style>
 </resources>

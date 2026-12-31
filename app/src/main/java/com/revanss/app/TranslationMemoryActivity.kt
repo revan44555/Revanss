@@ -394,11 +394,7 @@ class TranslationMemoryActivity : ComponentActivity() {
     }
 
     private fun renderSegment(segment: TranslationMemoryEngine.Segment) {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            setBackgroundResource(R.drawable.bg_card)
-        }
+        val card = UiTheme.card(this)
         card.addView(TextView(this).apply {
             text = "${segment.sourceText}\n→ ${segment.targetText}\n${segment.status}"
             textSize = 14f

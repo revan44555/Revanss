@@ -43,11 +43,10 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    style="@style/Revanss_Text_Caption"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/splash_tagline"
-                    android:textColor="@color/revanss_text_secondary"
-                    android:textSize="11sp" />
+                    android:text="@string/splash_tagline" />
             </LinearLayout>
 
             <ImageButton
@@ -80,13 +79,11 @@
             android:textStyle="bold" />
 
         <TextView
+            style="@style/Revanss_Text_Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/welcome_description"
-            android:textColor="@color/revanss_text_secondary"
-            android:lineSpacingExtra="4dp"
-            android:textSize="14sp" />
+            android:text="@string/welcome_description" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -97,42 +94,35 @@
             android:padding="18dp">
 
             <TextView
+                style="@style/Revanss_Text_CardTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/import_card_title"
-                android:textColor="@color/revanss_primary"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:text="@string/import_card_title" />
 
             <TextView
+                style="@style/Revanss_Text_Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="@string/import_card_description"
-                android:textColor="@color/revanss_text_secondary"
-                android:textSize="12sp" />
+                android:text="@string/import_card_description" />
 
             <Button
                 android:id="@+id/importApkButton"
+                style="@style/Revanss_Button_Primary"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginTop="18dp"
-                android:backgroundTint="@color/revanss_accent"
                 android:text="@string/import_apk"
-                android:textAllCaps="false"
-                android:textColor="#101326"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textSize="15sp" />
 
             <TextView
+                style="@style/Revanss_Text_Caption"
                 android:id="@+id/selectedApkText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:accessibilityLiveRegion="polite"
-                android:text="@string/no_apk_selected"
-                android:textColor="@color/revanss_text_secondary"
-                android:textSize="12sp" />
+                android:text="@string/no_apk_selected" />
         </LinearLayout>
 
         <LinearLayout
@@ -147,12 +137,10 @@
             android:visibility="gone">
 
             <TextView
+                style="@style/Revanss_Text_CardTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/analysis_timeline_title"
-                android:textColor="@color/revanss_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:text="@string/analysis_timeline_title" />
 
             <ProgressBar
                 android:id="@+id/apkProgressBar"
@@ -275,6 +263,7 @@
         </LinearLayout>
 
         <TextView
+            style="@style/Revanss_Text_Body"
             android:id="@+id/apkSummaryText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -282,12 +271,10 @@
             android:background="@drawable/bg_card"
             android:padding="16dp"
             android:accessibilityLiveRegion="polite"
-            android:text="@string/apk_ready"
-            android:textColor="@color/revanss_text_secondary"
-            android:textSize="13sp"
-            android:lineSpacingExtra="3dp" />
+            android:text="@string/apk_ready" />
 
         <TextView
+            style="@style/Revanss_Text_Body"
             android:id="@+id/qaFindingsText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -295,10 +282,7 @@
             android:background="@drawable/bg_card"
             android:padding="16dp"
             android:accessibilityLiveRegion="polite"
-            android:text="@string/qa_findings_wait"
-            android:textColor="@color/revanss_text_secondary"
-            android:textSize="13sp"
-            android:lineSpacingExtra="3dp" />
+            android:text="@string/qa_findings_wait" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -308,26 +292,18 @@
 
             <Button
                 android:id="@+id/translationMemoryButton"
+                style="@style/Revanss_Button_Secondary"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
                 android:layout_weight="1"
-                android:backgroundTint="@color/revanss_surface_high"
-                android:text="@string/translation_memory"
-                android:textAllCaps="false"
-                android:textColor="@color/revanss_primary"
-                android:textSize="14sp" />
+                android:text="@string/translation_memory" />
 
             <Button
                 android:id="@+id/glossaryButton"
+                style="@style/Revanss_Button_Secondary"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
                 android:layout_marginStart="12dp"
                 android:layout_weight="1"
-                android:backgroundTint="@color/revanss_surface_high"
-                android:text="@string/glossary_open"
-                android:textAllCaps="false"
-                android:textColor="@color/revanss_primary"
-                android:textSize="14sp" />
+                android:text="@string/glossary_open" />
         </LinearLayout>
 
         <LinearLayout
@@ -339,78 +315,56 @@
             android:padding="18dp">
 
             <TextView
+                style="@style/Revanss_Text_CardTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/patch_section_title"
-                android:textColor="@color/revanss_primary"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:text="@string/patch_section_title" />
 
             <Button
                 android:id="@+id/loadExistingValuesButton"
+                style="@style/Revanss_Button_Secondary"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="@color/revanss_surface_high"
-                android:text="@string/patch_load_existing"
-                android:textAllCaps="false"
-                android:textColor="@color/revanss_primary"
-                android:textSize="14sp" />
+                android:text="@string/patch_load_existing" />
 
             <Button
                 android:id="@+id/preparePatchButton"
+                style="@style/Revanss_Button_Secondary"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="@color/revanss_surface_high"
-                android:text="@string/patch_prepare"
-                android:textAllCaps="false"
-                android:textColor="@color/revanss_primary"
-                android:textSize="14sp" />
+                android:text="@string/patch_prepare" />
 
             <Button
                 android:id="@+id/importScanTmButton"
+                style="@style/Revanss_Button_Secondary"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="@color/revanss_surface_high"
-                android:text="@string/patch_import_scan_tm"
-                android:textAllCaps="false"
-                android:textColor="@color/revanss_primary"
-                android:textSize="14sp" />
+                android:text="@string/patch_import_scan_tm" />
 
             <Button
                 android:id="@+id/exportPatchButton"
+                style="@style/Revanss_Button_Primary"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="@color/revanss_accent"
                 android:enabled="false"
-                android:text="@string/patch_export"
-                android:textAllCaps="false"
-                android:textColor="#101326"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:text="@string/patch_export" />
 
             <TextView
+                style="@style/Revanss_Text_Body"
                 android:id="@+id/patchSummaryText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:accessibilityLiveRegion="polite"
-                android:text="@string/patch_no_scan"
-                android:textColor="@color/revanss_text_secondary"
-                android:textSize="13sp"
-                android:lineSpacingExtra="3dp" />
+                android:text="@string/patch_no_scan" />
         </LinearLayout>
 
         <TextView
+            style="@style/Revanss_Text_Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:gravity="center"
-            android:text="@string/next_steps"
-            android:textColor="@color/revanss_text_secondary"
-            android:textSize="11sp" />
+            android:text="@string/next_steps" />
     </LinearLayout>
 </ScrollView>
