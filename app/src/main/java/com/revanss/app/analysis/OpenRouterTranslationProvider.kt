@@ -26,6 +26,9 @@ class UrlConnectionTransport : ProviderTransport {
         val connection = URL(request.url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = request.method
+            // Provider endpoints are fixed. Following redirects could forward the
+            // Authorization header to another host, so a 3xx is reported as an error.
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = 30_000
             connection.readTimeout = 60_000
             request.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
