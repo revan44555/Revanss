@@ -40,6 +40,9 @@
     <string name="step_status_running">Running…</string>
     <string name="step_status_pending">Pending</string>
     <string name="step_scan_complete">Scan complete.</string>
+    <string name="apk_scan_result_lost">Scan finished, but the result was lost when the app restarted. Please scan the APK again.</string>
+    <string name="provider_model_mismatch">NVIDIA provider requires an NVIDIA model (nvidia/…). Select NVIDIA, tap Models, and pick a NVIDIA model.</string>
+    <string name="diagnostics_model_mismatch_warning">Warning: model does not belong to the selected provider catalog.</string>
     <string name="translation_memory">Translation memory</string>
     <string name="qa_findings_wait">QA findings will appear after APK inspection.</string>
     <string name="qa_findings_clear">No QA findings for the inspected resources.</string>
