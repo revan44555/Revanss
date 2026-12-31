@@ -81,11 +81,11 @@ flowchart LR
 - [ ] Add workspace, scan progress, findings, translation review, and build history screens.
 - [x] Add WorkManager jobs with resumable state and cancellation.
 - [x] Define the client contract for an isolated build worker.
-- [ ] Add local project metadata and secure token handling.
+- [x] Add local project metadata and secure token handling.
 
 **Status sync · 2026-12-31**
 - Implemented and verified: Kotlin/XML client scaffold, SAF APK import, animated inspection workspace, translation memory review screen, deterministic QA findings view on the main screen, WorkManager-owned resumable APK scan with progress observation and replacement cancellation, conceptual build-worker contract in `docs/architecture.md`.
-- Still missing: build-history screen and local project metadata. Secure token handling is implemented with Keystore-backed storage for the user-provided AI provider key (BYOK); the provider settings screen is the new workspace settings entry point.
+- Still missing: build-history screen (depends on the Phase 6 build worker). Secure token handling is implemented with Keystore-backed storage for the user-provided AI provider key (BYOK), and local project metadata (project name, confirmed source locale, last scan summary) persists in a dedicated on-device Room store; the confirmed source locale now survives Activity recreation and pre-fills the confirmation dialog.
 - Checkbox [x] means implemented with JVM unit tests and CI build verification; real-device verification remains a global open gate for all UI flows.
 
 **Exit gate:** import a sample APK, show animated inspection steps, and keep failures visible until another APK is selected.
@@ -315,6 +315,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 1 increment: added local project metadata — `ProjectMetadataRepository` over a dedicated on-device Room store (`revanss-project.db`) for project name, confirmed source locale and last scan summary, with a main-screen project section. The confirmed source locale now survives recreation and pre-fills the confirmation dialog; new APK selections still require fresh confirmation. 5 new JVM tests (235 total, all passing; lint and debug APK assembly clean). Only the build-history screen remains open in Phase 1.
 
 - **2026-12-31** — BYOK verification batch: web-checked the OpenRouter integration against the official API reference (endpoint, Bearer auth, request/response shapes all match) and Android Keystore guidance (AES/GCM pattern matches best practice). Replaced the stale NVIDIA free-model hint with current ids (`nvidia/nemotron-3.5-lightning:free`, `openrouter/free`) and added `docs/real-device-verification.md`, an owner-run checklist for every UI and network flow since no emulator/KVM exists in the build sandbox.
 

@@ -169,6 +169,14 @@
     <string name="tm_no_blank_drafts">No blank drafts for this locale pair.</string>
     <string name="tm_batch_translated">AI translation finished: %1$d drafts updated, %2$d failed. Review them before approval.</string>
     <string name="tm_batch_failed">AI translation failed: %1$s</string>
+    <string name="project_title">Project</string>
+    <string name="project_name_hint">Project name (stored locally only)</string>
+    <string name="project_save">Save project name</string>
+    <string name="project_saved">Project metadata saved locally.</string>
+    <string name="project_metadata_empty">No project metadata saved yet.</string>
+    <string name="project_source_locale">Source locale: %1$s</string>
+    <string name="project_not_confirmed">not confirmed</string>
+    <string name="project_last_scan">Last scan: %1$s</string>
     <string name="unknown_file">Unknown file</string>
     <string name="unknown_error">Unknown error</string>
     <string name="next_steps">Read-only inspection · Original APK stays untouched · Build and signing are planned for a later phase</string>

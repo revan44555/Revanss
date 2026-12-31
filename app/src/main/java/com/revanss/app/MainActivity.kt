@@ -23,6 +23,8 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.revanss.app.analysis.ApkArchiveInspector
 import com.revanss.app.analysis.ArscResourceTableInspector
+import com.revanss.app.analysis.ProjectMetadataDatabase
+import com.revanss.app.analysis.ProjectMetadataRepository
 import com.revanss.app.analysis.ResourceQaAnalyzer
 import com.revanss.app.analysis.ResourceMergeEngine
 import com.revanss.app.analysis.ResourcePatchPlanner
@@ -39,6 +41,9 @@ import android.widget.Toast
 
 class MainActivity : ComponentActivity() {
     private lateinit var selectedApkText: TextView
+    private lateinit var projectNameInput: EditText
+    private lateinit var projectMetadataText: TextView
+    private var storedSourceLocale: String? = null
     private lateinit var apkSummaryText: TextView
     private lateinit var apkProgressBar: ProgressBar
     private lateinit var apkStepsContainer: View
@@ -53,6 +58,12 @@ class MainActivity : ComponentActivity() {
     private lateinit var patchSummaryText: TextView
     private lateinit var qaFindingsText: TextView
     private val pendingExports = ArrayDeque<Pair<String, String>>()
+
+    private val projectMetadataRepository by lazy {
+        ProjectMetadataRepository(
+            ProjectMetadataDatabase.getInstance(applicationContext).projectMetadataDao()
+        )
+    }
 
     private val tmRepository by lazy {
         TranslationMemoryRepository(
@@ -133,6 +144,8 @@ class MainActivity : ComponentActivity() {
         apkSummaryText = findViewById(R.id.apkSummaryText)
         patchSummaryText = findViewById(R.id.patchSummaryText)
         qaFindingsText = findViewById(R.id.qaFindingsText)
+        projectNameInput = findViewById(R.id.projectNameInput)
+        projectMetadataText = findViewById(R.id.projectMetadataText)
         apkProgressBar = findViewById(R.id.apkProgressBar)
         apkStepsContainer = findViewById(R.id.apkStepsContainer)
         stepLabels = listOf(
@@ -160,6 +173,13 @@ class MainActivity : ComponentActivity() {
         findViewById<Button>(R.id.providerSettingsButton).setOnClickListener {
             startActivity(Intent(this, ProviderSettingsActivity::class.java))
         }
+        findViewById<Button>(R.id.saveProjectButton).setOnClickListener {
+            lifecycleScope.launch {
+                projectMetadataRepository.saveProjectName(projectNameInput.text.toString())
+                Toast.makeText(this@MainActivity, getString(R.string.project_saved), Toast.LENGTH_LONG).show()
+                loadProjectMetadata()
+            }
+        }
         findViewById<Button>(R.id.loadExistingValuesButton).setOnClickListener {
             existingValuesLauncher.launch(arrayOf("application/xml", "text/xml", "application/octet-stream"))
         }
@@ -175,7 +195,34 @@ class MainActivity : ComponentActivity() {
             }
         }
         resetApkUi()
+        loadProjectMetadata(restoreConfirmation = true)
         observeApkScan()
+    }
+
+    /** Loads local-only project metadata; optionally restores the confirmed source locale. */
+    private fun loadProjectMetadata(restoreConfirmation: Boolean = false) {
+        lifecycleScope.launch {
+            val metadata = projectMetadataRepository.get()
+            storedSourceLocale = metadata.sourceLocale.takeIf { metadata.sourceLocaleConfirmed }
+            if (restoreConfirmation) {
+                confirmedSourceLocale = storedSourceLocale
+            }
+            if (projectNameInput.text.toString() != metadata.projectName) {
+                projectNameInput.setText(metadata.projectName)
+            }
+            projectMetadataText.text = buildString {
+                append(
+                    getString(
+                        R.string.project_source_locale,
+                        storedSourceLocale ?: getString(R.string.project_not_confirmed)
+                    )
+                )
+                if (metadata.lastScanSummary.isNotBlank()) {
+                    append('\n')
+                    append(getString(R.string.project_last_scan, metadata.lastScanSummary))
+                }
+            }
+        }
     }
 
     private fun startApkInspection(uri: Uri) {
@@ -294,6 +341,10 @@ class MainActivity : ComponentActivity() {
         completeApkSteps()
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
         apkSummaryText.text = buildApkSummary(report)
+        lifecycleScope.launch {
+            projectMetadataRepository.recordScanSummary(selectedApkText.text.toString())
+            loadProjectMetadata()
+        }
     }
 
     private fun showApkError(message: String) {
@@ -493,7 +544,7 @@ class MainActivity : ComponentActivity() {
     private fun promptSourceLocale(report: ApkArchiveInspector.Report) {
         val input = EditText(this).apply {
             hint = getString(R.string.patch_source_locale_hint)
-            setText("en")
+            setText(storedSourceLocale ?: "en")
             inputType = android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSelection(text.length)
         }
@@ -508,6 +559,10 @@ class MainActivity : ComponentActivity() {
                     return@setPositiveButton
                 }
                 confirmedSourceLocale = locale
+                lifecycleScope.launch {
+                    projectMetadataRepository.confirmSourceLocale(locale)
+                    loadProjectMetadata()
+                }
                 startPatchPreparation(report, locale)
             }
             .setNegativeButton(R.string.patch_cancel) { _, _ ->
