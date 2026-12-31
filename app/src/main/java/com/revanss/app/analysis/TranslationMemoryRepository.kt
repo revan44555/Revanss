@@ -59,6 +59,10 @@ class TranslationMemoryRepository(
         dao.getLocalePair(canonicalLocale(sourceLocale), canonicalLocale(targetLocale))
             .map(TranslationMemoryEntityMapper::toSegment)
 
+    /** Approved segments for a target locale across any source locale, for patch planning. */
+    suspend fun listApprovedForTarget(targetLocale: String): List<TranslationMemoryEngine.Segment> =
+        dao.getApprovedForTarget(canonicalLocale(targetLocale)).map(TranslationMemoryEntityMapper::toSegment)
+
     fun observe(sourceLocale: String, targetLocale: String): Flow<List<TranslationMemoryEngine.Segment>> =
         dao.observeLocalePair(canonicalLocale(sourceLocale), canonicalLocale(targetLocale)).map { entities ->
             entities.map(TranslationMemoryEntityMapper::toSegment)

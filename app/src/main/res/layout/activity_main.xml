@@ -303,6 +303,55 @@
             android:textColor="@color/revanss_primary"
             android:textSize="14sp" />
 
+        <Button
+            android:id="@+id/loadExistingValuesButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/revanss_surface_high"
+            android:text="@string/patch_load_existing"
+            android:textAllCaps="false"
+            android:textColor="@color/revanss_primary"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/preparePatchButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/revanss_surface_high"
+            android:enabled="false"
+            android:text="@string/patch_prepare"
+            android:textAllCaps="false"
+            android:textColor="@color/revanss_primary"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/exportPatchButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/revanss_accent"
+            android:enabled="false"
+            android:text="@string/patch_export"
+            android:textAllCaps="false"
+            android:textColor="#101326"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/patchSummaryText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/apk_steps_background"
+            android:padding="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/patch_no_scan"
+            android:textColor="@color/revanss_text_secondary"
+            android:textSize="13sp"
+            android:lineSpacingExtra="3dp" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

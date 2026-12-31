@@ -214,6 +214,9 @@ flowchart LR
 **Progress update · 2026-12-31 (merge)**
 - Added non-destructive `ResourceMergeEngine`: merges a patch plan into existing target-locale values XML, preserves untouched entries verbatim (including inline markup), never deletes entries, returns the original document as a backup and reports added/updated entries for review. Blocked plans (ERROR findings) leave the document untouched. Exposes start-tag attributes from `SafeXmlPullParser` for lossless element replay. File export through the UI and scan-manifest production remain open.
 
+**Progress update · 2026-12-31 (export)**
+- Added end-to-end Turkish patch export to the main screen: `ScanManifestMapper` builds a source manifest from the APK resource table report, a new DAO/repository query loads approved segments for the target locale, and the main screen plans, merges and exports `values-tr` plus `locale_config.xml` through the Storage Access Framework with optional existing-file merge and automatic backup export. The original locale and APK remain untouched; all writing goes to user-selected output files.
+
 **Exit gate:** original locale remains unchanged; Turkish resolves translated resources and missing keys fall back safely.
 
 ## Phase 5 — Localization QA & build validation
@@ -288,6 +291,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 4 export increment: added scan-manifest production from APK resource tables, approved-segments-by-target query, and main-screen Turkish patch export (plan, merge, SAF file writing with backups). 4 new JVM tests (170 total, all passing). Original locale and APK remain untouched.
 
 - **2026-12-31** — Phase 4 merge increment: added `ResourceMergeEngine` for non-destructive merging of patch plans into existing values XML with backup and change reporting; 11 new JVM tests (166 total, all passing). UI export and scan integration remain open.
 

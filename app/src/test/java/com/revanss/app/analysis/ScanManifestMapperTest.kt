@@ -1,0 +1,73 @@
+package com.revanss.app.analysis
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ScanManifestMapperTest {
+    private fun resource(
+        id: String,
+        type: String?,
+        name: String?,
+        strings: List<String> = emptyList(),
+        complex: List<ArscResourceTableInspector.ComplexItem> = emptyList()
+    ) = ArscResourceTableInspector.Resource(
+        resourceId = id, packageName = "com.example", type = type, name = name,
+        configurations = listOf("default"), stringValues = strings,
+        complexItems = complex, variants = emptyList()
+    )
+
+    private fun report(resources: List<ArscResourceTableInspector.Resource>) =
+        ArscResourceTableInspector.Report(
+            resources = resources, resourceCount = resources.size,
+            stringValueCount = 0, complexEntryCount = 0, warnings = emptyList()
+        )
+
+    @Test
+    fun mapsStringsArraysAndPlurals() {
+        val manifest = ScanManifestMapper.fromArsc(report(listOf(
+            resource("0x1", "string", "title", strings = listOf("Welcome")),
+            resource("0x2", "array", "modes", complex = listOf(
+                ArscResourceTableInspector.ComplexItem(1, "STRING", "Easy", "item_0"),
+                ArscResourceTableInspector.ComplexItem(2, "STRING", "Hard", "item_1")
+            )),
+            resource("0x3", "plurals", "coins", complex = listOf(
+                ArscResourceTableInspector.ComplexItem(1, "STRING", "%d coin", "one"),
+                ArscResourceTableInspector.ComplexItem(2, "STRING", "%d coins", "other")
+            ))
+        )))
+        assertEquals(5, manifest.resources.size)
+        val title = manifest.resources.single { it.name == "title" }
+        assertEquals("STRING", title.kind)
+        assertEquals("Welcome", title.value)
+        assertEquals("0x1", title.id)
+        val modes = manifest.resources.filter { it.kind == "STRING_ARRAY" }
+        assertEquals(listOf("modes[0]", "modes[1]"), modes.map { it.name })
+        assertEquals(listOf("Easy", "Hard"), modes.map { it.value })
+        val coins = manifest.resources.filter { it.kind == "PLURAL" }
+        assertEquals(listOf("one", "other"), coins.map { it.quantity })
+        assertTrue(coins.all { it.name == "coins" })
+    }
+
+    @Test
+    fun skipsBlankValuesAndUnknownTypes() {
+        val manifest = ScanManifestMapper.fromArsc(report(listOf(
+            resource("0x1", "string", "empty", strings = listOf("  ")),
+            resource("0x2", "string", "no-name-value", strings = emptyList()),
+            resource("0x3", "color", "theme_color", strings = listOf("#FF0000")),
+            resource("0x4", "string", null, strings = listOf("Named")),
+            resource("0x5", "string", "kept", strings = listOf("Value"))
+        )))
+        assertEquals(1, manifest.resources.size)
+        assertEquals("kept", manifest.resources.single().name)
+    }
+
+    @Test
+    fun propagatesSourceLocale() {
+        val manifest = ScanManifestMapper.fromArsc(
+            report(listOf(resource("0x1", "string", "title", strings = listOf("Welcome")))),
+            sourceLocale = "en"
+        )
+        assertEquals("en", manifest.resources.single().locale)
+    }
+}
