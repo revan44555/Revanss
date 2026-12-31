@@ -195,7 +195,7 @@ flowchart LR
 - [x] Add glossary definitions, usage context, forbidden variants, preserve-as-is flags, and versioning.
 - [x] Create translation memory keyed by locales, stable resource key, source text, and glossary version.
 - [x] Classify context-exact, exact-text, fuzzy, repetition, and no-match candidates.
-- [ ] Diff manifests and source hashes so unchanged translations are not retransmitted.
+- [x] Diff manifests and source hashes so unchanged translations are not retransmitted.
 - [ ] Supply bounded context: user-approved game synopsis, neighboring strings, resource/module hints, and glossary.
 - [ ] Batch translations with stable IDs, safe retries, and caching.
 - [x] Preserve printf/ICU placeholders, markup, whitespace, and escaped characters.
@@ -205,8 +205,8 @@ flowchart LR
 - [x] Keep provider secrets off the client and out of source control.
 
 **Status sync · 2026-12-31**
-- Implemented and tested: translation memory engine with context-exact/exact/fuzzy/repetition tiers, Room storage, review screen (approve/edit/delete), glossary model and engine, a separate Room-backed glossary persistence layer (entity, DAO, database, validating repository), TMX/XLIFF/XLIFF 2 codecs, placeholder/markup/plural QA gates.
-- Still missing: remote AI provider integration (the provider-neutral interface and a dry-run provider now exist), glossary UI, manifest diffing, lore-sensitive flagging. The review screen now supports approve, reject, edit and delete. Checkbox [x] means implemented with JVM/CI verification; real-device verification remains a global open gate.
+- Implemented and tested: translation memory engine with context-exact/exact/fuzzy/repetition tiers, Room storage, review screen (approve/edit/delete), glossary model and engine, a separate Room-backed glossary persistence layer (entity, DAO, database, validating repository), deterministic manifest diffing (added/removed/modified/unchanged with retransmission sets), TMX/XLIFF/XLIFF 2 codecs, placeholder/markup/plural QA gates.
+- Still missing: remote AI provider integration (the provider-neutral interface and a dry-run provider now exist), glossary UI, lore-sensitive flagging. The review screen now supports approve, reject, edit and delete. Checkbox [x] means implemented with JVM/CI verification; real-device verification remains a global open gate.
 
 **Exit gate:** every extracted resource has a stable ID and review status; no original locale is overwritten.
 
@@ -306,6 +306,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 3 increment: added deterministic `ManifestDiffEngine` — resources matched by stable logical ID, DEX source-string candidates by logical key (path+line+attribute), content fingerprints classify ADDED/REMOVED/MODIFIED/UNCHANGED and produce retransmission sets so unchanged translations are not sent again; 8 new JVM tests (192 total, all passing; lint and debug APK assembly clean). UI wiring remains open.
 
 - **2026-12-31** — Phase 3 increment: added glossary persistence backend — `GlossaryEntity`/`GlossaryDao`/`GlossaryDatabase` (separate `revanss-glossary.db`, TM schema untouched) and a validating `GlossaryRepository` with lossless forbidden-variant encoding; 5 new JVM tests with a fake DAO (184 total, all passing; lint and debug APK assembly clean). Glossary UI remains open.
 
