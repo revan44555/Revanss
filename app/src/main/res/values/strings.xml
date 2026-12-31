@@ -2,15 +2,20 @@
 <resources>
     <string name="app_name">Revanss</string>
     <string name="splash_tagline">Inspect. Translate. Preserve the original.</string>
-    <string name="welcome_title">APK localization workspace</string>
-    <string name="welcome_description">Add an Android game APK to inspect its resources and prepare a Turkish localization. Your original APK is never modified.</string>
-    <string name="import_apk">Add APK</string>
+    <string name="welcome_eyebrow">ANDROID LOCALIZATION STUDIO</string>
+    <string name="welcome_title">Your APK. Understood.</string>
+    <string name="welcome_description">Inspect game files safely, discover localization resources and prepare a Turkish translation without changing your original APK.</string>
+    <string name="workspace_badge">WORKSPACE</string>
+    <string name="import_card_title">Start with an APK</string>
+    <string name="import_card_description">Choose an Android package from your device. Analysis runs locally in read-only mode.</string>
+    <string name="analysis_timeline_title">Analysis progress</string>
+    <string name="import_apk">＋  Add APK file</string>
     <string name="apk_selected">Selected APK: %1$s</string>
     <string name="apk_scan_in_progress">Inspecting APK safely…</string>
     <string name="apk_scan_summary">APK inventory: %1$d entries · %2$d MiB expanded · %3$d DEX · %4$d native ABIs · %5$d assets</string>
     <string name="apk_scan_failed">APK inspection failed: %1$s</string>
     <string name="apk_invalid">This file does not look like a complete APK.</string>
-    <string name="apk_ready">Choose an APK to start a read-only inspection.</string>
+    <string name="apk_ready">Your APK inspection report will appear here.</string>
     <string name="no_apk_selected">No APK selected yet.</string>
     <string name="apk_step_archive">Read APK archive</string>
     <string name="apk_step_metadata">Read manifest and DEX</string>
@@ -58,13 +63,13 @@
     <string name="tm_import_xliff2">Import XLIFF 2.0 / 2.1</string>
     <string name="tm_export_xliff2">Export approved XLIFF 2.0</string>
     <string name="tm_xliff2_exported">Approved segments exported to XLIFF 2.0.</string>
-    <string name="tm_xliff_preview">XLIFF preview: %1$d ready, %2$d skipped.\\n%3$s</string>
+    <string name="tm_xliff_preview">XLIFF preview: %1$d ready, %2$d skipped.\n%3$s</string>
     <string name="tm_xliff_exported">Approved segments exported to XLIFF 1.2.</string>
     <string name="tm_imported_as_drafts">Imported %1$d %2$s segments as drafts. Review and approve them individually.</string>
     <string name="tm_import_failed">Import failed: %1$s</string>
     <string name="tm_export_failed">Export failed: %1$s</string>
     <string name="tm_confirm_import">Import previewed segments as drafts</string>
-    <string name="tm_tmx_preview">TMX preview: %1$d ready, %2$d skipped.\\n%3$s</string>
+    <string name="tm_tmx_preview">TMX preview: %1$d ready, %2$d skipped.\n%3$s</string>
     <string name="tm_tmx_imported">Imported %1$d segments as drafts. Review and approve them individually.</string>
     <string name="tm_tmx_import_failed">TMX import failed: %1$s</string>
     <string name="tm_tmx_no_approved">There are no approved segments to export.</string>
@@ -72,5 +77,5 @@
     <string name="tm_tmx_export_failed">Could not export TMX: %1$s</string>
     <string name="unknown_file">Unknown file</string>
     <string name="unknown_error">Unknown error</string>
-    <string name="next_steps">The inspection is read-only. Rebuild and signing remain a later step.</string>
+    <string name="next_steps">Read-only inspection · Original APK stays untouched · Build and signing are planned for a later phase</string>
 </resources>
