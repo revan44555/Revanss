@@ -16,7 +16,7 @@ import javax.xml.parsers.SAXParserFactory
  * can consume a deterministic event sequence without bundling a second XmlPull API.
  */
 internal class SafeXmlPullParser {
-    private data class Attribute(val namespace: String, val name: String, val value: String)
+    internal data class Attribute(val namespace: String, val name: String, val value: String)
     private data class Event(
         val type: Int,
         val name: String? = null,
@@ -124,6 +124,9 @@ internal class SafeXmlPullParser {
             it.namespace == expectedNamespace && it.name == name
         }?.value
     }
+
+    /** All attributes of the current start tag, for lossless element replay. */
+    fun getAttributes(): List<Attribute> = events[index].attributes
 
     private fun readBoundedXml(reader: Reader): String = buildString {
         val buffer = CharArray(8192)
