@@ -36,6 +36,10 @@
     <string name="step_indicator">●</string>
     <string name="step_done">✓</string>
     <string name="apk_step_progress">Step %1$d of 4: %2$s</string>
+    <string name="step_status_done">Done</string>
+    <string name="step_status_running">Running…</string>
+    <string name="step_status_pending">Pending</string>
+    <string name="step_scan_complete">Scan complete.</string>
     <string name="translation_memory">Translation memory</string>
     <string name="qa_findings_wait">QA findings will appear after APK inspection.</string>
     <string name="qa_findings_clear">No QA findings for the inspected resources.</string>
