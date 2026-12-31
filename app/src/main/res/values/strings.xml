@@ -81,7 +81,7 @@
     <string name="tm_no_matches">No approved matches found.</string>
     <string name="tm_review_required">Human review required; no automatic insertion.</string>
     <string name="tm_search_failed">Search failed: %1$s</string>
-    <string name="tm_empty">No segments for this locale pair yet.</string>
+    <string name="tm_empty">No segments for this locale pair yet. Add a draft above or import TMX/XLIFF.</string>
     <string name="tm_load_failed">Could not load segments: %1$s</string>
     <string name="tm_approve">Approve</string>
     <string name="tm_reject">Reject</string>
@@ -131,7 +131,7 @@
     <string name="glossary_required_fields">Locale pair and source term are required.</string>
     <string name="glossary_saved_as_draft">Saved as draft. Approve it before enforcement.</string>
     <string name="glossary_save_failed">Could not save term: %1$s</string>
-    <string name="glossary_empty">No terms for this locale pair yet.</string>
+    <string name="glossary_empty">No terms for this locale pair yet. Add a term above to start your game glossary.</string>
     <string name="glossary_load_failed">Could not load terms: %1$s</string>
     <string name="glossary_approve">Approve</string>
     <string name="glossary_reject">Reject</string>
@@ -210,6 +210,8 @@
     <string name="quick_start_step3">3. Export the Turkish patch and build with the worker.</string>
     <string name="settings_show_advanced">Advanced options</string>
     <string name="settings_hide_advanced">Hide advanced options</string>
+    <string name="tm_default_source_locale">en</string>
+    <string name="tm_default_target_locale">tr</string>
     <string name="unknown_file">Unknown file</string>
     <string name="unknown_error">Unknown error</string>
     <string name="next_steps">Read-only inspection · Original APK stays untouched · Build and signing are planned for a later phase</string>

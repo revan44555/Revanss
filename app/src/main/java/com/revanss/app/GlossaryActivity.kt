@@ -6,7 +6,6 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -39,88 +38,27 @@ class GlossaryActivity : ComponentActivity() {
         repository = GlossaryRepository(
             GlossaryDatabase.getInstance(applicationContext).glossaryDao()
         )
-        buildScreen()
+        setContentView(R.layout.activity_glossary)
+        bindViews()
         refreshEntries()
     }
 
-    private fun buildScreen() {
-        val scroll = ScrollView(this)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(24))
-        }
-        scroll.addView(root)
-        setContentView(scroll)
+    private fun bindViews() {
+        sourceLocale = findViewById(R.id.sourceLocale)
+        targetLocale = findViewById(R.id.targetLocale)
+        sourceTerm = findViewById(R.id.sourceTerm)
+        targetTerm = findViewById(R.id.targetTerm)
+        categoryField = findViewById(R.id.categoryField)
+        definitionField = findViewById(R.id.definitionField)
+        contextField = findViewById(R.id.contextField)
+        forbiddenVariantsField = findViewById(R.id.forbiddenVariantsField)
+        preserveAsIsBox = findViewById(R.id.preserveAsIsBox)
+        caseSensitiveBox = findViewById(R.id.caseSensitiveBox)
+        resultText = findViewById(R.id.resultText)
+        entriesContainer = findViewById(R.id.entriesContainer)
 
-        root.addView(TextView(this).apply {
-            text = getString(R.string.glossary_title)
-            textSize = 24f
-            setTextColor(getColor(R.color.revanss_primary))
-        })
-        root.addView(TextView(this).apply {
-            text = getString(R.string.glossary_description)
-            textSize = 14f
-        })
-
-        sourceLocale = field(root, R.string.glossary_source_locale, "en")
-        targetLocale = field(root, R.string.glossary_target_locale, "tr")
-        sourceTerm = field(root, R.string.glossary_source_term, "")
-        targetTerm = field(root, R.string.glossary_target_term, "")
-        categoryField = field(root, R.string.glossary_category, "GENERAL")
-        definitionField = field(root, R.string.glossary_definition, "")
-        contextField = field(root, R.string.glossary_context, "")
-        forbiddenVariantsField = field(root, R.string.glossary_forbidden_variants, "")
-        definitionField.minLines = 2
-        contextField.minLines = 2
-        forbiddenVariantsField.minLines = 2
-
-        preserveAsIsBox = CheckBox(this).apply {
-            text = getString(R.string.glossary_preserve_as_is)
-        }
-        root.addView(preserveAsIsBox)
-        caseSensitiveBox = CheckBox(this).apply {
-            text = getString(R.string.glossary_case_sensitive)
-        }
-        root.addView(caseSensitiveBox)
-
-        root.addView(Button(this).apply {
-            text = getString(R.string.glossary_save_entry)
-            setOnClickListener { saveEntry() }
-        })
-        root.addView(Button(this).apply {
-            text = getString(R.string.glossary_refresh)
-            setOnClickListener { refreshEntries() }
-        })
-
-        resultText = TextView(this).apply {
-            textSize = 14f
-            setPadding(0, dp(12), 0, dp(12))
-            contentDescription = getString(R.string.glossary_results)
-        }
-        root.addView(resultText)
-        root.addView(TextView(this).apply {
-            text = getString(R.string.glossary_entries_title)
-            textSize = 18f
-            setPadding(0, dp(12), 0, dp(8))
-        })
-        entriesContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(entriesContainer)
-    }
-
-    private fun field(parent: LinearLayout, labelId: Int, initial: String): EditText {
-        parent.addView(TextView(this).apply {
-            text = getString(labelId)
-            textSize = 14f
-            setPadding(0, dp(10), 0, dp(4))
-        })
-        return EditText(this).also { input ->
-            input.setText(initial)
-            input.textSize = 16f
-            input.layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            parent.addView(input)
-        }
+        findViewById<Button>(R.id.saveEntryButton).setOnClickListener { saveEntry() }
+        findViewById<Button>(R.id.refreshEntriesButton).setOnClickListener { refreshEntries() }
     }
 
     private fun saveEntry() {

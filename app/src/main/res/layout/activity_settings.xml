@@ -50,7 +50,9 @@
                 style="@style/Revanss_Button_Primary"
                 android:layout_width="match_parent"
                 android:layout_marginTop="12dp"
-                android:text="@string/project_save" />
+                android:text="@string/project_save"
+                android:drawableStart="@drawable/ic_save"
+                android:drawablePadding="8dp" />
 
             <TextView
                 style="@style/Revanss_Text_Body"
@@ -146,7 +148,9 @@
                     android:layout_width="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="@string/settings_fetch_models"
-                    android:textSize="13sp" />
+                    android:textSize="13sp"
+                    android:drawableStart="@drawable/ic_list"
+                    android:drawablePadding="6dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -160,7 +164,9 @@
                     style="@style/Revanss_Button_Primary"
                     android:layout_width="0dp"
                     android:layout_weight="1"
-                    android:text="@string/provider_save" />
+                    android:text="@string/provider_save"
+                    android:drawableStart="@drawable/ic_save"
+                    android:drawablePadding="6dp" />
 
                 <Button
                     android:id="@+id/testProviderButton"
@@ -168,7 +174,9 @@
                     android:layout_width="0dp"
                     android:layout_marginStart="12dp"
                     android:layout_weight="1"
-                    android:text="@string/provider_test" />
+                    android:text="@string/provider_test"
+                    android:drawableStart="@drawable/ic_play"
+                    android:drawablePadding="6dp" />
             </LinearLayout>
 
             <Button
@@ -176,7 +184,9 @@
                 style="@style/Revanss_Button_Secondary"
                 android:layout_width="match_parent"
                 android:layout_marginTop="12dp"
-                android:text="@string/provider_clear_key" />
+                android:text="@string/provider_clear_key"
+                android:drawableStart="@drawable/ic_trash"
+                android:drawablePadding="8dp" />
 
             <TextView
                 style="@style/Revanss_Text_Body"
@@ -262,14 +272,18 @@
                 style="@style/Revanss_Button_Secondary"
                 android:layout_width="match_parent"
                 android:layout_marginTop="12dp"
-                android:text="@string/settings_copy_diagnostics" />
+                android:text="@string/settings_copy_diagnostics"
+                android:drawableStart="@drawable/ic_content_copy"
+                android:drawablePadding="8dp" />
 
             <Button
                 android:id="@+id/saveDiagnosticsButton"
                 style="@style/Revanss_Button_Secondary"
                 android:layout_width="match_parent"
                 android:layout_marginTop="12dp"
-                android:text="@string/settings_save_diagnostics" />
+                android:text="@string/settings_save_diagnostics"
+                android:drawableStart="@drawable/ic_file_download"
+                android:drawablePadding="8dp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

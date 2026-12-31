@@ -5,7 +5,6 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -82,122 +81,41 @@ class TranslationMemoryActivity : ComponentActivity() {
         repository = TranslationMemoryRepository(
             TranslationMemoryDatabase.getInstance(applicationContext).translationMemoryDao()
         )
-        buildScreen()
+        setContentView(R.layout.activity_translation_memory)
+        bindViews()
         refreshSegments()
     }
 
-    private fun buildScreen() {
-        val scroll = ScrollView(this)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(24))
-        }
-        scroll.addView(root)
-        setContentView(scroll)
+    private fun bindViews() {
+        sourceLocale = findViewById(R.id.sourceLocale)
+        targetLocale = findViewById(R.id.targetLocale)
+        sourceText = findViewById(R.id.sourceText)
+        targetText = findViewById(R.id.targetText)
+        resourceId = findViewById(R.id.resourceId)
+        saveSegmentButton = findViewById(R.id.saveSegmentButton)
+        cancelEditButton = findViewById(R.id.cancelEditButton)
+        confirmImportButton = findViewById(R.id.confirmImportButton)
+        resultText = findViewById(R.id.resultText)
+        segmentsContainer = findViewById(R.id.segmentsContainer)
 
-        root.addView(TextView(this).apply {
-            text = getString(R.string.tm_title)
-            textSize = 24f
-            setTextColor(getColor(R.color.revanss_primary))
-        })
-        root.addView(TextView(this).apply {
-            text = getString(R.string.tm_description)
-            textSize = 14f
-        })
-
-        sourceLocale = field(root, R.string.tm_source_locale, "en")
-        targetLocale = field(root, R.string.tm_target_locale, "tr")
-        sourceText = field(root, R.string.tm_source_text, "")
-        targetText = field(root, R.string.tm_target_text, "")
-        resourceId = field(root, R.string.tm_resource_id, "")
-        sourceText.minLines = 2
-        targetText.minLines = 2
-
-        saveSegmentButton = Button(this).apply {
-            text = getString(R.string.tm_save_draft)
-            setOnClickListener { saveSegment() }
+        saveSegmentButton.setOnClickListener { saveSegment() }
+        cancelEditButton.setOnClickListener { resetEditor() }
+        confirmImportButton.setOnClickListener { confirmPendingImport() }
+        findViewById<Button>(R.id.findMatchesButton).setOnClickListener { findMatches() }
+        findViewById<Button>(R.id.translateDraftsButton).setOnClickListener { translateBlankDrafts() }
+        findViewById<Button>(R.id.refreshSegmentsButton).setOnClickListener { refreshSegments() }
+        findViewById<Button>(R.id.importTmxButton).setOnClickListener {
+            importTmxLauncher.launch(arrayOf("application/xml", "text/xml", "application/x-tmx+xml", "application/octet-stream"))
         }
-        root.addView(saveSegmentButton)
-        cancelEditButton = Button(this).apply {
-            text = getString(R.string.tm_cancel_edit)
-            visibility = ViewGroup.GONE
-            setOnClickListener { resetEditor() }
+        findViewById<Button>(R.id.exportTmxButton).setOnClickListener { prepareTmxExport() }
+        findViewById<Button>(R.id.importXliffButton).setOnClickListener {
+            importXliffLauncher.launch(arrayOf("application/xliff+xml", "application/xml", "text/xml", "application/octet-stream"))
         }
-        root.addView(cancelEditButton)
-        root.addView(Button(this).apply {
-            text = getString(R.string.tm_find_matches)
-            setOnClickListener { findMatches() }
-        })
-        root.addView(Button(this).apply {
-            text = getString(R.string.tm_translate_drafts)
-            setOnClickListener { translateBlankDrafts() }
-        })
-        root.addView(Button(this).apply {
-            text = getString(R.string.tm_refresh)
-            setOnClickListener { refreshSegments() }
-        })
-        root.addView(Button(this).apply {
-            text = getString(R.string.tm_import_tmx)
-            setOnClickListener {
-                importTmxLauncher.launch(arrayOf("application/xml", "text/xml", "application/x-tmx+xml", "application/octet-stream"))
-            }
-        })
-        root.addView(Button(this).apply {
-            text = getString(R.string.tm_export_tmx)
-            setOnClickListener { prepareTmxExport() }
-        })
-        root.addView(Button(this).apply {
-            text = getString(R.string.tm_import_xliff)
-            setOnClickListener { importXliffLauncher.launch(arrayOf("application/xliff+xml", "application/xml", "text/xml", "application/octet-stream")) }
-        })
-        root.addView(Button(this).apply {
-            text = getString(R.string.tm_export_xliff)
-            setOnClickListener { prepareXliffExport() }
-        })
-        root.addView(Button(this).apply {
-            text = getString(R.string.tm_import_xliff2)
-            setOnClickListener { importXliff2Launcher.launch(arrayOf("application/xliff+xml", "application/xml", "text/xml", "application/octet-stream")) }
-        })
-        root.addView(Button(this).apply {
-            text = getString(R.string.tm_export_xliff2)
-            setOnClickListener { prepareXliff2Export() }
-        })
-        confirmImportButton = Button(this).apply {
-            text = getString(R.string.tm_confirm_import)
-            visibility = ViewGroup.GONE
-            setOnClickListener { confirmPendingImport() }
+        findViewById<Button>(R.id.exportXliffButton).setOnClickListener { prepareXliffExport() }
+        findViewById<Button>(R.id.importXliff2Button).setOnClickListener {
+            importXliff2Launcher.launch(arrayOf("application/xliff+xml", "application/xml", "text/xml", "application/octet-stream"))
         }
-        root.addView(confirmImportButton)
-
-        resultText = TextView(this).apply {
-            textSize = 14f
-            setPadding(0, dp(12), 0, dp(12))
-            contentDescription = getString(R.string.tm_results)
-        }
-        root.addView(resultText)
-        root.addView(TextView(this).apply {
-            text = getString(R.string.tm_saved_segments)
-            textSize = 18f
-            setPadding(0, dp(12), 0, dp(8))
-        })
-        segmentsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(segmentsContainer)
-    }
-
-    private fun field(parent: LinearLayout, labelId: Int, initial: String): EditText {
-        parent.addView(TextView(this).apply {
-            text = getString(labelId)
-            textSize = 14f
-            setPadding(0, dp(10), 0, dp(4))
-        })
-        return EditText(this).also { input ->
-            input.setText(initial)
-            input.textSize = 16f
-            input.layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            parent.addView(input)
-        }
+        findViewById<Button>(R.id.exportXliff2Button).setOnClickListener { prepareXliff2Export() }
     }
 
     private fun saveSegment() {
