@@ -134,7 +134,7 @@ flowchart LR
 - [x] Parse values resources, strings, arrays, plurals, formatting, translatable flags, and inline markup tag sequences.
 - [x] Scan Kotlin/Java/XML/Compose for likely hardcoded user-facing strings.
 - [x] Classify candidates as translatable, protected, technical, duplicate, or uncertain.
-- [ ] Generate source-language evidence and confidence; request confirmation when ambiguous.
+- [x] Generate source-language evidence and confidence; request confirmation when ambiguous.
 - [x] Produce a machine-readable scan manifest and human-readable report.
 
 **Progress · 2026-12-30**
@@ -158,8 +158,8 @@ flowchart LR
 - Android CI Run #20 passed both `testDebugUnitTest` and `assembleDebug` for commit `fbfd0b15c0289fb7627942ca552d9465fe82855a`. The renamed workflow's first run (#1) also passed both stages for commit `118c3fbeea9c0de98937e40e567f8d8e25bd99ba`.
 
 **Status sync · 2026-12-31**
-- Implemented and tested: values parsing, hardcoded-string scanning and classification, locale qualifier parsing, scan manifest + JSON, ARSC-based manifest production, APK metadata connection to translation review (Phase 4 flow).
-- Still open: real-device verification of import/progress/error states, ambiguous-candidate confirmation request. Component-level [x] items may lack APK/UI integration; real-device verification remains a global open gate.
+- Implemented and tested: values parsing, hardcoded-string scanning and classification, locale qualifier parsing, scan manifest + JSON, ARSC-based manifest production, DEX string-table candidates mapped into the manifest and importable into translation memory, APK metadata connection to translation review (Phase 4 flow), source-locale confirmation dialog.
+- Still open: real-device verification of import/progress/error states. Component-level [x] items may lack APK/UI integration; real-device verification remains a global open gate.
 
 **Exit gate:** accurately inventory a fixture APK without modifying the original file.
 
@@ -306,6 +306,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 2 increment: DEX string-table candidates are mapped into the scan manifest and can be imported into translation memory as drafts from the main screen; source-language evidence and ambiguity handling are connected. 1 new JVM test (173 total).
 
 - **2026-12-31** — Phase 1 increment: APK inspection now runs as a WorkManager unique work with progress observation and REPLACE cancellation, so scans survive Activity recreation and can resume. The full report is handed off process-locally; a process death requires rescanning. Build-history screen and secure token handling remain open.
 

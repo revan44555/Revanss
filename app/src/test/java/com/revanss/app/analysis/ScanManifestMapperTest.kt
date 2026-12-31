@@ -63,6 +63,30 @@ class ScanManifestMapperTest {
     }
 
     @Test
+    fun dexStringsBecomeSourceCandidates() {
+        val dexReport = DexStringTableInspector.Report(
+            version = "035",
+            declaredStringCount = 3,
+            strings = listOf(
+                DexStringTableInspector.DexString(0, "Welcome"),
+                DexStringTableInspector.DexString(1, "https://example.com"),
+                DexStringTableInspector.DexString(2, "  ")
+            ),
+            decodedCharacterCount = 20
+        )
+        val manifest = ScanManifestMapper.fromArscAndDex(
+            report(listOf(resource("0x1", "string", "title", strings = listOf("Title")))),
+            listOf(ApkArchiveInspector.DexFileReport("classes.dex", dexReport))
+        )
+        assertEquals(1, manifest.resources.size)
+        assertEquals(1, manifest.sourceStrings.size)
+        val candidate = manifest.sourceStrings.single()
+        assertEquals("Welcome", candidate.value)
+        assertEquals("classes.dex", candidate.path)
+        assertEquals("TRANSLATABLE", candidate.classification)
+    }
+
+    @Test
     fun propagatesSourceLocale() {
         val manifest = ScanManifestMapper.fromArsc(
             report(listOf(resource("0x1", "string", "title", strings = listOf("Welcome")))),

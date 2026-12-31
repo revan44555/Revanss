@@ -340,6 +340,18 @@
             android:textSize="14sp" />
 
         <Button
+            android:id="@+id/importScanTmButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/revanss_surface_high"
+            android:enabled="false"
+            android:text="@string/patch_import_scan_tm"
+            android:textAllCaps="false"
+            android:textColor="@color/revanss_primary"
+            android:textSize="14sp" />
+
+        <Button
             android:id="@+id/exportPatchButton"
             android:layout_width="match_parent"
             android:layout_height="50dp"

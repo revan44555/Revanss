@@ -35,6 +35,45 @@ object ScanManifestMapper {
         return ScanManifest(resources = resources, sourceStrings = emptyList())
     }
 
+    /**
+     * Builds a manifest from the APK resource table and DEX string tables.
+     * DEX strings classified as likely translatable or duplicate become
+     * source-string candidates for translation memory import. Best-effort
+     * heuristics; every candidate remains subject to human review.
+     */
+    fun fromArscAndDex(
+        report: ArscResourceTableInspector.Report,
+        dexReports: List<ApkArchiveInspector.DexFileReport>,
+        sourceLocale: String? = null
+    ): ScanManifest {
+        val manifest = fromArsc(report, sourceLocale)
+        val scanner = HardcodedStringScanner()
+        val candidates = dexReports.flatMap { dex ->
+            dex.report.strings.mapNotNull { dexString ->
+                val value = dexString.value
+                if (value.isBlank()) return@mapNotNull null
+                val classification = scanner.classifyValue(value)
+                if (classification != HardcodedStringScanner.Classification.TRANSLATABLE &&
+                    classification != HardcodedStringScanner.Classification.DUPLICATE
+                ) {
+                    return@mapNotNull null
+                }
+                ScanManifest.SourceStringItem(
+                    id = ScanManifest.sourceStringId(dex.path, 0, "dex-string", value),
+                    path = dex.path,
+                    line = 0,
+                    attribute = "dex-string",
+                    value = value,
+                    confidence = "MEDIUM",
+                    classification = classification.name,
+                    reason = "DEX string table candidate for human review",
+                    protectedTokens = scanner.protectedTokens(value)
+                )
+            }
+        }.distinctBy { it.id }
+        return manifest.copy(sourceStrings = candidates)
+    }
+
     private fun resourceItem(
         res: ArscResourceTableInspector.Resource,
         name: String,
