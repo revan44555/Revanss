@@ -31,6 +31,7 @@ flowchart LR
 - Detect the source locale, but never silently change or overwrite the original language.
 - Turkish is an additional locale, normally under `res/values-tr/`.
 - AI suggestions are reviewable; deterministic validation gates the build.
+- Optional AI translation is BYOK (bring your own key): the user provides their own provider API key (for example OpenRouter), stored only in Android Keystore secure storage. Source text is sent to the chosen provider only when the user explicitly runs a translation; there is no backend proxy and no app-owned credentials.
 - APK analysis is read-only and best-effort; no DRM, anti-cheat, anti-tamper, licensing or signature bypass.
 - Only user-owned or authorized projects are accepted.
 - Never bypass DRM, anti-cheat, anti-tamper, licensing, or signature checks.
@@ -60,6 +61,9 @@ flowchart LR
 - [ ] Confirm any future non-APK input contract; source-project ZIP import has been removed.
 - [ ] Confirm project authorization acknowledgement and data-retention policy.
 
+**BYOK update · 2026-12-31**
+- The authorization and data-retention confirmations now also cover optional third-party AI processing: translation requests send source strings to the user-selected provider (OpenRouter by default) using the user's own key. The privacy policy must disclose this processing and the user must be able to delete the stored key.
+
 ## Phase 1 — Native Kotlin client
 
 **APK-only import UI update · 2026-12-30**
@@ -81,7 +85,7 @@ flowchart LR
 
 **Status sync · 2026-12-31**
 - Implemented and verified: Kotlin/XML client scaffold, SAF APK import, animated inspection workspace, translation memory review screen, deterministic QA findings view on the main screen, WorkManager-owned resumable APK scan with progress observation and replacement cancellation, conceptual build-worker contract in `docs/architecture.md`.
-- Still missing: build-history screen, local project metadata and secure token handling.
+- Still missing: build-history screen and local project metadata. Secure token handling is implemented with Keystore-backed storage for the user-provided AI provider key (BYOK); the provider settings screen is the new workspace settings entry point.
 - Checkbox [x] means implemented with JVM unit tests and CI build verification; real-device verification remains a global open gate for all UI flows.
 
 **Exit gate:** import a sample APK, show animated inspection steps, and keep failures visible until another APK is selected.
@@ -202,11 +206,12 @@ flowchart LR
 - [x] Translate plurals by quantity category.
 - [x] Flag ambiguous, lore-sensitive, and low-confidence strings for review.
 - [x] Add side-by-side source/Turkish review with approve, reject, and edit actions.
-- [x] Keep provider secrets off the client and out of source control.
+- [x] Keep user-provided provider API keys in device secure storage only (Android Keystore); never in source control, logs, exports, or backups.
+- [x] Connect a live translation provider with a user-provided API key and model selection (BYOK, OpenRouter).
 
 **Status sync · 2026-12-31**
 - Implemented and tested: translation memory engine with context-exact/exact/fuzzy/repetition tiers, Room storage, review screen (approve/edit/delete), glossary model and engine, a separate Room-backed glossary persistence layer (entity, DAO, database, validating repository), glossary management UI (draft/approve/reject/delete per locale pair), deterministic manifest diffing (added/removed/modified/unchanged with retransmission sets), review flagging (ambiguous, lore-sensitive, low-confidence), batch translation coordination (stable IDs, bounded retries, provider-scoped caching), bounded context packets, TMX/XLIFF/XLIFF 2 codecs, placeholder/markup/plural QA gates.
-- Still missing: remote AI provider integration. The provider-neutral interface and a dry-run provider exist; a live provider requires a backend service because provider secrets must stay off the client, plus API credentials. Checkbox [x] means implemented with JVM/CI verification; real-device verification remains a global open gate.
+- Provider integration: the provider-neutral interface, a dry-run provider, and a live OpenRouter provider driven by the user's own API key and model (BYOK) exist. The former secrets-off-client rule was replaced at the owner's request with Keystore-backed on-device storage; no backend service is required. Checkbox [x] means implemented with JVM/CI verification; real-device verification remains a global open gate.
 
 **Exit gate:** every extracted resource has a stable ID and review status; no original locale is overwritten.
 
@@ -261,6 +266,9 @@ flowchart LR
 - [ ] Build with the project's compatible Gradle wrapper/AGP.
 - [ ] Support debug signing and owner-controlled release signing.
 - [ ] Keep keystore/password out of Git and logs; inject secrets temporarily.
+
+**Secret classes note · 2026-12-31**
+- Build-signing keystores (this phase) and user-provided AI provider keys (Phase 3 BYOK) are separate secret classes. Both stay out of Git and logs; signing secrets are injected only temporarily inside the isolated worker, while AI provider keys never leave the device's Keystore.
 - [ ] Verify signature, package ID, version, SDK levels, and checksum.
 - [ ] Return APK, patch, QA report, logs, and warnings; enforce workspace retention.
 
@@ -280,6 +288,7 @@ flowchart LR
 ## Phase 8 — Release readiness
 
 - [ ] Complete threat model, privacy policy, retention controls, and deletion workflow.
+  The privacy policy and deletion workflow must cover BYOK specifics: disclosure of optional third-party AI processing (source strings sent to the user-selected provider) and deletion of the stored provider key from device secure storage.
 - [ ] Add license and third-party notices.
 - [ ] Test across Android versions, game UI types, and low-memory devices.
 - [ ] Add build provenance, dependency pinning, SBOM, and vulnerability scanning.
@@ -306,6 +315,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — BYOK provider integration at the owner's request: replaced the secrets-off-client rule with Keystore-backed on-device storage (`SecureKeyStore`, AES/GCM, raw key never leaves secure storage), added the live OpenRouter provider (`OpenRouterTranslationProvider` with injectable transport, `MinimalJson`/`OpenRouterProtocol` codecs), a provider settings screen with test translation and key deletion, the INTERNET permission, and a translate-blank-drafts action in the translation memory screen wired through `BatchTranslationCoordinator` (results stay drafts pending human review). Phase review: Phase 0 data-retention and Phase 8 privacy items now cover optional third-party AI processing; Phase 6 documents the separation of build-signing keys and AI provider keys. 15 new JVM tests (230 total, all passing; lint and debug APK assembly clean). Real-device verification of the network flow remains a global open gate.
 
 - **2026-12-31** — Phase 3 completion batch: added the glossary management UI (`GlossaryActivity` with draft/approve/reject/delete per locale pair, launched from the main screen), `ReviewFlagEngine` (ambiguous, lore-sensitive and low-confidence flagging), `BatchTranslationCoordinator` (stable segment IDs, bounded retries with cancellation propagation, provider-scoped caching) and `BoundedContextBuilder` (priority-ordered, hard-char-bound context packets). 23 new JVM tests (215 total, all passing; lint and debug APK assembly clean). The only remaining Phase 3 item is a live remote AI provider, which requires a backend service and API credentials because secrets must stay off the client.
 
