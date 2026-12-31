@@ -6,6 +6,7 @@ room = "2.6.1"
 activity-ktx = "1.10.0"
 arsclib = "1.4.0"
 junit = "4.13.2"
+work-runtime = "2.10.5"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -16,6 +17,7 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "activity-ktx" }
 arsclib = { module = "io.github.reandroid:ARSCLib", version.ref = "arsclib" }
 junit = { module = "junit:junit", version.ref = "junit" }
+work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work-runtime" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }

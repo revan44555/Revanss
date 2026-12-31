@@ -75,13 +75,13 @@ flowchart LR
 - [x] Create a standard Android Studio Kotlin project using XML Views.
 - [x] Add project import with the Storage Access Framework.
 - [ ] Add workspace, scan progress, findings, translation review, and build history screens.
-- [ ] Add WorkManager jobs with resumable state and cancellation.
+- [x] Add WorkManager jobs with resumable state and cancellation.
 - [x] Define the client contract for an isolated build worker.
 - [ ] Add local project metadata and secure token handling.
 
 **Status sync · 2026-12-31**
-- Implemented and verified: Kotlin/XML client scaffold, SAF APK import, animated inspection workspace, translation memory review screen, deterministic QA findings view on the main screen (runs `ResourceQaAnalyzer` over the inspected APK manifest), conceptual build-worker contract in `docs/architecture.md`.
-- Still missing: build-history screen, WorkManager resumable jobs, local project metadata and secure token handling.
+- Implemented and verified: Kotlin/XML client scaffold, SAF APK import, animated inspection workspace, translation memory review screen, deterministic QA findings view on the main screen, WorkManager-owned resumable APK scan with progress observation and replacement cancellation, conceptual build-worker contract in `docs/architecture.md`.
+- Still missing: build-history screen, local project metadata and secure token handling.
 - Checkbox [x] means implemented with JVM unit tests and CI build verification; real-device verification remains a global open gate for all UI flows.
 
 **Exit gate:** import a sample APK, show animated inspection steps, and keep failures visible until another APK is selected.
@@ -306,6 +306,8 @@ flowchart LR
 **Phase 1 and Phase 2 remain in progress.** No phase exit gate is marked verified by this implementation batch. AI translation, isolated build worker, and APK delivery remain open.
 
 ## Update log
+
+- **2026-12-31** — Phase 1 increment: APK inspection now runs as a WorkManager unique work with progress observation and REPLACE cancellation, so scans survive Activity recreation and can resume. The full report is handed off process-locally; a process death requires rescanning. Build-history screen and secure token handling remain open.
 
 - **2026-12-31** — Phase 3 increment: added the reject action to the translation memory review screen; rejected segments are excluded from suggestions and exports. Approve/reject/edit/delete review actions are now complete.
 

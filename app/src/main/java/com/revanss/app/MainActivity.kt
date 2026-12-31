@@ -16,6 +16,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.revanss.app.analysis.ApkArchiveInspector
 import com.revanss.app.analysis.ArscResourceTableInspector
 import com.revanss.app.analysis.ResourceQaAnalyzer
@@ -26,9 +31,6 @@ import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.InputStream
@@ -42,7 +44,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var stepLabels: List<TextView>
     private lateinit var stepIndicators: List<TextView>
     private val stepAnimators = mutableMapOf<Int, ObjectAnimator>()
-    private var apkScanJob: Job? = null
     private var apkUiFailed = false
     private var apkUiFinished = false
     private var lastScanReport: ApkArchiveInspector.Report? = null
@@ -109,8 +110,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Volatile
-    private var scanGeneration = 0
+    private val workManager by lazy { WorkManager.getInstance(applicationContext) }
 
     private val apkPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -118,14 +118,11 @@ class MainActivity : ComponentActivity() {
         // A dismissed picker is not a new attempt. Keep the previous result/error visible.
         if (uri == null) return@registerForActivityResult
 
-        apkScanJob?.cancel()
-        apkScanJob = null
-        val currentGeneration = ++scanGeneration
         resetApkUi()
         persistReadPermission(uri)
         val name = queryDisplayName(uri) ?: uri.lastPathSegment ?: getString(R.string.unknown_file)
         selectedApkText.text = getString(R.string.apk_selected, name)
-        startApkInspection(uri, currentGeneration)
+        startApkInspection(uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -168,9 +165,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         resetApkUi()
+        observeApkScan()
     }
 
-    private fun startApkInspection(uri: Uri, currentGeneration: Int) {
+    private fun startApkInspection(uri: Uri) {
         apkUiFailed = false
         apkUiFinished = false
         apkSummaryText.setText(R.string.apk_scan_in_progress)
@@ -179,49 +177,48 @@ class MainActivity : ComponentActivity() {
         apkStepsContainer.visibility = View.VISIBLE
         showApkStep(ApkArchiveInspector.InspectionStep.ARCHIVE)
 
-        apkScanJob = lifecycleScope.launch {
-            val scanContext = currentCoroutineContext()
-            val result = try {
-                val report = withContext(Dispatchers.IO) {
-                    contentResolver.openInputStream(uri)?.use { input ->
-                        ApkArchiveInspector().inspectWithProgress(
-                            input,
-                            cancellationCheck = { scanContext.ensureActive() },
-                            progressCheck = { step ->
-                                if (currentGeneration == scanGeneration) {
-                                    runOnUiThread {
-                                        if (currentGeneration == scanGeneration &&
-                                            !isFinishing && !isDestroyed
-                                        ) {
-                                            showApkStep(step)
-                                        }
-                                    }
-                                }
-                            }
-                        )
-                    } ?: error("The selected APK could not be opened.")
-                }
-                Result.success(report)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Result.failure(error)
-            }
+        val request = OneTimeWorkRequestBuilder<ApkScanWorker>()
+            .setInputData(Data.Builder().putString(ApkScanWorker.KEY_URI, uri.toString()).build())
+            .build()
+        workManager.enqueueUniqueWork(
+            ApkScanWorker.UNIQUE_WORK_NAME,
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
+    }
 
-            if (isFinishing || isDestroyed || currentGeneration != scanGeneration) return@launch
-            apkScanJob = null
-            result.onSuccess { report ->
-                if (report.isLikelyApk) {
-                    showApkSuccess(report)
-                } else {
-                    showApkError(getString(R.string.apk_invalid))
+    /** Observes the unique scan work so progress and results survive recreation. */
+    private fun observeApkScan() {
+        workManager.getWorkInfosForUniqueWorkLiveData(ApkScanWorker.UNIQUE_WORK_NAME)
+            .observe(this) { workInfos ->
+                val workInfo = workInfos.firstOrNull { it.state != WorkInfo.State.CANCELLED }
+                    ?: workInfos.firstOrNull() ?: return@observe
+                when (workInfo.state) {
+                    WorkInfo.State.RUNNING -> {
+                        val stepName = workInfo.progress.getString(ApkScanWorker.KEY_STEP)
+                        val step = stepName?.let {
+                            runCatching { ApkArchiveInspector.InspectionStep.valueOf(it) }.getOrNull()
+                        }
+                        if (step != null) showApkStep(step)
+                    }
+                    WorkInfo.State.SUCCEEDED -> {
+                        val report = ApkScanResultHolder.report
+                        if (report == null) {
+                            showApkError(getString(R.string.unknown_error))
+                        } else if (report.isLikelyApk) {
+                            showApkSuccess(report)
+                        } else {
+                            showApkError(getString(R.string.apk_invalid))
+                        }
+                    }
+                    WorkInfo.State.FAILED -> {
+                        val message = workInfo.outputData.getString(ApkScanWorker.KEY_ERROR)
+                            ?.takeIf { it.isNotBlank() } ?: getString(R.string.unknown_error)
+                        showApkError(message)
+                    }
+                    else -> Unit
                 }
-            }.onFailure { error ->
-                val message = error.message?.takeIf { it.isNotBlank() }
-                    ?: getString(R.string.unknown_error)
-                showApkError(message)
             }
-        }
     }
 
     private fun showApkStep(step: ApkArchiveInspector.InspectionStep) {
@@ -554,9 +551,8 @@ class MainActivity : ComponentActivity() {
         getString(if (found) R.string.apk_summary_found else R.string.apk_summary_missing)
 
     override fun onDestroy() {
-        scanGeneration++
-        apkScanJob?.cancel()
-        apkScanJob = null
+        // The scan work is owned by WorkManager and intentionally survives
+        // Activity destruction so it can resume when the screen returns.
         cancelStepAnimations()
         super.onDestroy()
     }
