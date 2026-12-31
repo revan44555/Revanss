@@ -41,6 +41,8 @@
     <string name="patch_load_existing">Load existing values-tr (optional)</string>
     <string name="patch_prepare">Prepare Turkish patch</string>
     <string name="patch_export">Export Turkish resources</string>
+    <string name="patch_import_scan_tm">Import scanned strings to translation memory</string>
+    <string name="patch_scan_imported">Imported %1$d scanned strings as TM drafts (%2$d already existed).</string>
     <string name="patch_ready">Turkish patch ready: %1$d translations, %2$d added, %3$d updated. Export when ready.</string>
     <string name="patch_exported">Turkish resources exported. Original files were kept as backups.</string>
     <string name="patch_export_failed">Export failed: %1$s</string>

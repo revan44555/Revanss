@@ -27,6 +27,7 @@ import com.revanss.app.analysis.ResourceQaAnalyzer
 import com.revanss.app.analysis.ResourceMergeEngine
 import com.revanss.app.analysis.ResourcePatchPlanner
 import com.revanss.app.analysis.ScanManifestMapper
+import com.revanss.app.analysis.ScanToTranslationMemoryMapper
 import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryRepository
 import kotlinx.coroutines.CancellationException
@@ -159,6 +160,9 @@ class MainActivity : ComponentActivity() {
         findViewById<Button>(R.id.preparePatchButton).setOnClickListener {
             prepareTurkishPatch()
         }
+        findViewById<Button>(R.id.importScanTmButton).setOnClickListener {
+            importScanToTm()
+        }
         findViewById<Button>(R.id.exportPatchButton).setOnClickListener {
             if (pendingExports.isNotEmpty()) {
                 exportFileLauncher.launch(pendingExports.first().first)
@@ -277,6 +281,7 @@ class MainActivity : ComponentActivity() {
         if (apkUiFailed) return
         lastScanReport = report
         findViewById<Button>(R.id.preparePatchButton).isEnabled = true
+        findViewById<Button>(R.id.importScanTmButton).isEnabled = true
         findViewById<Button>(R.id.exportPatchButton).isEnabled = false
         pendingExports.clear()
         runQaFindings(report)
@@ -311,6 +316,7 @@ class MainActivity : ComponentActivity() {
         pendingExports.clear()
         qaFindingsText.setText(R.string.qa_findings_wait)
         findViewById<Button>(R.id.preparePatchButton).isEnabled = false
+        findViewById<Button>(R.id.importScanTmButton).isEnabled = false
         findViewById<Button>(R.id.exportPatchButton).isEnabled = false
         patchSummaryText.setText(R.string.patch_no_scan)
         cancelStepAnimations()
@@ -399,8 +405,10 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             try {
+                val manifest = withContext(Dispatchers.Default) {
+                    ScanManifestMapper.fromArscAndDex(tableReport, report.dexStringReports)
+                }
                 val findings = withContext(Dispatchers.Default) {
-                    val manifest = ScanManifestMapper.fromArsc(tableReport)
                     ResourceQaAnalyzer().analyze(manifest.resources)
                 }
                 if (findings.isEmpty()) {
@@ -439,14 +447,44 @@ class MainActivity : ComponentActivity() {
         }
         val locale = confirmedSourceLocale
         if (locale == null) {
-            promptSourceLocale(tableReport)
+            promptSourceLocale(report)
         } else {
-            startPatchPreparation(tableReport, locale)
+            startPatchPreparation(report, locale)
         }
     }
 
     /** Original-locale metadata is only recorded after explicit user confirmation. */
-    private fun promptSourceLocale(tableReport: ArscResourceTableInspector.Report) {
+    private fun importScanToTm() {
+        val report = lastScanReport ?: return
+        val tableReport = report.resourceTableReport ?: return
+        val sourceLocale = confirmedSourceLocale ?: "en"
+        if (sourceLocale.equals("tr", ignoreCase = true)) {
+            Toast.makeText(this, getString(R.string.patch_no_translations), Toast.LENGTH_LONG).show()
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val manifest = withContext(Dispatchers.Default) {
+                    ScanManifestMapper.fromArscAndDex(tableReport, report.dexStringReports, sourceLocale)
+                }
+                val mapped = withContext(Dispatchers.Default) {
+                    ScanToTranslationMemoryMapper.map(manifest, sourceLocale, "tr")
+                }
+                val inserted = withContext(Dispatchers.IO) { tmRepository.addAllIfAbsent(mapped.segments) }
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.patch_scan_imported, inserted.inserted, inserted.skipped),
+                    Toast.LENGTH_LONG
+                ).show()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Toast.makeText(this@MainActivity, error.message ?: getString(R.string.unknown_error), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun promptSourceLocale(report: ApkArchiveInspector.Report) {
         val input = EditText(this).apply {
             hint = getString(R.string.patch_source_locale_hint)
             setText("en")
@@ -464,7 +502,7 @@ class MainActivity : ComponentActivity() {
                     return@setPositiveButton
                 }
                 confirmedSourceLocale = locale
-                startPatchPreparation(tableReport, locale)
+                startPatchPreparation(report, locale)
             }
             .setNegativeButton(R.string.patch_cancel) { _, _ ->
                 patchSummaryText.setText(R.string.patch_locale_required)
@@ -472,10 +510,13 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
-    private fun startPatchPreparation(tableReport: ArscResourceTableInspector.Report, sourceLocale: String) {
+    private fun startPatchPreparation(report: ApkArchiveInspector.Report, sourceLocale: String) {
+        val tableReport = report.resourceTableReport ?: return
         lifecycleScope.launch {
             try {
-                val manifest = withContext(Dispatchers.Default) { ScanManifestMapper.fromArsc(tableReport, sourceLocale) }
+                val manifest = withContext(Dispatchers.Default) {
+                    ScanManifestMapper.fromArscAndDex(tableReport, report.dexStringReports, sourceLocale)
+                }
                 val segments = withContext(Dispatchers.IO) { tmRepository.listApprovedForTarget("tr") }
                 val (plan, merge) = withContext(Dispatchers.Default) {
                     val plan = ResourcePatchPlanner().plan(manifest, segments, "tr")

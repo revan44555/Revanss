@@ -150,6 +150,12 @@ class HardcodedStringScanner {
         }.toList()
     }
 
+    /** Exposed for manifest mapping of DEX string-table candidates. */
+    internal fun classifyValue(value: String): Classification = classify(value)
+
+    /** Exposed for manifest mapping of DEX string-table candidates. */
+    internal fun protectedTokens(value: String): List<String> = extractProtectedTokens(value)
+
     /** Extracts formatting and interpolation markers that translation must preserve verbatim. */
     private fun extractProtectedTokens(value: String): List<String> = Regex(
         """%(?:\d+\$)?[a-zA-Z]|\$\{[^}]+}|\{[A-Za-z_][\w.]*}"""
