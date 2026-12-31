@@ -34,6 +34,8 @@
     <string name="apk_step_resources">Inspect resources</string>
     <string name="apk_step_report">Build inspection report</string>
     <string name="step_indicator">●</string>
+    <string name="step_done">✓</string>
+    <string name="apk_step_progress">Step %1$d of 4: %2$s</string>
     <string name="translation_memory">Translation memory</string>
     <string name="qa_findings_wait">QA findings will appear after APK inspection.</string>
     <string name="qa_findings_clear">No QA findings for the inspected resources.</string>

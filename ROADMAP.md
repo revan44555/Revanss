@@ -320,6 +320,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Scan step visibility and provider/model consistency: scan steps now show ✓ for completed and ● for pending/active with the active step in bold, and the summary line reports the current step (Step X of 4); switching the AI provider also clears the stored model preference so preset/model pairs cannot go stale (fixes the NVIDIA + OpenRouter-model mismatch found in owner diagnostics).
+
 - **2026-12-31** — UI polish batch: accessibility pass (48dp settings touch target), richer empty states with next-step guidance, action icons on main and settings buttons, and Translation Memory / Glossary screens moved to XML layouts aligned with the shared design system (`buildScreen`/`field` replaced by `bindViews`; dynamic cards keep `UiTheme`). 259 tests, lint and debug APK assembly clean.
 
 - **2026-12-31** — Code review batch (owner-requested deep review): fixed ManifestDiffEngine plural/array identity bug (composite item key instead of bare shared resource ID, with regression tests), added MinimalJson nesting depth cap (100) against stack overflow, hardened provider system prompts against prompt injection, rejected invalid locale tags in project metadata, made stable segment IDs unique per resource/context, synchronized SecureKeyStore key creation, made lore lexicon matching case-sensitive, and hardened the build-worker provenance step for multi-APK outputs. 8 new regression tests (259 total, all passing; lint and debug APK assembly clean).
