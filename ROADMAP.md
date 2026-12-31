@@ -276,7 +276,7 @@ flowchart LR
 
 ## Update log
 
-- **2026-12-31** — Code-review fix batch: corrected the literal `\\n` warning separator in XLIFF/XLIFF 2 import previews and the literal `\\u0000` separator in `TranslationMemoryEngine.fingerprint` (null-character separator restored, regression test added); moved `MainActivity` APK summary labels into string resources; aligned the translation memory screen with dark theme color resources; repeat imports now skip existing segment IDs via `addAllIfAbsent` instead of aborting the batch; export pending state is tracked per format and cleared when the save dialog is cancelled. Local Java/Gradle unavailable for this batch; CI verification pending.
+- **2026-12-31** — Code-review fix batch: corrected the literal `\\n` warning separator in XLIFF/XLIFF 2 import previews and the literal `\\u0000` separator in `TranslationMemoryEngine.fingerprint` (null-character separator restored, regression test added); moved `MainActivity` APK summary labels into string resources; aligned the translation memory screen with dark theme color resources; repeat imports now skip existing segment IDs via `addAllIfAbsent` instead of aborting the batch; export pending state is tracked per format and cleared when the save dialog is cancelled. Verified locally with Temurin JDK 17, Gradle 8.9 and Android SDK 35: `testDebugUnitTest` (148 tests, including the new fingerprint regression test), `lintDebug` (0 errors) and `assembleDebug` all pass; CI re-verification on the pull request remains pending.
 
 - **2026-12-30** — Extended the active Android verification workflow to run on pull requests targeting `main`, in addition to `main` pushes and manual dispatch. CI result for this change remains pending.
 

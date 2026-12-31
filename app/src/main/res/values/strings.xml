@@ -78,7 +78,7 @@
     <string name="tm_xliff_preview">XLIFF preview: %1$d ready, %2$d skipped.\n%3$s</string>
     <string name="tm_xliff_exported">Approved segments exported to XLIFF 1.2.</string>
     <string name="tm_imported_as_drafts">Imported %1$d %2$s segments as drafts. Review and approve them individually.</string>
-    <string name="tm_import_skipped_existing">%1$d already-existing segment(s) were skipped.</string>
+    <string name="tm_import_skipped_existing">Skipped existing segments: %1$d.</string>
     <string name="tm_import_failed">Import failed: %1$s</string>
     <string name="tm_export_failed">Export failed: %1$s</string>
     <string name="tm_confirm_import">Import previewed segments as drafts</string>
