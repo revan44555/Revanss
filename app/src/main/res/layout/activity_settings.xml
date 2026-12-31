@@ -98,6 +98,38 @@
                 android:textSize="12sp"
                 android:lineSpacingExtra="3dp" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/provider_preset_label"
+                android:textColor="@color/revanss_text_secondary"
+                android:textSize="13sp" />
+
+            <RadioGroup
+                android:id="@+id/providerPresetGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/radioOpenRouter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/provider_openrouter"
+                    android:textColor="@color/revanss_primary"
+                    android:textSize="14sp" />
+
+                <RadioButton
+                    android:id="@+id/radioNvidia"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:text="@string/provider_nvidia"
+                    android:textColor="@color/revanss_primary"
+                    android:textSize="14sp" />
+            </RadioGroup>
+
             <EditText
                 android:id="@+id/apiKeyInput"
                 android:layout_width="match_parent"
@@ -108,15 +140,34 @@
                 android:textColor="@color/revanss_primary"
                 android:textSize="16sp" />
 
-            <EditText
-                android:id="@+id/modelInput"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="@string/provider_model_hint"
-                android:inputType="text"
-                android:textColor="@color/revanss_primary"
-                android:textSize="16sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/modelInput"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/provider_model_hint"
+                    android:inputType="text"
+                    android:textColor="@color/revanss_primary"
+                    android:textSize="16sp" />
+
+                <Button
+                    android:id="@+id/fetchModelsButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="50dp"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="@color/revanss_surface_high"
+                    android:text="@string/settings_fetch_models"
+                    android:textAllCaps="false"
+                    android:textColor="@color/revanss_primary"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"

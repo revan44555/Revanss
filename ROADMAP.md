@@ -320,6 +320,8 @@ flowchart LR
 
 ## Update log
 
+- **2026-12-31** — Multi-provider model browser: web-researched OpenRouter and NVIDIA OpenAI-compatible APIs; added `AIProviderPreset` (OpenRouter/NVIDIA endpoints), `ProviderModelsClient` for `GET /v1/models` catalog listing with free-model detection and sorting, GET support in the HTTP transport, and preset-aware translation provider. Settings screen gains a provider radio selector and a Fetch-models button with a model picker dialog (free models marked); TM batch translation uses the saved preset. New JVM tests for the catalog client and NVIDIA preset routing.
+
 - **2026-12-31** — Professional UI redesign: new card-based design system (`bg_card` drawable, refined surface palette, settings gear vector), rebuilt main screen (gear icon in header, grouped Turkish-patch card, side-by-side TM/Glossary actions) and a new Settings screen consolidating Project metadata and BYOK provider settings plus an About section; `ProviderSettingsActivity` removed, TM/Glossary cards aligned to the shared card style. 244 tests, lint and debug APK assembly clean; real-device visual verification remains an open gate.
 
 - **2026-12-31** — Phase 6 first increment (owner chose GitHub Actions deployment, debug-only scope): added the JVM-tested `PatchBundle` worker hand-off contract (allowlisted files, traversal/duplicate/size rejection, metadata locale cross-check; 9 new tests, 244 total) and a reusable `build-worker.yml` workflow with pinned toolchain, hardcoded allowlisted tasks, no secrets and SHA-256 provenance. Release signing remains open pending owner-created GitHub secrets.

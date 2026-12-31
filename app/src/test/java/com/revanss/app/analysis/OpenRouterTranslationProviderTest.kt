@@ -97,6 +97,20 @@ class OpenRouterTranslationProviderTest {
     }
 
     @Test
+    fun nvidiaPreset_usesNvidiaEndpointAndProviderId() = runBlocking {
+        val transport = successTransport()
+        val provider = OpenRouterTranslationProvider(
+            "nvidia-key", "nvidia/llama-3.1-70b-instruct", transport,
+            preset = AIProviderPreset.NVIDIA
+        )
+
+        val result = provider.translate(request())
+
+        assertEquals("https://integrate.api.nvidia.com/v1/chat/completions", transport.lastRequest!!.url)
+        assertEquals("nvidia/nvidia/llama-3.1-70b-instruct", result.providerId)
+    }
+
+    @Test
     fun blankCredentials_areRejectedBeforeTransport() = runBlocking {
         val transport = successTransport()
         val noKey = OpenRouterTranslationProvider("", "model-x", transport)
