@@ -192,7 +192,7 @@ class MainActivity : ComponentActivity() {
     /** Loads local-only project metadata; optionally restores the confirmed source locale. */
     private fun loadProjectMetadata(restoreConfirmation: Boolean = false) {
         lifecycleScope.launch {
-            val metadata = projectMetadataRepository.get()
+            val metadata = runCatching { projectMetadataRepository.get() }.getOrNull() ?: return@launch
             storedSourceLocale = metadata.sourceLocale.takeIf { metadata.sourceLocaleConfirmed }
             if (restoreConfirmation) {
                 confirmedSourceLocale = storedSourceLocale
@@ -317,7 +317,7 @@ class MainActivity : ComponentActivity() {
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
         apkSummaryText.text = buildApkSummary(report)
         lifecycleScope.launch {
-            projectMetadataRepository.recordScanSummary(selectedApkText.text.toString())
+            runCatching { projectMetadataRepository.recordScanSummary(selectedApkText.text.toString()) }
             loadProjectMetadata()
         }
     }
@@ -535,7 +535,7 @@ class MainActivity : ComponentActivity() {
                 }
                 confirmedSourceLocale = locale
                 lifecycleScope.launch {
-                    projectMetadataRepository.confirmSourceLocale(locale)
+                    runCatching { projectMetadataRepository.confirmSourceLocale(locale) }
                     loadProjectMetadata()
                 }
                 startPatchPreparation(report, locale)

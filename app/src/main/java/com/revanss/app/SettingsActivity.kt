@@ -1,6 +1,8 @@
 package com.revanss.app
 
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -13,18 +15,25 @@ import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.revanss.app.analysis.AIProviderPreset
+import com.revanss.app.analysis.GlossaryDatabase
+import com.revanss.app.analysis.GlossaryRepository
 import com.revanss.app.analysis.OpenRouterTranslationProvider
-import com.revanss.app.analysis.ProviderModel
-import com.revanss.app.analysis.ProviderModelsClient
 import com.revanss.app.analysis.ProjectMetadataDatabase
 import com.revanss.app.analysis.ProjectMetadataRepository
 import com.revanss.app.analysis.ProviderConfig
+import com.revanss.app.analysis.ProviderModel
+import com.revanss.app.analysis.ProviderModelsClient
 import com.revanss.app.analysis.SecureKeyStore
+import com.revanss.app.analysis.TranslationMemoryDatabase
+import com.revanss.app.analysis.TranslationMemoryRepository
 import com.revanss.app.analysis.TranslationProvider
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Central settings screen: project metadata and BYOK provider configuration. */
 class SettingsActivity : ComponentActivity() {
@@ -43,6 +52,36 @@ class SettingsActivity : ComponentActivity() {
         )
     }
 
+    private val tmRepository by lazy {
+        TranslationMemoryRepository(
+            TranslationMemoryDatabase.getInstance(applicationContext).translationMemoryDao()
+        )
+    }
+
+    private val glossaryRepository by lazy {
+        GlossaryRepository(GlossaryDatabase.getInstance(applicationContext).glossaryDao())
+    }
+
+    private var pendingDiagnostics: String? = null
+
+    private val diagnosticsFileLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val content = pendingDiagnostics
+        pendingDiagnostics = null
+        if (uri == null || content == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                        ?: error("Could not create the selected file.")
+                }
+            }
+            result.onSuccess { message(getString(R.string.settings_diagnostics_saved)) }
+                .onFailure { error -> message(getString(R.string.settings_diagnostics_failed, error.message ?: "")) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
@@ -58,14 +97,21 @@ class SettingsActivity : ComponentActivity() {
 
         findViewById<Button>(R.id.saveProjectButton).setOnClickListener {
             lifecycleScope.launch {
-                projectMetadataRepository.saveProjectName(projectNameInput.text.toString())
-                Toast.makeText(this@SettingsActivity, getString(R.string.project_saved), Toast.LENGTH_LONG).show()
-                loadProjectMetadata()
+                runCatchingCancellable {
+                    projectMetadataRepository.saveProjectName(projectNameInput.text.toString())
+                }.onSuccess {
+                    Toast.makeText(this@SettingsActivity, getString(R.string.project_saved), Toast.LENGTH_LONG).show()
+                    loadProjectMetadata()
+                }.onFailure { error ->
+                    message(getString(R.string.project_save_failed, error.message ?: ""))
+                }
             }
         }
         findViewById<Button>(R.id.saveProviderButton).setOnClickListener { saveProviderSettings() }
         findViewById<Button>(R.id.testProviderButton).setOnClickListener { testTranslation() }
         findViewById<Button>(R.id.clearProviderButton).setOnClickListener { clearKey() }
+        findViewById<Button>(R.id.copyDiagnosticsButton).setOnClickListener { copyDiagnostics() }
+        findViewById<Button>(R.id.saveDiagnosticsButton).setOnClickListener { saveDiagnostics() }
         findViewById<Button>(R.id.fetchModelsButton).setOnClickListener { fetchModels() }
 
         providerPresetGroup.check(
@@ -79,10 +125,10 @@ class SettingsActivity : ComponentActivity() {
             refreshProviderStatus()
         }
 
-        findViewById<TextView>(R.id.appVersionText).text = getString(
-            R.string.settings_version,
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
-        )
+        val versionName = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull() ?: "?"
+        findViewById<TextView>(R.id.appVersionText).text = getString(R.string.settings_version, versionName)
         modelInput.setText(preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty())
         loadProjectMetadata()
         refreshProviderStatus()
@@ -90,7 +136,7 @@ class SettingsActivity : ComponentActivity() {
 
     private fun loadProjectMetadata() {
         lifecycleScope.launch {
-            val metadata = projectMetadataRepository.get()
+            val metadata = runCatching { projectMetadataRepository.get() }.getOrNull() ?: return@launch
             if (projectNameInput.text.toString() != metadata.projectName) {
                 projectNameInput.setText(metadata.projectName)
             }
@@ -117,24 +163,80 @@ class SettingsActivity : ComponentActivity() {
             message(getString(R.string.provider_required_fields))
             return
         }
-        secureKeyStore.saveSecret(ProviderConfig.KEY_API_KEY, key)
-        preferences().edit()
-            .putString(ProviderConfig.PREF_MODEL, model)
-            .putString(ProviderConfig.PREF_PRESET, selectedPreset().id)
-            .apply()
+        try {
+            secureKeyStore.saveSecret(ProviderConfig.KEY_API_KEY, key)
+            preferences().edit()
+                .putString(ProviderConfig.PREF_MODEL, model)
+                .putString(ProviderConfig.PREF_PRESET, selectedPreset().id)
+                .apply()
+        } catch (error: Exception) {
+            message(getString(R.string.provider_keystore_failed, error.message ?: ""))
+            return
+        }
         apiKeyInput.text.clear()
         message(getString(R.string.provider_saved))
         refreshProviderStatus()
     }
 
     private fun clearKey() {
-        secureKeyStore.deleteSecret(ProviderConfig.KEY_API_KEY)
+        try {
+            secureKeyStore.deleteSecret(ProviderConfig.KEY_API_KEY)
+        } catch (error: Exception) {
+            message(getString(R.string.provider_keystore_failed, error.message ?: ""))
+            return
+        }
         message(getString(R.string.provider_key_cleared))
         refreshProviderStatus()
     }
 
+    /** Collects a shareable status summary. Never includes the API key value. */
+    private suspend fun collectDiagnostics(): String {
+        val version = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull() ?: "?"
+        val project = runCatching { projectMetadataRepository.get() }.getOrNull()
+        val tmCount = runCatching { tmRepository.count() }.getOrNull()
+        val glossaryCount = runCatching { glossaryRepository.count() }.getOrNull()
+        return buildString {
+            append("Revanss diagnostics\n")
+            append("Version: ").append(version).append('\n')
+            append("Provider: ").append(selectedPreset().displayName).append('\n')
+            append("Model: ").append(preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty().ifBlank { "-" }).append('\n')
+            val keyStored = runCatching { secureKeyStore.contains(ProviderConfig.KEY_API_KEY) }.getOrDefault(false)
+            append("API key stored: ").append(keyStored).append('\n')
+            append("Project name: ").append(project?.projectName?.ifBlank { "-" } ?: "-").append('\n')
+            append("Source locale: ").append(project?.sourceLocale?.ifBlank { "-" } ?: "-").append('\n')
+            append("Last scan: ").append(project?.lastScanSummary?.ifBlank { "-" } ?: "-").append('\n')
+            append("TM segments: ").append(tmCount?.toString() ?: "-").append('\n')
+            append("Glossary terms: ").append(glossaryCount?.toString() ?: "-").append('\n')
+        }
+    }
+
+    private fun copyDiagnostics() {
+        lifecycleScope.launch {
+            runCatchingCancellable { collectDiagnostics() }
+                .onSuccess { text ->
+                    val clipboard = getSystemService(ClipboardManager::class.java)
+                    clipboard.setPrimaryClip(ClipData.newPlainText("revanss-diagnostics", text))
+                    message(getString(R.string.settings_diagnostics_copied))
+                }
+                .onFailure { error -> message(getString(R.string.settings_diagnostics_failed, error.message ?: "")) }
+        }
+    }
+
+    private fun saveDiagnostics() {
+        lifecycleScope.launch {
+            runCatchingCancellable { collectDiagnostics() }
+                .onSuccess { text ->
+                    pendingDiagnostics = text
+                    diagnosticsFileLauncher.launch("revanss-diagnostics.txt")
+                }
+                .onFailure { error -> message(getString(R.string.settings_diagnostics_failed, error.message ?: "")) }
+        }
+    }
+
     private fun testTranslation() {
-        val key = secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY)
+        val key = runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull()
         val model = modelInput.text.toString().trim()
         if (key.isNullOrBlank() || model.isBlank()) {
             message(getString(R.string.provider_not_configured))
@@ -164,7 +266,7 @@ class SettingsActivity : ComponentActivity() {
 
     private fun fetchModels() {
         val preset = selectedPreset()
-        val key = secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY).orEmpty()
+        val key = runCatching { secureKeyStore.readSecret(ProviderConfig.KEY_API_KEY) }.getOrNull().orEmpty()
         providerResultText.text = getString(R.string.settings_models_loading)
         lifecycleScope.launch {
             runCatchingCancellable { ProviderModelsClient(preset, key).listModels() }
@@ -231,7 +333,7 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun refreshProviderStatus() {
-        val configured = secureKeyStore.contains(ProviderConfig.KEY_API_KEY)
+        val configured = runCatching { secureKeyStore.contains(ProviderConfig.KEY_API_KEY) }.getOrDefault(false)
         val model = preferences().getString(ProviderConfig.PREF_MODEL, "").orEmpty()
         providerStatusText.text = if (configured) {
             getString(R.string.provider_status_configured, model.ifBlank { "?" })
