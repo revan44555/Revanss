@@ -11,6 +11,11 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.revanss.app.analysis.BatchTranslationCoordinator
+import com.revanss.app.analysis.OpenRouterTranslationProvider
+import com.revanss.app.analysis.ProviderConfig
+import com.revanss.app.analysis.SecureKeyStore
+import com.revanss.app.analysis.TranslationProvider
 import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryEngine
 import com.revanss.app.analysis.TranslationMemoryRepository
@@ -121,6 +126,10 @@ class TranslationMemoryActivity : ComponentActivity() {
         root.addView(Button(this).apply {
             text = getString(R.string.tm_find_matches)
             setOnClickListener { findMatches() }
+        })
+        root.addView(Button(this).apply {
+            text = getString(R.string.tm_translate_drafts)
+            setOnClickListener { translateBlankDrafts() }
         })
         root.addView(Button(this).apply {
             text = getString(R.string.tm_refresh)
@@ -302,6 +311,59 @@ class TranslationMemoryActivity : ComponentActivity() {
                     }
                 }
                 .onFailure { message(getString(R.string.tm_search_failed, it.message ?: "")) }
+        }
+    }
+
+    /** Sends blank drafts to the user-configured BYOK provider and stores results as drafts. */
+    private fun translateBlankDrafts() {
+        val from = sourceLocale.text.toString().trim()
+        val to = targetLocale.text.toString().trim()
+        lifecycleScope.launch {
+            runCatchingCancellable {
+                val key = SecureKeyStore(this@TranslationMemoryActivity)
+                    .readSecret(ProviderConfig.KEY_API_KEY)
+                    ?: error(getString(R.string.tm_provider_not_configured))
+                val model = getSharedPreferences(ProviderConfig.PREFS_NAME, MODE_PRIVATE)
+                    .getString(ProviderConfig.PREF_MODEL, "").orEmpty()
+                require(model.isNotBlank()) { getString(R.string.tm_provider_not_configured) }
+                val drafts = repository.list(from, to).filter {
+                    it.status == TranslationMemoryEngine.Status.DRAFT && it.targetText.isBlank()
+                }
+                require(drafts.isNotEmpty()) { getString(R.string.tm_no_blank_drafts) }
+                val coordinator = BatchTranslationCoordinator(OpenRouterTranslationProvider(key, model))
+                val results = coordinator.translateBatch(drafts.map { draft ->
+                    TranslationProvider.Request(
+                        sourceText = draft.sourceText,
+                        sourceLocale = draft.sourceLocale,
+                        targetLocale = draft.targetLocale,
+                        resourceId = draft.resourceId,
+                        contextKey = draft.contextKey
+                    )
+                })
+                var updated = 0
+                var failed = 0
+                results.forEachIndexed { index, result ->
+                    val translated = result.result
+                    if (result.outcome == BatchTranslationCoordinator.Outcome.SUCCESS && translated != null) {
+                        repository.update(
+                            drafts[index].copy(
+                                targetText = translated.translatedText,
+                                provenance = "PROVIDER:${translated.providerId}",
+                                updatedAtEpochMillis = System.currentTimeMillis()
+                            )
+                        )
+                        updated++
+                    } else {
+                        failed++
+                    }
+                }
+                updated to failed
+            }.onSuccess { (updated, failed) ->
+                message(getString(R.string.tm_batch_translated, updated, failed))
+                refreshSegments()
+            }.onFailure { error ->
+                message(getString(R.string.tm_batch_failed, error.message ?: ""))
+            }
         }
     }
 

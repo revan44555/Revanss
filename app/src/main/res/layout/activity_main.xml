@@ -328,6 +328,17 @@
             android:textSize="14sp" />
 
         <Button
+            android:id="@+id/providerSettingsButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/revanss_surface_high"
+            android:text="@string/provider_open"
+            android:textAllCaps="false"
+            android:textColor="@color/revanss_primary"
+            android:textSize="14sp" />
+
+        <Button
             android:id="@+id/loadExistingValuesButton"
             android:layout_width="match_parent"
             android:layout_height="50dp"

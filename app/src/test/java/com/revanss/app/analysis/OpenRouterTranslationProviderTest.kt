@@ -1,0 +1,119 @@
+package com.revanss.app.analysis
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class OpenRouterTranslationProviderTest {
+    private class FakeTransport(
+        private val response: ProviderHttpResponse
+    ) : ProviderTransport {
+        var lastRequest: ProviderHttpRequest? = null
+        var calls = 0
+
+        override fun send(request: ProviderHttpRequest): ProviderHttpResponse {
+            calls++
+            lastRequest = request
+            return response
+        }
+    }
+
+    private fun request(text: String = "Hello") = TranslationProvider.Request(
+        sourceText = text,
+        sourceLocale = "en",
+        targetLocale = "tr",
+        resourceId = "res-1",
+        contextKey = "inventory-screen"
+    )
+
+    private fun successTransport(content: String = "Merhaba") = FakeTransport(
+        ProviderHttpResponse(
+            statusCode = 200,
+            body = """{"choices":[{"message":{"role":"assistant","content":"$content"}}]}"""
+        )
+    )
+
+    @Test
+    fun successfulTranslation_returnsReviewableResult() = runBlocking {
+        val transport = successTransport()
+        val provider = OpenRouterTranslationProvider("key-123", "nvidia/test:free", transport)
+
+        val result = provider.translate(request())
+
+        assertEquals("Merhaba", result.translatedText)
+        assertEquals("openrouter/nvidia/test:free", result.providerId)
+        assertTrue(result.requiresHumanReview)
+        assertEquals(1, transport.calls)
+    }
+
+    @Test
+    fun request_sendsBearerKeyAndJsonBody() = runBlocking {
+        val transport = successTransport()
+        val provider = OpenRouterTranslationProvider("secret-key", "model-x", transport)
+
+        provider.translate(request())
+
+        val sent = transport.lastRequest!!
+        assertEquals("https://openrouter.ai/api/v1/chat/completions", sent.url)
+        assertEquals("Bearer secret-key", sent.headers["Authorization"])
+        assertEquals("application/json", sent.headers["Content-Type"])
+        assertTrue(sent.body.contains("\"model\":\"model-x\""))
+        assertTrue(sent.body.contains("Hello"))
+        assertTrue(sent.body.contains("en"))
+        assertTrue(sent.body.contains("tr"))
+        assertTrue(sent.body.contains("res-1"))
+        assertTrue(sent.body.contains("inventory-screen"))
+    }
+
+    @Test
+    fun httpError_includesStatusAndProviderMessage() = runBlocking {
+        val transport = FakeTransport(
+            ProviderHttpResponse(401, """{"error":{"message":"Invalid API key"}}""")
+        )
+        val provider = OpenRouterTranslationProvider("bad-key", "model-x", transport)
+
+        try {
+            provider.translate(request())
+            fail("expected failure")
+        } catch (expected: IllegalStateException) {
+            assertTrue(expected.message.orEmpty().contains("HTTP 401"))
+            assertTrue(expected.message.orEmpty().contains("Invalid API key"))
+        }
+    }
+
+    @Test
+    fun missingContent_inSuccessResponse_fails() = runBlocking {
+        val transport = FakeTransport(ProviderHttpResponse(200, """{"choices":[]}"""))
+        val provider = OpenRouterTranslationProvider("key", "model-x", transport)
+
+        try {
+            provider.translate(request())
+            fail("expected failure")
+        } catch (expected: IllegalStateException) {
+            assertTrue(expected.message.orEmpty().contains("did not contain message content"))
+        }
+    }
+
+    @Test
+    fun blankCredentials_areRejectedBeforeTransport() = runBlocking {
+        val transport = successTransport()
+        val noKey = OpenRouterTranslationProvider("", "model-x", transport)
+        val noModel = OpenRouterTranslationProvider("key", "", transport)
+
+        listOf(
+            suspend { noKey.translate(request()) },
+            suspend { noModel.translate(request()) },
+            suspend { OpenRouterTranslationProvider("key", "model-x", transport).translate(request("  ")) }
+        ).forEach { call ->
+            try {
+                call()
+                fail("expected validation failure")
+            } catch (expected: IllegalArgumentException) {
+                // expected
+            }
+        }
+        assertEquals(0, transport.calls)
+    }
+}

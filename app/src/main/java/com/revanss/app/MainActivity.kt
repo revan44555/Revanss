@@ -157,6 +157,9 @@ class MainActivity : ComponentActivity() {
         findViewById<Button>(R.id.glossaryButton).setOnClickListener {
             startActivity(Intent(this, GlossaryActivity::class.java))
         }
+        findViewById<Button>(R.id.providerSettingsButton).setOnClickListener {
+            startActivity(Intent(this, ProviderSettingsActivity::class.java))
+        }
         findViewById<Button>(R.id.loadExistingValuesButton).setOnClickListener {
             existingValuesLauncher.launch(arrayOf("application/xml", "text/xml", "application/octet-stream"))
         }
