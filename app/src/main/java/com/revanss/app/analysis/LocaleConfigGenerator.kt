@@ -22,7 +22,7 @@ object LocaleConfigGenerator {
             setOutput(writer)
             setPrefix("android", ANDROID_NAMESPACE)
             startDocument("UTF-8", true)
-            startTag("", "locale-config")
+            startTag("", "locale-config").declareNamespace(ANDROID_NAMESPACE)
             canonical.forEach { tag ->
                 startTag("", "locale").attribute(ANDROID_NAMESPACE, "name", tag).endTag("", "locale")
             }

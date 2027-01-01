@@ -63,7 +63,7 @@ object AutoTranslation {
         val pilot = drafts.shuffled().take(PILOT_SIZE)
         val pilotIds = pilot.map { it.id }.toSet()
         val pilotResult = translateSlice(pilot, 0, drafts.size, repository, provider, engine, onProgress)
-        val pilotRate = pilotResult.approved.toDouble() / pilot.size
+        val pilotRate = passRate(pilotResult.approved, pilot.size)
         if (pilotRate < PASS_THRESHOLD) {
             return Summary(
                 attempted = pilot.size,
@@ -144,3 +144,7 @@ object AutoTranslation {
         return engine.validate(listOf(candidate)).none { it.severity == TranslationMemoryEngine.Severity.ERROR }
     }
 }
+
+/** Share of attempted pilot items that were approved. Zero when nothing was attempted. */
+internal fun passRate(approved: Int, attempted: Int): Double =
+    if (attempted <= 0) 0.0 else approved.toDouble() / attempted

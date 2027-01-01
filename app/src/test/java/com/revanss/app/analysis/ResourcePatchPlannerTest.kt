@@ -27,9 +27,10 @@ class ResourcePatchPlannerTest {
         kind: String = "STRING",
         contextKey: String = "",
         status: TranslationMemoryEngine.Status = TranslationMemoryEngine.Status.APPROVED,
-        id: String = source + target
+        id: String = source + target,
+        targetLocale: String = "tr"
     ) = TranslationMemoryEngine.Segment(
-        id = id, sourceLocale = "en", targetLocale = "tr", sourceText = source, targetText = target,
+        id = id, sourceLocale = "en", targetLocale = targetLocale, sourceText = source, targetText = target,
         resourceKind = kind, contextKey = contextKey, status = status
     )
 
@@ -118,9 +119,10 @@ class ResourcePatchPlannerTest {
                 item("coins", "PLURAL", "%d coins", quantity = "other")
             ),
             listOf(
-                segment("%d coin", "%d madeni para", kind = "PLURAL", contextKey = "PLURAL:coins:one", id = "p1"),
-                segment("%d coins", "%d madeni para", kind = "PLURAL", contextKey = "PLURAL:coins:other", id = "p2")
-            )
+                segment("%d coin", "%d Münze", kind = "PLURAL", contextKey = "PLURAL:coins:one", id = "p1", targetLocale = "de"),
+                segment("%d coins", "%d Münzen", kind = "PLURAL", contextKey = "PLURAL:coins:other", id = "p2", targetLocale = "de")
+            ),
+            targetLocale = "de"
         )
         assertTrue(plan.canDeliver)
         assertEquals(2, plan.readyEntries.size)
@@ -131,7 +133,27 @@ class ResourcePatchPlannerTest {
     }
 
     @Test
-    fun pluralWithoutOtherQuantityWarnsButCanDeliver() {
+    fun turkishPluralKeepsOnlyOtherForm() {
+        val plan = planner.plan(
+            manifest(
+                item("coins", "PLURAL", "%d coin", quantity = "one"),
+                item("coins", "PLURAL", "%d coins", quantity = "other")
+            ),
+            listOf(
+                segment("%d coin", "%d madeni para", kind = "PLURAL", contextKey = "PLURAL:coins:one", id = "p1"),
+                segment("%d coins", "%d madeni para", kind = "PLURAL", contextKey = "PLURAL:coins:other", id = "p2")
+            ),
+            targetLocale = "tr"
+        )
+        assertTrue(plan.canDeliver)
+        assertEquals(1, plan.readyEntries.size)
+        assertEquals("other", plan.readyEntries.single().quantity)
+        assertFalse(plan.xmlContent.contains("quantity=\"one\""))
+        assertTrue(plan.xmlContent.contains("quantity=\"other\""))
+    }
+
+    @Test
+    fun turkishPluralWithOnlyOneFormIsNotDelivered() {
         val plan = planner.plan(
             manifest(
                 item("coins", "PLURAL", "%d coin", quantity = "one"),
@@ -139,11 +161,23 @@ class ResourcePatchPlannerTest {
             ),
             listOf(segment("%d coin", "%d madeni para", kind = "PLURAL", contextKey = "PLURAL:coins:one", id = "p1"))
         )
-        assertTrue(plan.canDeliver)
-        assertEquals(1, plan.readyEntries.size)
-        assertEquals(1, plan.skippedEntries.size)
-        assertTrue(plan.findings.any { it.code == "PLURAL_MISSING_OTHER" && it.severity == ResourcePatchPlanner.Severity.WARNING })
+        assertFalse(plan.canDeliver)
+        assertTrue(plan.readyEntries.isEmpty())
         assertTrue(plan.findings.any { it.code == "MISSING_PLURAL_QUANTITY" })
+    }
+
+    @Test
+    fun codeStringsAreReportedAsNotPatchableWithoutBlockingDelivery() {
+        val source = ScanManifest.SourceStringItem(
+            id = "d1", path = "classes.dex", line = 0, attribute = "", value = "Saved",
+            confidence = "high", classification = "TRANSLATABLE", reason = "dex literal"
+        )
+        val plan = planner.plan(
+            ScanManifest(resources = listOf(item("title", "STRING", "Welcome")), sourceStrings = listOf(source)),
+            listOf(segment("Welcome", "Hoş geldin"))
+        )
+        assertTrue(plan.canDeliver)
+        assertTrue(plan.findings.any { it.code == "CODE_STRINGS_NOT_PATCHABLE" && it.severity == ResourcePatchPlanner.Severity.WARNING })
     }
 
     @Test

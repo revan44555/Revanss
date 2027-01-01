@@ -79,7 +79,7 @@ class ResourcePatchPlanner {
         for (group in groupResources(translatable)) {
             when (group.kind) {
                 "STRING_ARRAY" -> planArray(group, approved, findings, ready, skipped, xmlEntries)
-                "PLURAL" -> planPlural(group, approved, findings, ready, skipped, xmlEntries)
+                "PLURAL" -> planPlural(group, approved, findings, ready, skipped, xmlEntries, targetTag)
                 else -> planSingle(group, approved, findings, ready, skipped, xmlEntries)
             }
         }
@@ -88,6 +88,11 @@ class ResourcePatchPlanner {
             "<resources/>"
         } else {
             renderValuesXml(xmlEntries)
+        }
+        if (manifest.sourceStrings.isNotEmpty()) {
+            // DEX literals cannot be written to values-<locale>; this is informational and does not block delivery.
+            findings += Finding("CODE_STRINGS_NOT_PATCHABLE", Severity.WARNING, "",
+                "${manifest.sourceStrings.size} kod içi metin yamaya dahil edilmedi; bunlar kod değişikliği gerektirir.")
         }
         val localeConfigXml = LocaleConfigGenerator.generate(
             manifest.resources.mapNotNull { it.locale } + targetTag
@@ -169,10 +174,18 @@ class ResourcePatchPlanner {
         findings: MutableList<Finding>,
         ready: MutableList<PatchEntry>,
         skipped: MutableList<PatchEntry>,
-        xmlEntries: MutableList<ResolvedTranslation>
+        xmlEntries: MutableList<ResolvedTranslation>,
+        targetTag: String
     ) {
+        // Turkish has a single CLDR plural form ("other"); other quantities are never selected at runtime.
+        val turkish = targetTag.substringBefore('-') == "tr"
         val resolved = mutableListOf<ResolvedTranslation>()
         for (item in group.items.sortedBy { pluralOrder(it.quantity) }) {
+            if (turkish && item.quantity != "other") {
+                skipped += PatchEntry(item.id, item.name, item.kind, item.quantity, item.value, "",
+                    EntryStatus.SKIPPED, "Türkçede yalnızca 'other' biçimi kullanılır")
+                continue
+            }
             val match = resolve(item, approved, findings)
             if (match == null) {
                 skipped += PatchEntry(item.id, item.name, item.kind, item.quantity, item.value, "",

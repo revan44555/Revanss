@@ -56,6 +56,21 @@ internal class SafeXmlSerializer {
         return this
     }
 
+    /**
+     * Declares a registered namespace on the currently open start tag. Needed when the root
+     * element is unqualified but its attributes use a prefixed namespace (e.g. android:name).
+     */
+    fun declareNamespace(namespace: String): SafeXmlSerializer {
+        check(openStartTag) { "Namespace declarations must follow a start tag." }
+        require(namespace.isNotEmpty() && namespace != XML_NAMESPACE) { "Invalid namespace declaration." }
+        val prefix = prefixes[namespace] ?: throw IllegalArgumentException("Unregistered XML namespace.")
+        if (declared.add(namespace)) {
+            val declaration = if (prefix.isEmpty()) "xmlns" else "xmlns:$prefix"
+            sink().write(" $declaration=\"" + escapeAttribute(namespace) + "\"")
+        }
+        return this
+    }
+
     fun text(value: String): SafeXmlSerializer {
         closeStartTag()
         sink().write(escape(value, attribute = false))

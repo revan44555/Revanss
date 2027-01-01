@@ -507,3 +507,14 @@ Implementation progress - XLIFF 2.0/2.1 adapter - 2026-12-30
 - Added SAF import preview/confirmation and export actions.
 - XLIFF extension metadata, inline-code round-trip, skeletons, notes, sub-flows and versions beyond 2.1 remain unsupported.
 - CI verification pending.
+
+## Native Android pipeline plan — Stage A (2026-01-01)
+
+Plan: `docs/native-android-survey.md`. Stage A covers the four low-risk fixes from the
+review. Each is covered by a unit test. Device verification is pending.
+
+- [x] `locale_config.xml`: root declares `xmlns:android` (`SafeXmlSerializer.declareNamespace`). Test parses the output namespace-aware.
+- [x] Turkish plurals: only `other` is written for `tr`; other quantities are skipped with a reason. Non-Turkish plurals are unchanged.
+- [x] DEX literals: the plan reports `CODE_STRINGS_NOT_PATCHABLE` (warning, does not block delivery).
+- [x] Pilot pass rate: computed by `passRate(approved, attempted)`, tested. The 80% in older logs comes from a build that predates the current code.
+- [ ] Device check: export, locale config, Turkish plural output (pending the user's device run).
