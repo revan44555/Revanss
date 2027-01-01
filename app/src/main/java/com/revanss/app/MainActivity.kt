@@ -57,6 +57,12 @@ class MainActivity : FragmentActivity() {
     private val stepAnimators = mutableMapOf<Int, Animator>()
     private lateinit var folderStatusText: TextView
     private lateinit var folderPickButton: Button
+    private lateinit var resultTilesContainer: View
+    private lateinit var resultDetailsText: TextView
+    private lateinit var statEntriesValue: TextView
+    private lateinit var statSizeValue: TextView
+    private lateinit var statDexValue: TextView
+    private lateinit var statAssetsValue: TextView
     private var apkUiFailed = false
     private var apkUiFinished = false
     private val mainViewModel: MainViewModel by viewModels()
@@ -274,6 +280,12 @@ class MainActivity : FragmentActivity() {
         )
         folderStatusText = findViewById(R.id.folderStatusText)
         folderPickButton = findViewById(R.id.folderPickButton)
+        resultTilesContainer = findViewById(R.id.resultTilesContainer)
+        resultDetailsText = findViewById(R.id.resultDetailsText)
+        statEntriesValue = findViewById(R.id.statEntriesValue)
+        statSizeValue = findViewById(R.id.statSizeValue)
+        statDexValue = findViewById(R.id.statDexValue)
+        statAssetsValue = findViewById(R.id.statAssetsValue)
         stepIndicators = listOf(
             findViewById(R.id.apkStepArchiveIndicator),
             findViewById(R.id.apkStepMetadataIndicator),
@@ -612,8 +624,11 @@ class MainActivity : FragmentActivity() {
         runQaFindings(report)
         apkStepsContainer.visibility = View.VISIBLE
         completeApkSteps()
-        apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
-        apkSummaryText.text = buildApkSummary(report)
+        apkSummaryText.setTextColor(getColor(R.color.revanss_success))
+        apkSummaryText.setText(R.string.apk_analysis_done)
+        showResultTiles(report)
+        resultDetailsText.text = buildApkDetails(report)
+        resultDetailsText.visibility = View.VISIBLE
         lifecycleScope.launch {
             runCatching { projectMetadataRepository.recordScanSummary(selectedApkText.text.toString()) }
             loadProjectMetadata()
@@ -654,6 +669,7 @@ class MainActivity : FragmentActivity() {
         }
         apkSummaryText.text = getString(R.string.apk_scan_failed, message)
         apkSummaryText.setTextColor(getColor(R.color.revanss_error))
+        hideResultTiles()
         renderStepLog(currentStepIndex, finished = false, errorMessage = message)
         showScanLogDialog()
     }
@@ -692,6 +708,7 @@ class MainActivity : FragmentActivity() {
         selectedApkText.setText(R.string.no_apk_selected)
         apkSummaryText.setText(R.string.apk_ready)
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
+        hideResultTiles()
         val pendingColor = getColor(R.color.revanss_pending)
         stepLabels.forEach { label ->
             label.alpha = 1f
@@ -710,27 +727,30 @@ class MainActivity : FragmentActivity() {
         stepAnimators.clear()
     }
 
-    private fun buildApkSummary(report: ApkArchiveInspector.Report): String = buildString {
-        append(getString(
-            R.string.apk_scan_summary,
-            report.entryCount,
-            report.totalUncompressedBytes / (1024 * 1024),
-            report.dexFiles.size,
-            report.nativeAbis.size,
-            report.assetFiles.size
-        ))
-        append("\n")
-        append(getString(R.string.apk_summary_hash, report.sha256))
-        append("\n")
-        append(getString(
+    private fun showResultTiles(report: ApkArchiveInspector.Report) {
+        statEntriesValue.text = report.entryCount.toString()
+        statSizeValue.text = (report.totalUncompressedBytes / (1024 * 1024)).toString()
+        statDexValue.text = report.dexFiles.size.toString()
+        statAssetsValue.text = report.assetFiles.size.toString()
+        resultTilesContainer.visibility = View.VISIBLE
+    }
+
+    private fun hideResultTiles() {
+        resultTilesContainer.visibility = View.GONE
+        resultDetailsText.visibility = View.GONE
+    }
+
+    /** Details that the tiles do not show: hash, components, manifest facts and warnings. */
+    private fun buildApkDetails(report: ApkArchiveInspector.Report): String = buildList {
+        add(getString(R.string.apk_summary_hash, report.sha256))
+        add(getString(
             R.string.apk_summary_components,
             present(report.hasManifest),
             present(report.hasResourceTable),
             present(report.hasClassesDex)
         ))
         report.resourceTableReport?.let { table ->
-            append("\n")
-            append(getString(
+            add(getString(
                 R.string.apk_summary_resource_entries,
                 table.resourceCount,
                 table.stringValueCount,
@@ -738,33 +758,25 @@ class MainActivity : FragmentActivity() {
             ))
         }
         report.manifestMetadata?.let { metadata ->
-            append("\n\n")
-            append(getString(
+            add(getString(
                 R.string.apk_summary_package,
                 metadata.packageName ?: getString(R.string.apk_summary_unknown)
             ))
-            append("\n")
-            append(getString(
+            add(getString(
                 R.string.apk_summary_version,
                 metadata.versionName ?: metadata.versionCode?.toString() ?: getString(R.string.apk_summary_unknown)
             ))
-            append("\n")
-            append(getString(R.string.apk_summary_sdk, metadata.minSdk ?: "?", metadata.targetSdk ?: "?"))
-            append("\n")
-            append(getString(
+            add(getString(R.string.apk_summary_sdk, metadata.minSdk ?: "?", metadata.targetSdk ?: "?"))
+            add(getString(
                 R.string.apk_summary_label,
                 metadata.applicationLabel ?: getString(R.string.apk_summary_not_declared)
             ))
             if (metadata.permissions.isNotEmpty()) {
-                append("\n")
-                append(getString(R.string.apk_summary_permissions, metadata.permissions.joinToString()))
+                add(getString(R.string.apk_summary_permissions, metadata.permissions.joinToString()))
             }
         }
-        if (report.warnings.isNotEmpty()) {
-            append("\n\n")
-            append(report.warnings.joinToString("\n"))
-        }
-    }
+        addAll(report.warnings)
+    }.joinToString("\n")
 
     /** Runs the deterministic resource QA pass over the inspected APK and lists findings. */
     private fun runQaFindings(report: ApkArchiveInspector.Report) {

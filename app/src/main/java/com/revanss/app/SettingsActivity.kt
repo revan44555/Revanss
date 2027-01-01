@@ -273,10 +273,12 @@ class SettingsActivity : FragmentActivity() {
                 // The test runs in the background; never show its result under a different provider.
                 if (selectedPreset() == preset) {
                     providerResultText.text = getString(R.string.provider_test_success, result.translatedText)
+                    providerResultText.setTextColor(getColor(R.color.revanss_success))
                 }
             }.onFailure { error ->
                 if (selectedPreset() == preset) {
                     providerResultText.text = getString(R.string.provider_test_failed, error.message ?: "")
+                    providerResultText.setTextColor(getColor(R.color.revanss_error))
                 }
             }
         }
@@ -331,11 +333,14 @@ class SettingsActivity : FragmentActivity() {
         val savedModel = ProviderConfig.readModel(preferences(), preset)
         val keyChanged = ProviderConfig.cleanApiKey(apiKeyInput.text.toString()) != loadedApiKey.orEmpty()
         val modelChanged = modelInput.text.toString().trim() != savedModel
-        providerStatusText.text = when {
-            keyChanged || modelChanged -> getString(R.string.provider_status_unsaved)
-            configured -> getString(R.string.provider_status_configured, savedModel.ifBlank { "?" })
-            else -> getString(R.string.provider_status_empty)
+        // Colour carries the state: amber = unsaved, green = ready, grey = nothing saved yet.
+        val (text, color) = when {
+            keyChanged || modelChanged -> getString(R.string.provider_status_unsaved) to R.color.revanss_accent
+            configured -> getString(R.string.provider_status_configured, savedModel.ifBlank { "?" }) to R.color.revanss_success
+            else -> getString(R.string.provider_status_empty) to R.color.revanss_text_secondary
         }
+        providerStatusText.text = text
+        providerStatusText.setTextColor(getColor(color))
     }
 
     private fun loadStoredApiKey() {

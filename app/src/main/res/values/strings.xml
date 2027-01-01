@@ -238,4 +238,9 @@
     <string name="apk_pick">APK seç</string>
     <string name="result_section_title">SONUÇ</string>
     <string name="folder_empty_name">Klasör</string>
+    <string name="apk_analysis_done">Analiz tamamlandı</string>
+    <string name="stat_entries">Girdi</string>
+    <string name="stat_size">MB açık boyut</string>
+    <string name="stat_dex">DEX dosyası</string>
+    <string name="stat_assets">Varlık</string>
 </resources>

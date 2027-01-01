@@ -1,16 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="revanss_primary">#F4F6FF</color>
-    <color name="revanss_accent">#9B8CFF</color>
-    <color name="revanss_pending">#7C849B</color>
-    <color name="revanss_success">#55D6A0</color>
-    <color name="revanss_error">#FF647C</color>
-    <color name="revanss_text_secondary">#A5ADC2</color>
-    <color name="revanss_background">#0B1020</color>
-    <color name="revanss_step_background">#141C31</color>
-    <color name="revanss_step_stroke">#2C3A5C</color>
-    <color name="revanss_status_bar">#080C18</color>
-    <color name="revanss_surface">#121A2E</color>
-    <color name="revanss_surface_high">#1E2A47</color>
-    <color name="revanss_teal">#54D8D0</color>
+    <!-- Surfaces: deep ink with a slight cool tint -->
+    <color name="revanss_background">#0C0F14</color>
+    <color name="revanss_status_bar">#090B0F</color>
+    <color name="revanss_surface">#151A22</color>
+    <color name="revanss_surface_high">#1F2630</color>
+    <color name="revanss_step_background">#121821</color>
+    <color name="revanss_step_stroke">#2A3340</color>
+
+    <!-- Text -->
+    <color name="revanss_primary">#F5F1E8</color>
+    <color name="revanss_text_secondary">#9EA6B3</color>
+
+    <!-- Accent: warm amber for primary actions and section labels -->
+    <color name="revanss_accent">#FFB84D</color>
+    <color name="revanss_on_accent">#1A1205</color>
+
+    <!-- Status -->
+    <color name="revanss_success">#7BD88F</color>
+    <color name="revanss_error">#FF7A7A</color>
+    <color name="revanss_pending">#7A8494</color>
+
+    <!-- Secondary accent, used sparingly (logo, info) -->
+    <color name="revanss_teal">#5EEAD4</color>
 </resources>
