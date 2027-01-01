@@ -1,0 +1,11 @@
+title	Yıldız Bahçesi
+level	Bölüm %1$d
+moves	Hamle · %1$d
+goal	Tüm yıldızları yak.
+rule	Dokununca yıldız ve dikey, yatay komşuları değişir.
+reset	Baştan
+undo	Geri al
+won	Bahçe ışıldıyor!
+next_level	Sonraki bölüm
+hint	İpucu
+follow	İşaretli yıldıza dokun.

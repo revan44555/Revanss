@@ -1,0 +1,10 @@
+<resources>
+    <string name="title">Revanss Studio</string>
+    <style name="App" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#007362</item>
+        <item name="android:windowBackground">#f4f6f3</item>
+        <item name="android:statusBarColor">#102d32</item>
+        <item name="android:navigationBarColor">#102d32</item>
+    </style>
+</resources>

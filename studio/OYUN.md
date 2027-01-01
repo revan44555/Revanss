@@ -1,0 +1,30 @@
+# Türkçe oyun APK’sı oluşturma
+
+## Telefonda
+
+1. Revanss Studio 1.1'i Android 8 veya üstü bir cihaza kurun. İzinli olduğunuz bağımsız oyun APK’sını **Proje → APK seç** ile açın. Kaynak dili doğrulayın.
+2. **Çeviri** ekranında **Android kaynakları** filtresini seçin. Çevirileri elle girin, belleği kullanın veya isteğe bağlı yapay zekâ ile taslak oluşturun. Kaynakla karşılaştırıp her doğru satır için **Onayla ve belleğe ekle** seçeneğine dokunun.
+3. Son Android metnini onaylayınca APK oluşturma penceresi açılır. Kısmi çeviri için **Paket → İmzalı APK oluştur** seçeneğini kullanın. Onaylı Android metin sayısını kontrol edip **Oluştur** düğmesine dokunun.
+4. Uygulama yeniden açıldıysa özgün APK’yı yeniden seçmeniz istenebilir. SHA-256 özeti farklıysa işlem durur. Çıktı doğrulandıktan sonra Android dosya seçicisinden **yeni bir dosya** kaydedin.
+5. Kurulum dosyasını test cihazında açın. Android'in kurulum ekranında gösterdiği uygulama kimliğini ve izinleri kontrol edin. Türkçe dilinde oyunu çalıştırıp her ekranı kontrol edin. Desteklenen cihazlarda oyun Android'in dil ayarını izlemelidir. Oyunun kendi dil seçimi veya daha özel bir bölge kaynağı farklı metin gösterebilir.
+
+## İmzalar ve veriler
+
+Oyun paket adı aynı kalır. Android, farklı sertifikalı bir APK ile yüklü uygulamanın güncellenmesine izin vermez. Kayıtlarınızı kaybetmemek için mevcut oyunu silmeyin. Testi özgün oyunun kurulu olmadığı ayrı bir cihaz veya emülatörde yapın.
+
+Revanss aynı özgün dosyadan üretilen APK'ları, aynı kurulumda aynı Android Keystore anahtarıyla imzalar. Farklı kaynak APK özetlerine ayrı anahtarlar atanır. Bu anahtarlar oyun yayıncısına ait değildir. Anahtarlar dışa aktarılmaz. Uygulamanın kaldırılması veya verilerinin silinmesi halinde aynı imzayla güncelleme mümkün olmayabilir. Yayın ve mağaza güncellemeleri için yetkili orijinal kaynak projesini ve oyun sahibinin imzalama sürecini kullanın.
+
+## İşlemin kapsamı
+
+- APK'nın derlenmiş Android kaynak tablosuna genel Türkçe yapılandırması eklenir veya güncellenir. Onaylanmamış satırlar ve varsayılan dil korunur. Destek, düz ve doğrudan tanımlı string girdileriyle sınırlıdır.
+- Kod yeniden derlenmez. Paketleyici DEX ve diğer oyun içeriğini korur, kaynak tablosunu değiştirir, eski imza verilerini ayırır ve ZIP dizinini yeniden yazar. Sıkıştırılmamış kaynaklar 4 bayta, yerel kitaplıklar 16 KiB'a hizalanır. Android Open Source Project tarafından geliştirilen apksig 8.5.2 ile v2 ve v3 imzaları üretilir ve doğrulanır.
+- Bölünmüş APK setleri ve çok paketli kaynak tabloları desteklenmez. DEX, oyun motoru dosyaları, diziler, çoğullar, biçimlendirilmiş stil metinleri ve diğer adaylar yalnızca çeviri paketine aktarılır. Eksik oyun verisi, cihaz mimarisi, minimum SDK, çevrimiçi servisler ve yayıncı sertifikası gereksinimleri kurulumu veya çalışmayı engelleyebilir. Lisans, bütünlük ve erişim denetimleri değiştirilmez.
+- İmzalama bir güvenlik taraması değildir. Yalnızca güvenilir oyunları kullanın. Kaynak APK ve geçici imzalı ve imzasız dosyalar aynı anda yer kaplayabilir. Yeterli boş alan bırakın.
+
+## Örnek oyun ve testler
+
+`demo` klasöründeki özgün **Star Garden** 4×4 bulmacasında bütün yıldızları yakmaya çalışın. Bir yıldıza dokunmak komşularını da değiştirir. İlk bölümü sol üst ve sağ alt yıldızlara dokunarak tamamlayabilirsiniz.
+
+`./test.sh` önce uygulamayı, ardından İngilizce örneği derler. `demo/translations.tsv` içindeki 11 karşılığı onaylanmış girdi olarak işleyip uygulamayla aynı kaynak güncelleme, paketleme ve imzalama kodunu çalıştırır. Masaüstü testi kendi geçici deneme sertifikasını kullanır. İmzayı, kaynakları ve hizalamayı kontrol eder. Üretilen dosyalar `build/game.apk` ve `build/game-tr.apk` olur.
+
+Ayrı bir Android test emülatörü açıkken ve adb erişimi varken `bash tests/device.sh` çalıştırılabilir. Bu komut uygulama ve test APK'larını kurar. Cihaz üzerinde İngilizce oyunu tarayıp kaydeder, Android Keystore anahtarı üretir, Türkçe APK oluşturur ve iki dildeki başlıkları Android'in kaynak okuyucusuyla kontrol eder. Başarı durumunda APK'yı `build/device-tr.apk` olarak alır, imzayı ve hizalamayı tekrar denetler, ardından oyunu kurup başlatır. Emülatörde başka sertifikayla imzalanmış aynı paket adları bulunmamalıdır.

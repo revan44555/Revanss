@@ -1,0 +1,13 @@
+<resources>
+    <string name="title">Star Garden</string>
+    <string name="level">Level %1$d</string>
+    <string name="moves">Moves · %1$d</string>
+    <string name="goal">Light every star.</string>
+    <string name="rule">Tap to flip a star and its direct neighbors.</string>
+    <string name="reset">Restart</string>
+    <string name="undo">Undo</string>
+    <string name="won">The garden shines!</string>
+    <string name="next_level">Next level</string>
+    <string name="hint">Hint</string>
+    <string name="follow">Tap the highlighted star.</string>
+</resources>
