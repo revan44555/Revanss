@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!--
+      Turkish translates only the main screen for now. Other strings intentionally fall back
+      to the default (English) values, so a missing translation is not an error.
+      Remove this entry once the full Turkish set is complete.
+    -->
+    <issue id="MissingTranslation" severity="ignore" />
+</lint>

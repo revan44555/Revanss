@@ -532,3 +532,5 @@ review. Each is covered by a unit test. Device verification is pending.
 - [x] Main-screen strings in Turkish (`values-tr`); other strings still fall back to English. `MissingTranslation` is suppressed for the partial set.
 - [ ] Device check: the next-step line follows the real flow (APK, patch, folder, export, done). Not yet verified on a device.
 - Known limit: the state lives in memory. After the process is killed, the line can show an earlier step until the user repeats the action.
+
+- [x] CI fix: Lint `MissingTranslation` (error) was raised on the default strings because the partial `values-tr` set was added. `app/lint.xml` ignores that one issue until the full Turkish set exists. Not yet confirmed by a green run.
