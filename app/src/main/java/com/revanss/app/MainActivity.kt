@@ -974,10 +974,13 @@ class MainActivity : FragmentActivity() {
                 val manifest = withContext(Dispatchers.Default) {
                     ScanManifestMapper.fromArscAndDex(tableReport, report.dexStringReports, sourceLocale)
                 }
+                Diagnostics.info("tm", "TM adım 1: manifest hazır", "${manifest.resources.size} kaynak · ${manifest.sourceStrings.size} metin adayı")
                 val mapped = withContext(Dispatchers.Default) {
                     ScanToTranslationMemoryMapper.map(manifest, sourceLocale, "tr")
                 }
+                Diagnostics.info("tm", "TM adım 2: eşleme tamam", "${mapped.segments.size} segment")
                 val inserted = withContext(Dispatchers.IO) { tmRepository.addAllIfAbsent(mapped.segments) }
+                Diagnostics.info("tm", "TM adım 3: veritabanı yazımı tamam", "${inserted.inserted} eklendi")
                 val summary = "${inserted.inserted} eklendi · ${inserted.skipped} atlandı · " +
                     "${mapped.resourceSegments} kaynak · ${mapped.hardcodedSegments} metin adayı"
                 if (mapped.segments.isEmpty()) {
@@ -1022,7 +1025,9 @@ class MainActivity : FragmentActivity() {
                 val manifest = withContext(Dispatchers.Default) {
                     ScanManifestMapper.fromArscAndDex(tableReport, report.dexStringReports, sourceLocale)
                 }
+                Diagnostics.info("patch", "Yama adım 1: manifest hazır", "${manifest.resources.size} kaynak")
                 val segments = withContext(Dispatchers.IO) { tmRepository.listApprovedForTarget("tr") }
+                Diagnostics.info("patch", "Yama adım 2: onaylı TM okundu", "${segments.size} segment")
                 val (plan, merge) = withContext(Dispatchers.Default) {
                     val plan = ResourcePatchPlanner().plan(manifest, segments, "tr")
                     val merge = if (plan.canDeliver) {
