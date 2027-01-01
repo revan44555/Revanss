@@ -29,7 +29,7 @@ class TranslationQualityGateTest {
 
     @Test
     fun runawayLengthIsRejected() {
-        assertTrue(reasons("Save", "Bu metin çok uzun ve gereksiz bir açıklama içeriyor, kısa bir kelime olması gerekirken hiç alakasız bir cümle yazılmış").any { it.contains("uzunluk") })
+        assertTrue(reasons("Save game", "Bu metin çok uzun ve gereksiz bir açıklama içeriyor, kısa bir kelime olması gerekirken hiç alakasız bir cümle yazılmış").any { it.contains("uzunluk") })
     }
 
     @Test
