@@ -125,7 +125,6 @@ class SettingsActivity : FragmentActivity() {
         findViewById<Button>(R.id.clearProviderButton).setOnClickListener { clearKey() }
         findViewById<Button>(R.id.copyDiagnosticsButton).setOnClickListener { copyDiagnostics() }
         findViewById<Button>(R.id.openLogButton).setOnClickListener {
-            Diagnostics.debug("ui", "Günlük ekranı açıldı")
             startActivity(Intent(this, LogActivity::class.java))
         }
         findViewById<Button>(R.id.saveDiagnosticsButton).setOnClickListener { saveDiagnostics() }

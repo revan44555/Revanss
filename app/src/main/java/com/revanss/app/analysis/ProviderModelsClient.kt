@@ -37,7 +37,7 @@ class ProviderModelsClient(
 
     private suspend fun fetchModels(): List<ProviderModel> = withContext(Dispatchers.IO) {
         val headers = mutableMapOf<String, String>()
-        if (apiKey.isNotBlank() && preset == AIProviderPreset.OPENROUTER) {
+        if (apiKey.isNotBlank()) {
             headers["Authorization"] = "Bearer $apiKey"
         }
         val response = transport.send(
@@ -54,9 +54,6 @@ class ProviderModelsClient(
                 "Model list request failed (HTTP ${response.statusCode})" +
                     detail?.let { ": $it" }.orEmpty()
             )
-        }
-        if (preset == AIProviderPreset.NVIDIA) {
-            return@withContext NvidiaCatalogParser.parse(response.body)
         }
         val root = MinimalJson.parseOrNull(response.body) as? Map<*, *>
             ?: error("Model list response is not valid JSON.")

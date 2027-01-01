@@ -43,4 +43,14 @@ class ProviderErrorParseTest {
         val long = "x".repeat(2_000)
         assertTrue(OpenRouterProtocol.parseError(long)!!.length <= 400)
     }
+
+    @Test
+    fun `openrouter generic error keeps the upstream reason from metadata raw`() {
+        val body = "{\"error\":{\"message\":\"Provider returned error\",\"code\":429," +
+            "\"metadata\":{\"raw\":\"model is temporarily rate-limited upstream\"}}}"
+        assertEquals(
+            "Provider returned error — model is temporarily rate-limited upstream",
+            OpenRouterProtocol.parseError(body)
+        )
+    }
 }

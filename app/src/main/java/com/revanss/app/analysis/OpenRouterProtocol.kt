@@ -30,7 +30,14 @@ object OpenRouterProtocol {
         val root = MinimalJson.parseOrNull(trimmed) as? Map<*, *>
             ?: return trimmed.take(MAX_ERROR_CHARS)
         when (val error = root["error"]) {
-            is Map<*, *> -> (error["message"] as? String)?.let { return it.take(MAX_ERROR_CHARS) }
+            is Map<*, *> -> {
+                val message = error["message"] as? String
+                // OpenRouter's generic "Provider returned error" hides the real reason in metadata.raw.
+                val raw = (error["metadata"] as? Map<*, *>)?.get("raw") as? String
+                val combined = listOfNotNull(message, raw?.takeIf { it != message })
+                    .joinToString(" — ")
+                if (combined.isNotBlank()) return combined.take(MAX_ERROR_CHARS)
+            }
             is String -> return error.take(MAX_ERROR_CHARS)
         }
         for (key in listOf("message", "detail", "title")) {

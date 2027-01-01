@@ -123,7 +123,7 @@ class OpenRouterTranslationProvider(
         Diagnostics.info(
             "translate",
             "Çeviri isteniyor: ${request.sourceLocale} → ${request.targetLocale}",
-            "sağlayıcı ${preset.displayName} · model $model\nkaynak ${request.resourceId} · ekran ${request.contextKey}\n${request.sourceText.length} karakter"
+            "sağlayıcı ${preset.displayName} · model $model\nkaynak ${request.resourceId.ifBlank { "-" }} · ekran ${request.contextKey.ifBlank { "-" }}\n${request.sourceText.length} karakter"
         )
         return try {
             translateRemote(request).also { result ->

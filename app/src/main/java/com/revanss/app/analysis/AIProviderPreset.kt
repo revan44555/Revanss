@@ -18,7 +18,7 @@ enum class AIProviderPreset(
     NVIDIA(
         id = "nvidia",
         displayName = "NVIDIA",
-        modelsEndpoint = "https://docs.api.nvidia.com/nim/reference/llm-apis.md",
+        modelsEndpoint = "https://integrate.api.nvidia.com/v1/models",
         chatEndpoint = "https://integrate.api.nvidia.com/v1/chat/completions",
         chatPath = "/v1/chat/completions"
     );

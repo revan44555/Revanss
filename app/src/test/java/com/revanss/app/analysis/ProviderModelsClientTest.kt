@@ -69,10 +69,9 @@ class ProviderModelsClientTest {
     }
 
     @Test
-    fun nvidiaUsesOfficialLlmCatalogWithoutSendingApiKey() = runBlocking {
+    fun nvidiaListsLiveModelsFromOpenAiCompatibleEndpointWithKey() = runBlocking {
         val transport = catalog(
-            "| [minimaxai / minimax-m3.1-flash](https://example.test/model) | [Create a chat completion](https://example.test/chat) |\n" +
-                "| [thinking machines / inkling](https://example.test/inkling) | [Creates a model response for the given chat conversation.](https://example.test/inkling-chat) |"
+            """{"object":"list","data":[{"id":"thinkingmachines/inkling"},{"id":"minimaxai/minimax-m3.1-flash"}]}"""
         )
         val models = ProviderModelsClient(
             AIProviderPreset.NVIDIA,
@@ -83,8 +82,8 @@ class ProviderModelsClientTest {
         assertEquals(listOf("minimaxai/minimax-m3.1-flash", "thinkingmachines/inkling"), models.map { it.id })
         val sent = transport.lastRequest!!
         assertEquals("GET", sent.method)
-        assertEquals("https://docs.api.nvidia.com/nim/reference/llm-apis.md", sent.url)
-        assertNull(sent.headers["Authorization"])
+        assertEquals("https://integrate.api.nvidia.com/v1/models", sent.url)
+        assertEquals("Bearer nvidia-key", sent.headers["Authorization"])
     }
 
     @Test
