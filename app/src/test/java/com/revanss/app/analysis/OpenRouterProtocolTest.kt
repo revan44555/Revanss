@@ -67,9 +67,10 @@ class OpenRouterProtocolTest {
     }
 
     @Test
-    fun parseError_returnsNullWithoutErrorObject() {
-        assertNull(OpenRouterProtocol.parseError("""{"choices":[]}"""))
-        assertNull(OpenRouterProtocol.parseError("not json"))
+    fun parseError_fallsBackToRawBodyWhenNoReasonIsPresent() {
+        // The reason is never silently dropped: the raw body is the best available explanation.
+        assertEquals("""{"choices":[]}""", OpenRouterProtocol.parseError("""{"choices":[]}"""))
+        assertEquals("not json", OpenRouterProtocol.parseError("not json"))
     }
 
     @Test
