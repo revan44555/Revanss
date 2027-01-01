@@ -46,4 +46,20 @@ class TranslationQualityGateTest {
     fun rejectsInventedCodeTokenInTranslation() {
         assertTrue(reasons("Kapat", "generate_error_reason: Kapat").any { it.contains("kod belirteci") })
     }
+
+    @Test
+    fun rejectsLostPrintfPlaceholder() {
+        assertTrue(reasons("Hello %1\$s, you have %2\$d coins", "Merhaba %1\$s, %2\$d jeton var").isEmpty())
+        assertTrue(reasons("Hello %1\$s, you have %2\$d coins", "Merhaba, %2\$d jeton var").any { it.contains("%1\$s") })
+    }
+
+    @Test
+    fun rejectsChangedBracePlaceholder() {
+        assertTrue(reasons("Score: {count} points", "Puan: {sayi} puan").any { it.contains("{count}") })
+    }
+
+    @Test
+    fun rejectsDroppedMarkup() {
+        assertTrue(reasons("Tap <b>here</b> now", "Buraya dokun şimdi").any { it.contains("<b>") })
+    }
 }

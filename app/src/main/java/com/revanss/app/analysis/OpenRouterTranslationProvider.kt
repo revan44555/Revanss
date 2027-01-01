@@ -272,6 +272,7 @@ class OpenRouterTranslationProvider(
         append("Write natural Turkish for a game interface: short, clear labels for buttons and menus, ")
         append("imperative verbs for actions (for example Kaydet, Kapat, Geri), and the same tone and length where possible. ")
         append("Keep proper names of characters, places, brands and game titles unchanged unless they are ordinary words. ")
+        append("Address the player with the formal siz form consistently, never mixing it with sen. ")
         append("If the text is not player-facing copy, such as an identifier, error or telemetry code, a file name, ")
         append("a URL, a version string or SDK output, return it exactly unchanged. ")
         append("Never add a prefix such as Translation: or a code-like label such as snake_case or ALL_CAPS words.")

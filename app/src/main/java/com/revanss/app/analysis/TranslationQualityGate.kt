@@ -7,6 +7,10 @@ package com.revanss.app.analysis
  */
 object TranslationQualityGate {
     private val TECHNICAL_TOKEN = Regex("""\b[A-Za-z]+(?:[A-Z][A-Za-z0-9]*)+\b|\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b""")
+    /** printf-style (%1$s, %d), brace (${name}, {count}) and Android/HTML markup that must survive translation unchanged. */
+    private val PLACEHOLDER = Regex(
+        """%(?:\d+\$)?[-#+0,(]*\d*(?:\.\d+)?[a-zA-Z%]|\$\{[^}]+\}|\{[A-Za-z_][\w.]*\}|</?[A-Za-z][^>]*>"""
+    )
     private val CODE_TOKEN_IN_TEXT = Regex("""\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b""")
     private val LEAK_MARKERS = listOf(
         "the user", "translation:", "çeviri:", "here is", "here's", "sure,", "i will", "i'll"
@@ -43,6 +47,15 @@ object TranslationQualityGate {
         }
         TECHNICAL_TOKEN.findAll(source).map { it.value }.distinct().forEach { token ->
             if (!target.contains(token)) reasons += "teknik terim değişti: $token"
+        }
+        // Placeholders and markup must match exactly (same values, same count). Losing %1$s or {count} breaks the game at runtime.
+        val sourcePlaceholders = PLACEHOLDER.findAll(source).map { it.value }.sorted().toList()
+        val targetPlaceholders = PLACEHOLDER.findAll(target).map { it.value }.sorted().toList()
+        if (sourcePlaceholders != targetPlaceholders) {
+            val missing = sourcePlaceholders.toMutableList().apply { targetPlaceholders.forEach { remove(it) } }
+            val added = targetPlaceholders.toMutableList().apply { sourcePlaceholders.forEach { remove(it) } }
+            missing.forEach { reasons += "yer tutucu kayboldu: $it" }
+            added.forEach { reasons += "yeni yer tutucu eklendi: $it" }
         }
         // Code-style identifiers that the model invented (e.g. "generate_error_reason:") are never valid Turkish copy.
         CODE_TOKEN_IN_TEXT.findAll(target).map { it.value }.distinct().forEach { token ->
