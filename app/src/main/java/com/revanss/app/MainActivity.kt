@@ -34,6 +34,11 @@ import com.revanss.app.analysis.ResourceMergeEngine
 import com.revanss.app.analysis.ResourcePatchPlanner
 import com.revanss.app.analysis.ScanManifestMapper
 import com.revanss.app.analysis.ScanToTranslationMemoryMapper
+import com.revanss.app.analysis.AutoTranslation
+import com.revanss.app.analysis.AIProviderPreset
+import com.revanss.app.analysis.OpenRouterTranslationProvider
+import com.revanss.app.analysis.ProviderConfig
+import com.revanss.app.analysis.SecureKeyStore
 import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryRepository
 import kotlinx.coroutines.CancellationException
@@ -999,6 +1004,7 @@ class MainActivity : FragmentActivity() {
                     getString(R.string.patch_scan_imported, inserted.inserted, inserted.skipped),
                     Toast.LENGTH_LONG
                 ).show()
+                if (inserted.inserted > 0) runAutoTranslation(sourceLocale)
             } catch (cancelled: CancellationException) {
                 Diagnostics.warn("tm", "TM içe aktarma iptal edildi")
                 throw cancelled
@@ -1011,6 +1017,41 @@ class MainActivity : FragmentActivity() {
                 )
                 Toast.makeText(this@MainActivity, error.message ?: getString(R.string.unknown_error), Toast.LENGTH_LONG).show()
             }
+        }
+    }
+
+    /** Translates new drafts with the saved provider and approves only QA-clean results. */
+    private suspend fun runAutoTranslation(sourceLocale: String) {
+        try {
+            val prefs = getSharedPreferences(ProviderConfig.PREFS_NAME, MODE_PRIVATE)
+            val preset = AIProviderPreset.fromId(
+                prefs.getString(ProviderConfig.PREF_PRESET, AIProviderPreset.OPENROUTER.id)
+            )
+            val model = ProviderConfig.readModel(prefs, preset)
+            val key = withContext(Dispatchers.IO) {
+                SecureKeyStore(this@MainActivity).readSecret(ProviderConfig.apiKeyStorageKey(preset))
+            }
+            if (model.isBlank() || key == null) {
+                Diagnostics.warn("tm", "Otomatik çeviri atlandı", "Sağlayıcı anahtarı veya modeli yok")
+                return
+            }
+            Diagnostics.info("tm", "Otomatik çeviri başlıyor", "en fazla ${AutoTranslation.LIMIT_PER_RUN} taslak")
+            val summary = AutoTranslation.translateAndApprove(
+                repository = tmRepository,
+                sourceLocale = sourceLocale,
+                targetLocale = "tr",
+                provider = OpenRouterTranslationProvider(key, model, preset = preset)
+            )
+            Diagnostics.info(
+                "tm",
+                "Otomatik çeviri tamamlandı",
+                "${summary.attempted} denendi · ${summary.translated} çevrildi · " +
+                    "${summary.approved} onaylandı · ${summary.failed} başarısız"
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Diagnostics.error("tm", "Otomatik çeviri hatası", error.message ?: error.javaClass.simpleName)
         }
     }
 
