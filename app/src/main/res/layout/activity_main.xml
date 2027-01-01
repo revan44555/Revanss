@@ -10,412 +10,397 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="22dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="22dp"
-        android:paddingBottom="32dp">
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="20dp">
 
+        <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_revanss_logo" />
 
-            <LinearLayout
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/app_name"
-                    android:textColor="@color/revanss_primary"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    style="@style/Revanss_Text_Caption"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/splash_tagline" />
-            </LinearLayout>
+                android:text="@string/app_name"
+                android:textColor="@color/revanss_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
             <ImageButton
                 android:id="@+id/settingsButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/settings_open"
                 android:src="@drawable/ic_settings" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="34dp"
-            android:text="@string/welcome_eyebrow"
-            android:textColor="@color/revanss_accent"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.12" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="@string/welcome_title"
-            android:textColor="@color/revanss_primary"
-            android:textSize="30sp"
-            android:fontFamily="sans"
-            android:textStyle="bold" />
-
-        <TextView
-            style="@style/Revanss_Text_Body"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="@string/welcome_description" />
-
+        <!-- 1 · Folder -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="18dp">
+            style="@style/Revanss_Panel"
+            android:layout_marginTop="8dp">
 
             <TextView
-                style="@style/Revanss_Text_CardTitle"
+                style="@style/Revanss_Text_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/quick_start_title" />
+                android:text="@string/folder_section_title" />
 
-            <TextView
-                style="@style/Revanss_Text_Body"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/quick_start_step1" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                style="@style/Revanss_Text_Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/quick_start_step2" />
+                <TextView
+                    android:id="@+id/folderStatusText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:accessibilityLiveRegion="polite"
+                    android:ellipsize="middle"
+                    android:maxLines="1"
+                    android:text="@string/folder_empty"
+                    android:textColor="@color/revanss_text_secondary"
+                    android:textSize="14sp" />
 
-            <TextView
-                style="@style/Revanss_Text_Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/quick_start_step3" />
+                <Button
+                    android:id="@+id/folderPickButton"
+                    style="@style/Revanss_Button_Secondary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="10dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/folder_pick"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
+        <!-- 2 · APK -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="18dp">
+            style="@style/Revanss_Panel"
+            android:layout_marginTop="12dp">
 
             <TextView
-                style="@style/Revanss_Text_CardTitle"
+                style="@style/Revanss_Text_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/import_card_title" />
-
-            <TextView
-                style="@style/Revanss_Text_Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:text="@string/import_card_description" />
+                android:text="@string/apk_section_title" />
 
             <Button
                 android:id="@+id/importApkButton"
                 style="@style/Revanss_Button_Primary"
                 android:layout_width="match_parent"
-                android:layout_height="54dp"
-                android:layout_marginTop="18dp"
-                android:text="@string/import_apk"
-                android:textSize="15sp"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
                 android:drawableStart="@drawable/ic_file_upload"
-                android:drawablePadding="8dp" />
+                android:drawablePadding="8dp"
+                android:text="@string/apk_pick" />
 
             <TextView
-                style="@style/Revanss_Text_Caption"
                 android:id="@+id/selectedApkText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="8dp"
                 android:accessibilityLiveRegion="polite"
-                android:text="@string/no_apk_selected" />
+                android:ellipsize="middle"
+                android:maxLines="1"
+                android:text="@string/no_apk_selected"
+                android:textColor="@color/revanss_text_secondary"
+                android:textSize="13sp" />
+
+            <!-- Animated analysis steps: shown only while an APK is being inspected -->
+            <LinearLayout
+                android:id="@+id/apkStepsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:animateLayoutChanges="true"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ProgressBar
+                    android:id="@+id/apkProgressBar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="3dp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="@color/revanss_accent"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp">
+
+                    <TextView
+                        android:id="@+id/apkStepArchiveIndicator"
+                        android:layout_width="24dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:text="@string/step_indicator"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/apkStepArchiveText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/apk_step_archive"
+                        android:textColor="@color/revanss_pending"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp">
+
+                    <TextView
+                        android:id="@+id/apkStepMetadataIndicator"
+                        android:layout_width="24dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:text="@string/step_indicator"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/apkStepMetadataText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/apk_step_metadata"
+                        android:textColor="@color/revanss_pending"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp">
+
+                    <TextView
+                        android:id="@+id/apkStepResourcesIndicator"
+                        android:layout_width="24dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:text="@string/step_indicator"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/apkStepResourcesText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/apk_step_resources"
+                        android:textColor="@color/revanss_pending"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp">
+
+                    <TextView
+                        android:id="@+id/apkStepReportIndicator"
+                        android:layout_width="24dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:text="@string/step_indicator"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/apkStepReportText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/apk_step_report"
+                        android:textColor="@color/revanss_pending"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/apkLogButton"
+                    style="@style/Revanss_Button_Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="8dp"
+                    android:drawableStart="@drawable/ic_list"
+                    android:drawablePadding="8dp"
+                    android:text="@string/scan_log_open"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
+        <!-- 3 · Result -->
         <LinearLayout
-            android:id="@+id/apkStepsContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:animateLayoutChanges="true"
-            android:background="@drawable/apk_steps_background"
-            android:orientation="vertical"
-            android:padding="18dp"
-            android:visibility="gone">
+            style="@style/Revanss_Panel"
+            android:layout_marginTop="12dp">
 
             <TextView
-                style="@style/Revanss_Text_CardTitle"
+                style="@style/Revanss_Text_Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/analysis_timeline_title" />
+                android:text="@string/result_section_title" />
 
-            <ProgressBar
-                android:id="@+id/apkProgressBar"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="3dp"
-                android:layout_marginTop="14dp"
-                android:indeterminate="true"
-                android:indeterminateTint="@color/revanss_accent"
-                android:visibility="gone" />
-
-            <LinearLayout
+            <TextView
+                android:id="@+id/apkSummaryText"
+                style="@style/Revanss_Text_Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/apk_ready" />
 
-                <TextView
-                    android:id="@+id/apkStepArchiveIndicator"
-                    android:layout_width="28dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:text="@string/step_indicator"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:id="@+id/apkStepArchiveText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/apk_step_archive"
-                    android:textColor="@color/revanss_pending"
-                    android:textSize="14sp" />
-            </LinearLayout>
-
-            <LinearLayout
+            <TextView
+                android:id="@+id/qaFindingsText"
+                style="@style/Revanss_Text_Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-
-                <TextView
-                    android:id="@+id/apkStepMetadataIndicator"
-                    android:layout_width="28dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:text="@string/step_indicator"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:id="@+id/apkStepMetadataText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/apk_step_metadata"
-                    android:textColor="@color/revanss_pending"
-                    android:textSize="14sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-
-                <TextView
-                    android:id="@+id/apkStepResourcesIndicator"
-                    android:layout_width="28dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:text="@string/step_indicator"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:id="@+id/apkStepResourcesText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/apk_step_resources"
-                    android:textColor="@color/revanss_pending"
-                    android:textSize="14sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-
-                <TextView
-                    android:id="@+id/apkStepReportIndicator"
-                    android:layout_width="28dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:text="@string/step_indicator"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:id="@+id/apkStepReportText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/apk_step_report"
-                    android:textColor="@color/revanss_pending"
-                    android:textSize="14sp" />
-            </LinearLayout>
-            <Button
-                android:id="@+id/apkLogButton"
-                style="@style/Revanss_Button_Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:drawableStart="@drawable/ic_list"
-                android:drawablePadding="8dp"
-                android:text="@string/scan_log_open" />
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/qa_findings_wait" />
         </LinearLayout>
 
-        <TextView
-            style="@style/Revanss_Text_Body"
-            android:id="@+id/apkSummaryText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card"
-            android:padding="16dp"
-            android:accessibilityLiveRegion="polite"
-            android:text="@string/apk_ready" />
+        <!-- 4 · Turkish output -->
+        <LinearLayout
+            style="@style/Revanss_Panel"
+            android:layout_marginTop="12dp">
 
-        <TextView
-            style="@style/Revanss_Text_Body"
-            android:id="@+id/qaFindingsText"
+            <TextView
+                style="@style/Revanss_Text_Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/patch_section_title" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/loadExistingValuesButton"
+                    style="@style/Revanss_Button_Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="44dp"
+                    android:text="@string/patch_load_existing"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/preparePatchButton"
+                    style="@style/Revanss_Button_Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:minHeight="44dp"
+                    android:text="@string/patch_prepare"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/importScanTmButton"
+                    style="@style/Revanss_Button_Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="44dp"
+                    android:text="@string/patch_import_scan_tm"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/exportPatchButton"
+                    style="@style/Revanss_Button_Primary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:enabled="false"
+                    android:minHeight="44dp"
+                    android:text="@string/patch_export"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/patchSummaryText"
+                style="@style/Revanss_Text_Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/patch_no_scan" />
+        </LinearLayout>
+
+        <!-- Tools -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:padding="16dp"
-            android:accessibilityLiveRegion="polite"
-            android:text="@string/qa_findings_wait" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/translationMemoryButton"
                 style="@style/Revanss_Button_Secondary"
                 android:layout_width="0dp"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="@string/translation_memory"
                 android:drawableStart="@drawable/ic_layers"
-                android:drawablePadding="8dp" />
+                android:drawablePadding="6dp"
+                android:text="@string/translation_memory"
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/glossaryButton"
                 style="@style/Revanss_Button_Secondary"
                 android:layout_width="0dp"
-                android:layout_marginStart="12dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="@string/glossary_open"
                 android:drawableStart="@drawable/ic_book"
-                android:drawablePadding="8dp" />
+                android:drawablePadding="6dp"
+                android:text="@string/glossary_open"
+                android:textSize="13sp" />
         </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                style="@style/Revanss_Text_CardTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/patch_section_title" />
-
-            <Button
-                android:id="@+id/loadExistingValuesButton"
-                style="@style/Revanss_Button_Secondary"
-                android:layout_width="match_parent"
-                android:layout_marginTop="12dp"
-                android:text="@string/patch_load_existing" />
-
-            <Button
-                android:id="@+id/preparePatchButton"
-                style="@style/Revanss_Button_Secondary"
-                android:layout_width="match_parent"
-                android:layout_marginTop="12dp"
-                android:text="@string/patch_prepare" />
-
-            <Button
-                android:id="@+id/importScanTmButton"
-                style="@style/Revanss_Button_Secondary"
-                android:layout_width="match_parent"
-                android:layout_marginTop="12dp"
-                android:text="@string/patch_import_scan_tm" />
-
-            <Button
-                android:id="@+id/exportPatchButton"
-                style="@style/Revanss_Button_Primary"
-                android:layout_width="match_parent"
-                android:layout_marginTop="12dp"
-                android:enabled="false"
-                android:text="@string/patch_export" />
-
-            <TextView
-                style="@style/Revanss_Text_Body"
-                android:id="@+id/patchSummaryText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:accessibilityLiveRegion="polite"
-                android:text="@string/patch_no_scan" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/Revanss_Text_Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:gravity="center"
-            android:text="@string/next_steps" />
     </LinearLayout>
 </ScrollView>

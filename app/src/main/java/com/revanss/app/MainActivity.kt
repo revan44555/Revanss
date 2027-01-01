@@ -41,6 +41,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 import android.widget.Toast
+import android.animation.Animator
+import android.animation.AnimatorSet
+import android.animation.PropertyValuesHolder
+import android.view.animation.OvershootInterpolator
 
 class MainActivity : FragmentActivity() {
     private lateinit var selectedApkText: TextView
@@ -50,7 +54,9 @@ class MainActivity : FragmentActivity() {
     private lateinit var apkStepsContainer: View
     private lateinit var stepLabels: List<TextView>
     private lateinit var stepIndicators: List<TextView>
-    private val stepAnimators = mutableMapOf<Int, ObjectAnimator>()
+    private val stepAnimators = mutableMapOf<Int, Animator>()
+    private lateinit var folderStatusText: TextView
+    private lateinit var folderPickButton: Button
     private var apkUiFailed = false
     private var apkUiFinished = false
     private val mainViewModel: MainViewModel by viewModels()
@@ -102,12 +108,70 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private val chooseFolderLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { folderUri: Uri? ->
+        if (folderUri == null) return@registerForActivityResult
+        saveWorkFolder(folderUri)
+    }
+
     private val exportFolderLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { folderUri: Uri? ->
         if (folderUri == null) return@registerForActivityResult
+        saveWorkFolder(folderUri)
         exportPatchToFolder(folderUri)
     }
+
+    /** Remembers the chosen folder, keeps write access across restarts, and uses its name as the project name. */
+    private fun saveWorkFolder(folderUri: Uri) {
+        try {
+            contentResolver.takePersistableUriPermission(
+                folderUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        } catch (_: SecurityException) {
+            // Provider did not grant a persistable permission; the folder still works for this session.
+        }
+        val name = folderDisplayName(folderUri)
+        uiPreferences.edit()
+            .putString(KEY_FOLDER_URI, folderUri.toString())
+            .putString(KEY_FOLDER_NAME, name)
+            .apply()
+        lifecycleScope.launch {
+            runCatching { projectMetadataRepository.saveProjectName(name) }
+        }
+        updateFolderUi()
+    }
+
+    /** The saved folder, if it is still readable and writable; otherwise null. */
+    private fun usableWorkFolder(): Uri? {
+        val saved = uiPreferences.getString(KEY_FOLDER_URI, null)?.let(Uri::parse) ?: return null
+        val writable = contentResolver.persistedUriPermissions.any { it.uri == saved && it.isWritePermission }
+        return saved.takeIf { writable }
+    }
+
+    private fun folderDisplayName(folderUri: Uri): String = runCatching {
+        DocumentsContract.getTreeDocumentId(folderUri)
+            .substringAfter(':')
+            .trimEnd('/')
+            .substringAfterLast('/')
+    }.getOrNull()?.ifBlank { null } ?: getString(R.string.folder_empty_name)
+
+    private fun updateFolderUi() {
+        val name = uiPreferences.getString(KEY_FOLDER_NAME, null)
+        if (name.isNullOrBlank() || usableWorkFolder() == null) {
+            folderStatusText.text = getString(R.string.folder_empty)
+            folderStatusText.setTextColor(getColor(R.color.revanss_text_secondary))
+            folderPickButton.setText(R.string.folder_pick)
+        } else {
+            folderStatusText.text = getString(R.string.folder_selected, name)
+            folderStatusText.setTextColor(getColor(R.color.revanss_success))
+            folderPickButton.setText(R.string.folder_change)
+        }
+    }
+
+    private val uiPreferences by lazy { getSharedPreferences(UI_PREFS, MODE_PRIVATE) }
 
     /** Writes every pending patch file into the selected folder in one go. */
     private fun exportPatchToFolder(folderUri: Uri) {
@@ -208,6 +272,8 @@ class MainActivity : FragmentActivity() {
             findViewById(R.id.apkStepResourcesText),
             findViewById(R.id.apkStepReportText)
         )
+        folderStatusText = findViewById(R.id.folderStatusText)
+        folderPickButton = findViewById(R.id.folderPickButton)
         stepIndicators = listOf(
             findViewById(R.id.apkStepArchiveIndicator),
             findViewById(R.id.apkStepMetadataIndicator),
@@ -276,11 +342,19 @@ class MainActivity : FragmentActivity() {
         findViewById<Button>(R.id.importScanTmButton).setOnClickListener {
             importScanToTm()
         }
+        folderPickButton.setOnClickListener {
+            chooseFolderLauncher.launch(null)
+        }
         findViewById<Button>(R.id.exportPatchButton).setOnClickListener {
-            if (pendingExports.isNotEmpty()) {
+            if (pendingExports.isEmpty()) return@setOnClickListener
+            val folder = usableWorkFolder()
+            if (folder != null) {
+                exportPatchToFolder(folder)
+            } else {
                 exportFolderLauncher.launch(null)
             }
         }
+        updateFolderUi()
         resetApkUi(clearScanLog = false, clearScanState = false)
         if (restoredSelectedApkText != null) {
             selectedApkText.text = restoredSelectedApkText
@@ -431,16 +505,21 @@ class MainActivity : FragmentActivity() {
             R.string.apk_step_progress, activeIndex + 1, stepLabels[activeIndex].text
         )
         renderStepLog(activeIndex, finished = false)
-        val animator = ObjectAnimator.ofFloat(
-            stepLabels[activeIndex],
-            View.ALPHA,
-            0.45f,
-            1f
+        val labelPulse = ObjectAnimator.ofFloat(stepLabels[activeIndex], View.ALPHA, 0.45f, 1f).apply {
+            duration = 700L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+        }
+        val indicatorPulse = ObjectAnimator.ofPropertyValuesHolder(
+            stepIndicators[activeIndex],
+            PropertyValuesHolder.ofFloat(View.SCALE_X, 0.8f, 1.2f),
+            PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.8f, 1.2f)
         ).apply {
             duration = 700L
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
         }
+        val animator = AnimatorSet().apply { playTogether(labelPulse, indicatorPulse) }
         stepAnimators[activeIndex] = animator
         animator.start()
     }
@@ -454,10 +533,18 @@ class MainActivity : FragmentActivity() {
             label.setTextColor(getColor(R.color.revanss_success))
             label.setTypeface(label.typeface, Typeface.NORMAL)
         }
-        stepIndicators.forEach { indicator ->
+        stepIndicators.forEachIndexed { index, indicator ->
             indicator.alpha = 1f
             indicator.setTextColor(getColor(R.color.revanss_success))
             indicator.setText(R.string.step_done)
+            indicator.scaleX = 0.4f
+            indicator.scaleY = 0.4f
+            indicator.animate()
+                .scaleX(1f).scaleY(1f)
+                .setStartDelay(index * 90L)
+                .setDuration(380L)
+                .setInterpolator(OvershootInterpolator(2f))
+                .start()
         }
         renderStepLog(activeIndex = stepLabels.size, finished = true)
     }
@@ -612,6 +699,8 @@ class MainActivity : FragmentActivity() {
         }
         stepIndicators.forEach { indicator ->
             indicator.alpha = 1f
+            indicator.scaleX = 1f
+            indicator.scaleY = 1f
             indicator.setTextColor(pendingColor)
         }
     }
@@ -893,5 +982,8 @@ class MainActivity : FragmentActivity() {
         const val KEY_SCAN_URI = "uri"
         const val KEY_SCAN_DISPLAY_TEXT = "display_text"
         const val KEY_RECOVERY_WORK_ID = "recovery_work_id"
+        const val UI_PREFS = "revanss_ui"
+        const val KEY_FOLDER_URI = "work_folder_uri"
+        const val KEY_FOLDER_NAME = "work_folder_name"
     }
 }

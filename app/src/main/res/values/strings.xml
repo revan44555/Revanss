@@ -227,4 +227,15 @@
     <string name="unknown_file">Unknown file</string>
     <string name="unknown_error">Unknown error</string>
     <string name="next_steps">Read-only inspection · Original APK stays untouched · Build and signing are planned for a later phase</string>
+
+    <!-- Main screen redesign -->
+    <string name="folder_section_title">KLASÖR</string>
+    <string name="folder_pick">Klasör seç</string>
+    <string name="folder_change">Değiştir</string>
+    <string name="folder_empty">Çıktıların kaydedileceği klasörü seçin</string>
+    <string name="folder_selected">✓ Seçildi: %1$s</string>
+    <string name="apk_section_title">APK</string>
+    <string name="apk_pick">APK seç</string>
+    <string name="result_section_title">SONUÇ</string>
+    <string name="folder_empty_name">Klasör</string>
 </resources>

@@ -33,11 +33,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Central settings screen: project metadata and BYOK provider configuration. */
+/** Settings screen: BYOK provider configuration and diagnostics. Project folder lives on the main screen. */
 class SettingsActivity : FragmentActivity() {
     private lateinit var secureKeyStore: SecureKeyStore
-    private lateinit var projectNameInput: EditText
-    private lateinit var projectMetadataText: TextView
     private lateinit var apiKeyInput: EditText
     private lateinit var modelInput: EditText
     private lateinit var providerPresetGroup: RadioGroup
@@ -92,8 +90,6 @@ class SettingsActivity : FragmentActivity() {
         secureKeyStore = SecureKeyStore(applicationContext)
         ProviderConfig.migrateLegacyModel(preferences())
 
-        projectNameInput = findViewById(R.id.projectNameInput)
-        projectMetadataText = findViewById(R.id.projectMetadataText)
         apiKeyInput = findViewById(R.id.apiKeyInput)
         modelInput = findViewById(R.id.modelInput)
         providerPresetGroup = findViewById(R.id.providerPresetGroup)
@@ -119,18 +115,6 @@ class SettingsActivity : FragmentActivity() {
             }
         }
 
-        findViewById<Button>(R.id.saveProjectButton).setOnClickListener {
-            lifecycleScope.launch {
-                runCatchingCancellable {
-                    projectMetadataRepository.saveProjectName(projectNameInput.text.toString())
-                }.onSuccess {
-                    Toast.makeText(this@SettingsActivity, getString(R.string.project_saved), Toast.LENGTH_LONG).show()
-                    loadProjectMetadata()
-                }.onFailure { error ->
-                    message(getString(R.string.project_save_failed, error.message ?: ""))
-                }
-            }
-        }
         findViewById<Button>(R.id.saveProviderButton).setOnClickListener { saveProviderSettings() }
         findViewById<Button>(R.id.testProviderButton).setOnClickListener { testTranslation() }
         findViewById<Button>(R.id.clearProviderButton).setOnClickListener { clearKey() }
@@ -162,30 +146,7 @@ class SettingsActivity : FragmentActivity() {
         findViewById<TextView>(R.id.appVersionText).text = getString(R.string.settings_version, versionName)
         modelInput.setText(ProviderConfig.readModel(preferences(), selectedPreset()))
         loadStoredApiKey()
-        loadProjectMetadata()
         refreshProviderStatus()
-    }
-
-    private fun loadProjectMetadata() {
-        lifecycleScope.launch {
-            val metadata = runCatching { projectMetadataRepository.get() }.getOrNull() ?: return@launch
-            if (projectNameInput.text.toString() != metadata.projectName) {
-                projectNameInput.setText(metadata.projectName)
-            }
-            projectMetadataText.text = buildString {
-                append(
-                    getString(
-                        R.string.project_source_locale,
-                        metadata.sourceLocale.takeIf { metadata.sourceLocaleConfirmed }
-                            ?: getString(R.string.project_not_confirmed)
-                    )
-                )
-                if (metadata.lastScanSummary.isNotBlank()) {
-                    append('\n')
-                    append(getString(R.string.project_last_scan, metadata.lastScanSummary))
-                }
-            }
-        }
     }
 
     private fun saveProviderSettings() {
