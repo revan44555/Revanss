@@ -746,6 +746,11 @@ class MainActivity : FragmentActivity() {
             runCatching { projectMetadataRepository.recordScanSummary(selectedApkText.text.toString()) }
             loadProjectMetadata()
         }
+        // A fresh scan feeds translation memory automatically; repeated scans are idempotent (INSERT IGNORE).
+        if (reportChanged) {
+            Diagnostics.info("tm", "Tarama bitti, TM otomatik içe aktarılıyor")
+            importScanToTm()
+        }
     }
 
     private fun showApkError(message: String) {
