@@ -10,4 +10,6 @@ class MainViewModel : ViewModel() {
     var confirmedSourceLocale: String? = null
     var patchReportSha: String? = null
     var patchSummary: String? = null
+    /** Survives rotation: true once the Turkish resources were written to the chosen folder. */
+    var patchExported: Boolean = false
 }

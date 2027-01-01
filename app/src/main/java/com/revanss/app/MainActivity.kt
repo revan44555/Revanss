@@ -39,10 +39,10 @@ import com.revanss.app.analysis.AIProviderPreset
 import com.revanss.app.analysis.OpenRouterTranslationProvider
 import com.revanss.app.analysis.ProviderConfig
 import com.revanss.app.analysis.SecureKeyStore
-import com.revanss.app.analysis.WorkflowStep
-import com.revanss.app.analysis.WorkflowSteps
 import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryRepository
+import com.revanss.app.analysis.WorkflowStep
+import com.revanss.app.analysis.WorkflowSteps
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -90,8 +90,9 @@ class MainActivity : FragmentActivity() {
     private lateinit var patchSummaryText: TextView
     private lateinit var qaFindingsText: TextView
     private lateinit var nextStepText: TextView
-    /** True after the Turkish resources were written to the chosen folder; reset on a new scan. */
-    private var patchExported = false
+    private var patchExported: Boolean
+        get() = mainViewModel.patchExported
+        set(value) { mainViewModel.patchExported = value }
     private var scanLogContent = ""
     private val pendingExports: ArrayDeque<Pair<String, String>>
         get() = mainViewModel.pendingExports
@@ -239,6 +240,7 @@ class MainActivity : FragmentActivity() {
                     // The saved folder grant is no longer usable; ask for the folder again next time.
                     uiPreferences.edit().remove(KEY_FOLDER_URI).apply()
                     updateFolderUi()
+                    refreshNextStep()
                     Diagnostics.warn("export", "Klasör izni yok; klasörü yeniden seçin", error.message)
                 } else {
                     Diagnostics.error("export", "Dışa aktarma başarısız", error.message)
