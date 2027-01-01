@@ -6,8 +6,9 @@ package com.revanss.app.analysis
  * 1. A small pilot batch is translated first and checked with the deterministic QA gate.
  * 2. Only if the pilot pass rate meets [PASS_THRESHOLD] does the rest of the run continue.
  *
- * Results are approved only when they pass every ERROR-level TM check. Each run is capped at
- * [LIMIT_PER_RUN] drafts so a large scan cannot issue an unbounded number of requests.
+ * Only resource-table strings are eligible; DEX string-table candidates are library-internal
+ * messages. Results are approved only when they pass every ERROR-level TM check. Each run is
+ * capped at [LIMIT_PER_RUN] drafts, and progress is reported after every [CHUNK_SIZE] drafts.
  */
 object AutoTranslation {
     /** Maximum number of drafts sent to the provider in one automatic run. */
@@ -18,6 +19,9 @@ object AutoTranslation {
 
     /** Minimum share of pilot results that must pass QA for the run to continue. */
     const val PASS_THRESHOLD = 0.8
+
+    /** Drafts per provider batch; progress is reported between batches. */
+    const val CHUNK_SIZE = 10
 
     /** Provenance written by ScanToTranslationMemoryMapper for resource-table entries. */
     internal const val RESOURCE_PROVENANCE_PREFIX = "PROJECT_SCAN:"
@@ -33,17 +37,18 @@ object AutoTranslation {
 
     private data class Slice(val translated: Int, val approved: Int, val failed: Int)
 
+    /**
+     * @param onProgress called with (processed, total) after each chunk, for UI feedback.
+     */
     suspend fun translateAndApprove(
         repository: TranslationMemoryRepository,
         sourceLocale: String,
         targetLocale: String,
         provider: TranslationProvider,
         engine: TranslationMemoryEngine = TranslationMemoryEngine(),
-        limit: Int = LIMIT_PER_RUN
+        limit: Int = LIMIT_PER_RUN,
+        onProgress: (processed: Int, total: Int) -> Unit = { _, _ -> }
     ): Summary {
-        // Only resource strings are translated automatically. DEX string-table candidates are
-        // mostly library-internal messages ("Request failed with status code ...") and are
-        // reviewed by hand, if at all.
         val drafts = repository.list(sourceLocale, targetLocale)
             .filter {
                 it.status == TranslationMemoryEngine.Status.DRAFT &&
@@ -54,7 +59,7 @@ object AutoTranslation {
         if (drafts.isEmpty()) return Summary(0, 0, 0, 0)
 
         val pilot = drafts.take(PILOT_SIZE)
-        val pilotResult = translateSlice(pilot, repository, provider, engine)
+        val pilotResult = translateSlice(pilot, 0, drafts.size, repository, provider, engine, onProgress)
         val pilotRate = pilotResult.approved.toDouble() / pilot.size
         if (pilotRate < PASS_THRESHOLD) {
             return Summary(
@@ -68,7 +73,7 @@ object AutoTranslation {
         }
 
         val rest = drafts.drop(PILOT_SIZE)
-        val restResult = translateSlice(rest, repository, provider, engine)
+        val restResult = translateSlice(rest, PILOT_SIZE, drafts.size, repository, provider, engine, onProgress)
         return Summary(
             attempted = drafts.size,
             translated = pilotResult.translated + restResult.translated,
@@ -81,43 +86,49 @@ object AutoTranslation {
 
     private suspend fun translateSlice(
         drafts: List<TranslationMemoryEngine.Segment>,
+        offset: Int,
+        total: Int,
         repository: TranslationMemoryRepository,
         provider: TranslationProvider,
-        engine: TranslationMemoryEngine
+        engine: TranslationMemoryEngine,
+        onProgress: (Int, Int) -> Unit
     ): Slice {
-        if (drafts.isEmpty()) return Slice(0, 0, 0)
-        val results = BatchTranslationCoordinator(provider).translateBatch(drafts.map { draft ->
-            TranslationProvider.Request(
-                sourceText = draft.sourceText,
-                sourceLocale = draft.sourceLocale,
-                targetLocale = draft.targetLocale,
-                resourceId = draft.resourceId,
-                contextKey = draft.contextKey
-            )
-        })
-
         var translated = 0
         var approved = 0
         var failed = 0
-        results.forEachIndexed { index, item ->
-            val result = item.result
-            if (item.outcome != BatchTranslationCoordinator.Outcome.SUCCESS || result == null) {
-                failed++
-                return@forEachIndexed
+        var processed = offset
+        drafts.chunked(CHUNK_SIZE).forEach { chunk ->
+            val results = BatchTranslationCoordinator(provider).translateBatch(chunk.map { draft ->
+                TranslationProvider.Request(
+                    sourceText = draft.sourceText,
+                    sourceLocale = draft.sourceLocale,
+                    targetLocale = draft.targetLocale,
+                    resourceId = draft.resourceId,
+                    contextKey = draft.contextKey
+                )
+            })
+            results.forEachIndexed { index, item ->
+                val result = item.result
+                if (item.outcome != BatchTranslationCoordinator.Outcome.SUCCESS || result == null) {
+                    failed++
+                    return@forEachIndexed
+                }
+                translated++
+                val updated = chunk[index].copy(
+                    targetText = result.translatedText,
+                    provenance = "PROVIDER:${result.providerId}",
+                    updatedAtEpochMillis = System.currentTimeMillis()
+                )
+                val candidate = if (isApprovable(updated, engine)) {
+                    approved++
+                    updated.copy(status = TranslationMemoryEngine.Status.APPROVED)
+                } else {
+                    updated
+                }
+                repository.update(candidate)
             }
-            translated++
-            val updated = drafts[index].copy(
-                targetText = result.translatedText,
-                provenance = "PROVIDER:${result.providerId}",
-                updatedAtEpochMillis = System.currentTimeMillis()
-            )
-            val candidate = if (isApprovable(updated, engine)) {
-                approved++
-                updated.copy(status = TranslationMemoryEngine.Status.APPROVED)
-            } else {
-                updated
-            }
-            repository.update(candidate)
+            processed += chunk.size
+            onProgress(processed, total)
         }
         return Slice(translated, approved, failed)
     }

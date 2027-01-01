@@ -138,4 +138,14 @@ class ScanManifestMapperTest {
         assertEquals(2, result.resourceSegments)
         assertEquals(2, result.segments.map { it.id }.distinct().size)
     }
+
+    @Test
+    fun libraryResourcesAreExcludedFromScan() {
+        val manifest = ScanManifestMapper.fromArsc(report(listOf(
+            resource("0x1", "string", "exo_controls_playback_speeds", strings = listOf("Speed")),
+            resource("0x2", "string", "mtrl_badge_content_description", strings = listOf("Badge")),
+            resource("0x3", "string", "play_button", strings = listOf("Play"))
+        )), sourceLocale = "en")
+        assertEquals(listOf("play_button"), manifest.resources.map { it.name })
+    }
 }

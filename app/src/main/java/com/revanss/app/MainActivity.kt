@@ -979,6 +979,7 @@ class MainActivity : FragmentActivity() {
             Toast.makeText(this, getString(R.string.patch_no_translations), Toast.LENGTH_LONG).show()
             return
         }
+        showStatusBusy("TM içe aktarılıyor…")
         lifecycleScope.launch {
             try {
                 Diagnostics.info("tm", "TM adım 0: manifest başlıyor", "${report.dexStringReports.sumOf { it.report.strings.size }} DEX dizgisi")
@@ -1004,11 +1005,14 @@ class MainActivity : FragmentActivity() {
                     getString(R.string.patch_scan_imported, inserted.inserted, inserted.skipped),
                     Toast.LENGTH_LONG
                 ).show()
+                stopStatusBusy("TM: ${inserted.inserted} segment eklendi")
                 if (inserted.inserted > 0) runAutoTranslation(sourceLocale)
             } catch (cancelled: CancellationException) {
+                stopStatusBusy("TM içe aktarma iptal edildi")
                 Diagnostics.warn("tm", "TM içe aktarma iptal edildi")
                 throw cancelled
             } catch (error: Exception) {
+                stopStatusBusy("TM içe aktarma hatası")
                 // Failures must reach the diagnostics log, not only a transient toast.
                 Diagnostics.error(
                     "tm",
@@ -1018,6 +1022,29 @@ class MainActivity : FragmentActivity() {
                 Toast.makeText(this@MainActivity, error.message ?: getString(R.string.unknown_error), Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    private var statusPulse: android.animation.ObjectAnimator? = null
+
+    /** Shows a live status line for background work, pulsing so it reads as in progress. */
+    private fun showStatusBusy(text: String) {
+        patchSummaryText.text = text
+        if (statusPulse == null) {
+            statusPulse = android.animation.ObjectAnimator.ofFloat(patchSummaryText, View.ALPHA, 0.35f, 1f).apply {
+                duration = 800L
+                repeatCount = android.animation.ObjectAnimator.INFINITE
+                repeatMode = android.animation.ObjectAnimator.REVERSE
+                start()
+            }
+        }
+    }
+
+    /** Ends the live status with a final message and stops the pulse. */
+    private fun stopStatusBusy(text: String) {
+        statusPulse?.cancel()
+        statusPulse = null
+        patchSummaryText.alpha = 1f
+        patchSummaryText.text = text
     }
 
     /** Translates new drafts with the saved provider and approves only QA-clean results. */
@@ -1036,11 +1063,22 @@ class MainActivity : FragmentActivity() {
                 return
             }
             Diagnostics.info("tm", "Otomatik çeviri başlıyor", "en fazla ${AutoTranslation.LIMIT_PER_RUN} taslak")
+            showStatusBusy("Otomatik çeviri başlıyor…")
             val summary = AutoTranslation.translateAndApprove(
                 repository = tmRepository,
                 sourceLocale = sourceLocale,
                 targetLocale = "tr",
-                provider = OpenRouterTranslationProvider(key, model, preset = preset)
+                provider = OpenRouterTranslationProvider(key, model, preset = preset),
+                onProgress = { done, total ->
+                    runOnUiThread { showStatusBusy("Otomatik çeviri: $done / $total") }
+                }
+            )
+            stopStatusBusy(
+                if (summary.aborted) {
+                    "Otomatik çeviri durduruldu: kalite düşük (${summary.approved} onaylandı)"
+                } else {
+                    "Otomatik çeviri bitti: ${summary.approved} onaylandı, ${summary.failed} başarısız"
+                }
             )
             val rate = summary.pilotPassRate?.let { "%.0f%%".format(it * 100) } ?: "-"
             if (summary.aborted) {

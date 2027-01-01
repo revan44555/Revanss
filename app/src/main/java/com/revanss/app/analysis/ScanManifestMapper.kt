@@ -8,6 +8,20 @@ package com.revanss.app.analysis
  * mapped from complex items when their key semantics are known.
  */
 object ScanManifestMapper {
+    /**
+     * Name prefixes of common UI libraries bundled into APKs (ExoPlayer, Material, AppCompat,
+     * AndroidX, Google Play services). Their strings are not the game's text and already have
+     * official translations, so they are neither translated nor patched.
+     */
+    private val LIBRARY_PREFIXES = listOf(
+        "exo_", "mtrl_", "m3_", "material_", "abc_", "design_", "androidx_",
+        "common_google_", "call_notification_", "notification_", "mr_", "preference_",
+        "tooltip_", "ime_", "browser_"
+    )
+
+    internal fun isLibraryResource(name: String): Boolean =
+        LIBRARY_PREFIXES.any { name.startsWith(it) }
+
     /** Configuration label the ARSC inspector assigns to the default (no-qualifier) resources. */
     private const val DEFAULT_CONFIGURATION = "default"
 
@@ -18,6 +32,7 @@ object ScanManifestMapper {
         val resources = mutableListOf<ScanManifest.ResourceItem>()
         report.resources.forEach { res ->
             val name = res.name ?: return@forEach
+            if (isLibraryResource(name)) return@forEach
             // Only the default configuration carries source text. Qualified variants
             // (values-tr, values-ru, ...) must never be labelled as the source locale.
             val defaults = res.variants.filter { it.configuration == DEFAULT_CONFIGURATION }
