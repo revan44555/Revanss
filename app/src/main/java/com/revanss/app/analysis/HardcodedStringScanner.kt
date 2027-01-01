@@ -158,13 +158,13 @@ class HardcodedStringScanner {
 
     /** Extracts formatting and interpolation markers that translation must preserve verbatim. */
     private fun extractProtectedTokens(value: String): List<String> = Regex(
-        """%(?:\d+\$)?[a-zA-Z]|\$\{[^}]+}|\{[A-Za-z_][\w.]*}"""
+        """%(?:\d+\$)?[a-zA-Z]|\$\{[^}]+\}|\{[A-Za-z_][\w.]*\}"""
     ).findAll(value).map { it.value }.toList()
 
     private fun classify(value: String): Classification {
         val trimmed = value.trim()
         if (
-            Regex("""^(?:%\d+\$[a-zA-Z]|\$\{[^}]+}|\{[A-Za-z_][\w.]*})$""")
+            Regex("""^(?:%\d+\$[a-zA-Z]|\$\{[^}]+\}|\{[A-Za-z_][\w.]*\})$""")
                 .matches(trimmed)
         ) return Classification.PROTECTED
         if (
