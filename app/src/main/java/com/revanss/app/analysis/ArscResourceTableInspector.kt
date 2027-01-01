@@ -88,7 +88,12 @@ class ArscResourceTableInspector(
                 cancellationCheck()
                 val entry = entries.next()
                 val resConfig = entry.resConfig
-                val config = resConfig?.toString()?.ifBlank { "default" } ?: "unknown"
+                // ARSCLib renders the default config as "[DEFAULT]", so derive the label explicitly.
+                val config = when {
+                    resConfig == null -> "unknown"
+                    resConfig.isDefault() -> "default"
+                    else -> resConfig.qualifiers.ifBlank { "unknown" }
+                }
                 configurations += config
 
                 val value = entry.resValue

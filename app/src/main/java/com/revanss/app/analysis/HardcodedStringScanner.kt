@@ -167,6 +167,12 @@ class HardcodedStringScanner {
             EMAIL_LIKE.matches(trimmed) ||
             PATH_LIKE.containsMatchIn(trimmed)
         ) return Classification.TECHNICAL
+        // DEX string tables are mostly code: descriptors, class and member names, paths.
+        if (CODE_CHARS.containsMatchIn(trimmed)) return Classification.TECHNICAL
+        if (!trimmed.any { it.isWhitespace() }) {
+            if (trimmed.contains('_') || CAMEL_CASE.containsMatchIn(trimmed)) return Classification.TECHNICAL
+            if (trimmed.first().isLowerCase()) return Classification.UNCERTAIN
+        }
         if (trimmed.length <= 2 || UPPER_IDENTIFIER.matches(trimmed)) {
             return Classification.UNCERTAIN
         }
@@ -188,6 +194,8 @@ class HardcodedStringScanner {
         val EMAIL_LIKE = Regex("""^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$""")
         val PATH_LIKE = Regex("""^(?:[A-Za-z]:[/\\]|/|\.{1,2}[/\\])""")
         val UPPER_IDENTIFIER = Regex("^[A-Z0-9_]+$")
+        val CODE_CHARS = Regex("[/;$\\\\{}<>=#@()\\[\\]]")
+        val CAMEL_CASE = Regex("[a-z][A-Z]")
         val NUMERIC_OR_PUNCT = Regex("^[\\d\\s.,:%+*/()_-]+$")
     }
 }
