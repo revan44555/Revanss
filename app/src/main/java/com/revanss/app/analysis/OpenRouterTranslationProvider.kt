@@ -118,6 +118,10 @@ class UrlConnectionTransport : ProviderTransport {
     }
 }
 
+/** Translations are short; a low temperature keeps repeated requests consistent. */
+internal const val TRANSLATION_TEMPERATURE = 0.3
+internal const val TRANSLATION_MAX_TOKENS = 512
+
 /** Upper bound for any provider response body, so a hostile or broken endpoint cannot exhaust memory. */
 internal const val MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 
@@ -221,7 +225,12 @@ class OpenRouterTranslationProvider(
                     body = OpenRouterProtocol.buildRequestBody(
                         model = model,
                         systemPrompt = systemPrompt(),
-                        sourceText = userPayload(request)
+                        sourceText = userPayload(request),
+                        options = OpenRouterProtocol.ChatOptions(
+                            temperature = TRANSLATION_TEMPERATURE,
+                            maxTokens = TRANSLATION_MAX_TOKENS,
+                            disableReasoning = preset == AIProviderPreset.NVIDIA
+                        )
                     )
                 )
             )
@@ -232,8 +241,14 @@ class OpenRouterTranslationProvider(
                         detail?.let { ": $it" }.orEmpty()
                 )
             }
-            val content = OpenRouterProtocol.parseContent(response.body)
-                ?: error("${preset.displayName} response did not contain message content.")
+            val choice = OpenRouterProtocol.parseChoice(response.body)
+                ?: error("${preset.displayName} response did not contain a completion.")
+            // Reasoning models can stop at the token limit with empty content; that is not a translation.
+            if (choice.finishReason != null && choice.finishReason != "stop") {
+                error("Çeviri yarıda kesildi (finish_reason=${choice.finishReason})")
+            }
+            val content = choice.content?.takeIf { it.isNotBlank() }
+                ?: error("${preset.displayName} returned an empty translation.")
             TranslationProvider.Result(
                 translatedText = content,
                 providerId = providerId,

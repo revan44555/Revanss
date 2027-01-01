@@ -3,7 +3,7 @@ package com.revanss.app.analysis
 /**
  * Translates pending Turkish drafts with the user's provider, in two stages:
  *
- * 1. A small pilot batch is translated first and checked with the deterministic QA gate.
+ * 1. A random pilot batch is translated first and checked with the deterministic QA gate.
  * 2. Only if the pilot pass rate meets [PASS_THRESHOLD] does the rest of the run continue.
  *
  * Only resource-table strings are eligible; DEX string-table candidates are library-internal
@@ -58,7 +58,9 @@ object AutoTranslation {
             .take(limit)
         if (drafts.isEmpty()) return Summary(0, 0, 0, 0)
 
-        val pilot = drafts.take(PILOT_SIZE)
+        // Random pilot so the quality check is not biased by database order.
+        val pilot = drafts.shuffled().take(PILOT_SIZE)
+        val pilotIds = pilot.map { it.id }.toSet()
         val pilotResult = translateSlice(pilot, 0, drafts.size, repository, provider, engine, onProgress)
         val pilotRate = pilotResult.approved.toDouble() / pilot.size
         if (pilotRate < PASS_THRESHOLD) {
@@ -72,7 +74,7 @@ object AutoTranslation {
             )
         }
 
-        val rest = drafts.drop(PILOT_SIZE)
+        val rest = drafts.filterNot { it.id in pilotIds }
         val restResult = translateSlice(rest, PILOT_SIZE, drafts.size, repository, provider, engine, onProgress)
         return Summary(
             attempted = drafts.size,
@@ -136,6 +138,7 @@ object AutoTranslation {
     /** A segment is approved only when its translation passes every ERROR-level TM check. */
     internal fun isApprovable(segment: TranslationMemoryEngine.Segment, engine: TranslationMemoryEngine): Boolean {
         if (segment.targetText.isBlank()) return false
+        if (TranslationQualityGate.rejectionReasons(segment.sourceText, segment.targetText).isNotEmpty()) return false
         val candidate = segment.copy(status = TranslationMemoryEngine.Status.APPROVED)
         return engine.validate(listOf(candidate)).none { it.severity == TranslationMemoryEngine.Severity.ERROR }
     }

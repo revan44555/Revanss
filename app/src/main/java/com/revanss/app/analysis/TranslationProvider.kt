@@ -2,9 +2,10 @@ package com.revanss.app.analysis
 
 /**
  * Provider-neutral translation contract. Implementations may call a remote AI
- * service or run locally, but they never approve segments: every result requires
- * human review before it can be reused. Provider credentials must stay off the
- * client and out of source control.
+ * service or run locally. A provider never approves segments itself. Approval is
+ * a separate policy decided by the app (AutoTranslation), which approves only
+ * results that pass TranslationQualityGate and the TM validator. Provider
+ * credentials must stay off source control.
  */
 interface TranslationProvider {
     data class Request(

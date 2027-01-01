@@ -254,4 +254,53 @@ class OpenRouterTranslationProviderTest {
             assertTrue(expected.message.orEmpty().contains("yanıt vermedi"))
         }
     }
+
+    private fun completion(content: String?, finish: String) =
+        ProviderHttpResponse(
+            200,
+            "{\"choices\":[{\"message\":{\"content\":" +
+                (content?.let { "\"$it\"" } ?: "null") +
+                "},\"finish_reason\":\"$finish\"}]}"
+        )
+
+    @Test
+    fun nvidiaRequestsDisableReasoningAndCapTokens() = runBlocking {
+        val transport = FakeTransport(completion("Merhaba", "stop"))
+        OpenRouterTranslationProvider(
+            apiKey = "key", model = "nvidia/nemotron-3-ultra-550b-a55b", transport = transport,
+            preset = AIProviderPreset.NVIDIA, endpoint = "https://example.test", retryDelaysMillis = emptyList()
+        ).translate(request("Hello"))
+        val body = transport.lastRequest!!.body
+        assertTrue(body.contains("\"chat_template_kwargs\":{\"enable_thinking\":false}"))
+        assertTrue(body.contains("\"max_tokens\":512"))
+        assertTrue(body.contains("\"temperature\":0.3"))
+    }
+
+    @Test
+    fun cutOffAnswerIsRejectedNotTranslated() = runBlocking {
+        val transport = FakeTransport(completion("Yarım", "length"))
+        try {
+            OpenRouterTranslationProvider(
+                apiKey = "key", model = "m", transport = transport,
+                endpoint = "https://example.test", retryDelaysMillis = emptyList()
+            ).translate(request())
+            fail("cut-off answer must not be accepted")
+        } catch (expected: IllegalStateException) {
+            assertTrue(expected.message!!.contains("yarıda kesildi"))
+        }
+    }
+
+    @Test
+    fun emptyAnswerIsRejectedNotTranslated() = runBlocking {
+        val transport = FakeTransport(completion("   ", "stop"))
+        try {
+            OpenRouterTranslationProvider(
+                apiKey = "key", model = "m", transport = transport,
+                endpoint = "https://example.test", retryDelaysMillis = emptyList()
+            ).translate(request())
+            fail("empty answer must not be accepted")
+        } catch (expected: IllegalStateException) {
+            assertTrue(expected.message!!.contains("empty translation"))
+        }
+    }
 }

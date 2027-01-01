@@ -41,4 +41,9 @@ class AutoTranslationTest {
     fun emptyTranslationIsNotApproved() {
         assertFalse(AutoTranslation.isApprovable(segment("Hello", "  "), TranslationMemoryEngine()))
     }
+
+    @Test
+    fun gateRejectsUntranslatedEvenWhenValidatorPasses() {
+        assertFalse(AutoTranslation.isApprovable(segment("Save", "Save"), TranslationMemoryEngine()))
+    }
 }

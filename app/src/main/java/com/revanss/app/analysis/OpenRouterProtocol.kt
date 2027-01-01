@@ -2,12 +2,45 @@ package com.revanss.app.analysis
 
 /** Pure-Kotlin OpenRouter chat-completions protocol mapping. */
 object OpenRouterProtocol {
-    fun buildRequestBody(model: String, systemPrompt: String, sourceText: String): String = buildString {
+    /** Per-request generation settings. Null fields are omitted from the body. */
+    data class ChatOptions(
+        val temperature: Double? = null,
+        val maxTokens: Int? = null,
+        /** Turns reasoning off via chat_template_kwargs (NVIDIA Nemotron 3 models). */
+        val disableReasoning: Boolean = false
+    )
+
+    /** First choice of a chat completion: its text and why generation stopped. */
+    data class ChatChoice(val content: String?, val finishReason: String?)
+
+    fun buildRequestBody(
+        model: String,
+        systemPrompt: String,
+        sourceText: String,
+        options: ChatOptions = ChatOptions()
+    ): String = buildString {
         append("{\"model\":").append(MinimalJson.quote(model))
         append(",\"messages\":[")
         append("{\"role\":\"system\",\"content\":").append(MinimalJson.quote(systemPrompt)).append("},")
         append("{\"role\":\"user\",\"content\":").append(MinimalJson.quote(sourceText)).append("}]")
+        options.temperature?.let { append(",\"temperature\":").append(it) }
+        options.maxTokens?.let { append(",\"max_tokens\":").append(it) }
+        if (options.disableReasoning) {
+            append(",\"chat_template_kwargs\":{\"enable_thinking\":false}")
+        }
         append("}")
+    }
+
+    /** Reads choices[0] including finish_reason; null when the payload has another shape. */
+    fun parseChoice(body: String): ChatChoice? {
+        val root = MinimalJson.parseOrNull(body) as? Map<*, *> ?: return null
+        val choices = root["choices"] as? List<*> ?: return null
+        val first = choices.firstOrNull() as? Map<*, *> ?: return null
+        val message = first["message"] as? Map<*, *>
+        return ChatChoice(
+            content = message?.get("content") as? String,
+            finishReason = first["finish_reason"] as? String
+        )
     }
 
     /** Extracts choices[0].message.content, or null when the payload has another shape. */
