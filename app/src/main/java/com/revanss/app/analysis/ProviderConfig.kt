@@ -3,6 +3,15 @@ package com.revanss.app.analysis
 import android.content.SharedPreferences
 
 object ProviderConfig {
+
+    /**
+     * Keeps only printable ASCII without spaces. Keys copied from a browser or chat often carry
+     * spaces, line breaks or zero-width characters; those end up inside the Authorization header
+     * and the provider then rejects the request as if no key were sent.
+     */
+    fun cleanApiKey(raw: String): String = buildString {
+        for (ch in raw) if (ch.code in 0x21..0x7E) append(ch)
+    }
     const val PREFS_NAME = "ai_provider"
     const val PREF_MODEL = "model"
     const val PREF_PRESET = "preset"

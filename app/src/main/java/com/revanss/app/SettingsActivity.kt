@@ -151,7 +151,7 @@ class SettingsActivity : FragmentActivity() {
 
     private fun saveProviderSettings() {
         val preset = selectedPreset()
-        val key = apiKeyInput.text.toString().trim()
+        val key = ProviderConfig.cleanApiKey(apiKeyInput.text.toString())
         val model = modelInput.text.toString().trim()
         if (key.isBlank() || model.isBlank()) {
             message(getString(R.string.provider_required_fields))
@@ -249,7 +249,7 @@ class SettingsActivity : FragmentActivity() {
 
     private fun testTranslation() {
         val preset = selectedPreset()
-        val enteredKey = apiKeyInput.text.toString().trim()
+        val enteredKey = ProviderConfig.cleanApiKey(apiKeyInput.text.toString())
         val model = modelInput.text.toString().trim().ifBlank {
             ProviderConfig.readModel(preferences(), preset)
         }
@@ -270,9 +270,14 @@ class SettingsActivity : FragmentActivity() {
                     )
                 )
             }.onSuccess { result ->
-                providerResultText.text = getString(R.string.provider_test_success, result.translatedText)
+                // The test runs in the background; never show its result under a different provider.
+                if (selectedPreset() == preset) {
+                    providerResultText.text = getString(R.string.provider_test_success, result.translatedText)
+                }
             }.onFailure { error ->
-                providerResultText.text = getString(R.string.provider_test_failed, error.message ?: "")
+                if (selectedPreset() == preset) {
+                    providerResultText.text = getString(R.string.provider_test_failed, error.message ?: "")
+                }
             }
         }
     }
@@ -293,7 +298,7 @@ class SettingsActivity : FragmentActivity() {
 
     private fun fetchModels() {
         val preset = selectedPreset()
-        val enteredKey = apiKeyInput.text.toString().trim()
+        val enteredKey = ProviderConfig.cleanApiKey(apiKeyInput.text.toString())
         providerResultText.text = getString(R.string.settings_models_loading)
         lifecycleScope.launch {
             runCatchingCancellable {
@@ -324,7 +329,7 @@ class SettingsActivity : FragmentActivity() {
             secureKeyStore.contains(ProviderConfig.apiKeyStorageKey(preset))
         }.getOrDefault(false)
         val savedModel = ProviderConfig.readModel(preferences(), preset)
-        val keyChanged = apiKeyInput.text.toString().trim() != loadedApiKey.orEmpty()
+        val keyChanged = ProviderConfig.cleanApiKey(apiKeyInput.text.toString()) != loadedApiKey.orEmpty()
         val modelChanged = modelInput.text.toString().trim() != savedModel
         providerStatusText.text = when {
             keyChanged || modelChanged -> getString(R.string.provider_status_unsaved)
