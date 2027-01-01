@@ -225,9 +225,12 @@ class MainActivity : FragmentActivity() {
 
     /** Writes one export file into the folder, overwriting an existing file of the same name. */
     private fun writeToFolder(folderUri: Uri, name: String, content: String) {
-        val authority = folderUri.authority ?: error("Invalid folder selected.")
+        // The folder came from OPEN_DOCUMENT_TREE, so every URI below must be built from the tree.
+        val folderDocumentUri = DocumentsContract.buildDocumentUriUsingTree(
+            folderUri, DocumentsContract.getTreeDocumentId(folderUri)
+        )
         val fileUri = findExistingFile(folderUri, name) ?: DocumentsContract.createDocument(
-            contentResolver, folderUri, mimeTypeFor(name), name
+            contentResolver, folderDocumentUri, mimeTypeFor(name), name
         ) ?: error("Could not create $name in the selected folder.")
         contentResolver.openOutputStream(fileUri, "wt")?.use {
             it.write(content.toByteArray(Charsets.UTF_8))
@@ -235,9 +238,9 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun findExistingFile(folderUri: Uri, name: String): Uri? {
-        val authority = folderUri.authority ?: return null
         val folderId = DocumentsContract.getTreeDocumentId(folderUri)
-        val childrenUri = DocumentsContract.buildChildDocumentsUri(authority, folderId)
+        // A tree grant only authorises tree-based URIs; the non-tree children URI fails with SecurityException.
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(folderUri, folderId)
         contentResolver.query(
             childrenUri,
             arrayOf(
@@ -248,7 +251,7 @@ class MainActivity : FragmentActivity() {
         )?.use { cursor ->
             while (cursor.moveToNext()) {
                 if (cursor.getString(0) == name) {
-                    return DocumentsContract.buildDocumentUri(authority, cursor.getString(1))
+                    return DocumentsContract.buildDocumentUriUsingTree(folderUri, cursor.getString(1))
                 }
             }
         }

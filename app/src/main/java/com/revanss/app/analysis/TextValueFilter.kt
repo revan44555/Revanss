@@ -8,11 +8,19 @@ package com.revanss.app.analysis
 object TextValueFilter {
     private val CLASS_OR_PACKAGE = Regex("""^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_$][A-Za-z0-9_$]*)+$""")
     private val PATH_DATA = Regex("""^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+\-]+$""")
+    /** Code-style identifiers such as `generate_error_reason:` or `DESTEKLENEN_VCS_BULUNAMADI`. */
+    private val CODE_TOKEN = Regex("""^[a-z][a-z0-9]*(_[a-z0-9]+)+:?$|^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+:?$""")
+    /** SDK, library and framework namespaces. Their strings are build or telemetry data, never player text. */
+    private val LIBRARY_PREFIXES = listOf(
+        "com.google.", "com.firebase.", "com.android.", "androidx.", "kotlin.", "java.", "org."
+    )
 
     fun isNaturalText(value: String): Boolean {
         val text = value.trim()
         if (text.isEmpty()) return false
         if (text.contains("://") || text.startsWith("www.")) return false
+        if (LIBRARY_PREFIXES.any { text.startsWith(it) }) return false
+        if (text.split(Regex("\\s+")).any { CODE_TOKEN.matches(it) }) return false
         val letters = text.count { it.isLetter() }
         if (letters < 2) return false
         if (PATH_DATA.matches(text)) return false

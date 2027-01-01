@@ -41,4 +41,9 @@ class TranslationQualityGateTest {
     fun reasoningLeakIsRejected() {
         assertTrue(reasons("OK", "Translation: Tamam").any { it.contains("açıklama") })
     }
+
+    @Test
+    fun rejectsInventedCodeTokenInTranslation() {
+        assertTrue(reasons("Kapat", "generate_error_reason: Kapat").any { it.contains("kod belirteci") })
+    }
 }
