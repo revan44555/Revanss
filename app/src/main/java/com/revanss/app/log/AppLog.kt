@@ -102,7 +102,7 @@ object AppLog : DiagnosticsSink {
 
     /** Waits briefly until queued writes reach the file. Used before the process is killed. */
     fun flushBlocking() {
-        runCatching { writer.submit { }.get(2, TimeUnit.SECONDS) }
+        runCatching { writer.submit(Runnable { }).get(2, TimeUnit.SECONDS) }
     }
 
     private fun appendToFile(record: LogRecord) {

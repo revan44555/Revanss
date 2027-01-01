@@ -270,7 +270,7 @@
     <string name="log_live_on">● Canlı</string>
     <string name="log_live_off">○ Duraklatıldı</string>
     <string name="log_live_status_on">Yeni kayıtlar otomatik gösterilir. Ayrıntı için kayda dokunun.</string>
-    <string name="log_live_status_off">Akış durdu. Yeni kayıtlar listeye eklenmez; açmak için Canlı'ya dokunun.</string>
+    <string name="log_live_status_off">Akış durdu. Yeni kayıtlar listeye eklenmez. Açmak için Canlı düğmesine dokunun.</string>
     <string name="log_copy">Kopyala</string>
     <string name="log_share">Paylaş</string>
     <string name="log_clear">Temizle</string>
