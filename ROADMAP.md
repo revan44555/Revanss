@@ -518,3 +518,9 @@ review. Each is covered by a unit test. Device verification is pending.
 - [x] DEX literals: the plan reports `CODE_STRINGS_NOT_PATCHABLE` (warning, does not block delivery).
 - [x] Pilot pass rate: computed by `passRate(approved, attempted)`, tested. The 80% in older logs comes from a build that predates the current code.
 - [ ] Device check: export, locale config, Turkish plural output (pending the user's device run).
+
+## Native Android pipeline plan — Stage B (split APK), in progress
+
+- [x] B1: `ApkSetLayout` classifies an APK set by file name only: base present, language splits (`split_config.<lang>.apk`), density/ABI splits. Tested with synthetic names.
+- [ ] B2: read each language split's `resources.arsc` and mark keys that already have a Turkish value (skip in the patch, show as "mövcud tərcümə").
+- [ ] B3: UI input for `.apks`/`.apkm`/`.xapk` and split sets; report which locales already ship.
