@@ -16,7 +16,8 @@ object ScanManifestMapper {
     private val LIBRARY_PREFIXES = listOf(
         "exo_", "mtrl_", "m3_", "material_", "abc_", "design_", "androidx_",
         "common_google_", "call_notification_", "notification_", "mr_", "preference_",
-        "tooltip_", "ime_", "browser_"
+        "tooltip_", "ime_", "browser_", "gcm_", "google_", "firebase_", "bottom_sheet_",
+        "path_", "spinbutton_", "imagebutton_", "state_", "cronet"
     )
 
     internal fun isLibraryResource(name: String): Boolean =
@@ -40,17 +41,17 @@ object ScanManifestMapper {
                 "string" -> {
                     val value = defaults
                         .firstOrNull { it.mapKeyName == null && !it.text.isNullOrBlank() }
-                        ?.text ?: return@forEach
+                        ?.text?.takeIf { TextValueFilter.isNaturalText(it) } ?: return@forEach
                     resources += resourceItem(res, name, "STRING", value, sourceLocale = sourceLocale)
                 }
                 "plurals" -> defaults.filter { it.mapKeyName != null && !it.text.isNullOrBlank() }.forEach { item ->
                     val quantity = item.mapKeyName ?: return@forEach
-                    val text = item.text ?: return@forEach
+                    val text = item.text?.takeIf { TextValueFilter.isNaturalText(it) } ?: return@forEach
                     resources += resourceItem(res, name, "PLURAL", text, quantity = quantity, sourceLocale = sourceLocale)
                 }
                 "array", "string-array" -> defaults.filter { it.mapKeyName != null && !it.text.isNullOrBlank() }.forEach { item ->
                     val index = item.mapKeyName?.removePrefix("item_")?.toIntOrNull() ?: return@forEach
-                    val text = item.text ?: return@forEach
+                    val text = item.text?.takeIf { TextValueFilter.isNaturalText(it) } ?: return@forEach
                     resources += resourceItem(res, "$name[$index]", "STRING_ARRAY", text, sourceLocale = sourceLocale)
                 }
             }

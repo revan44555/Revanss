@@ -148,4 +148,14 @@ class ScanManifestMapperTest {
         )), sourceLocale = "en")
         assertEquals(listOf("play_button"), manifest.resources.map { it.name })
     }
+
+    @Test
+    fun nonTextValuesAreNotScanned() {
+        val manifest = ScanManifestMapper.fromArsc(report(listOf(
+            resource("0x1", "string", "cls", strings = listOf("com.example.Foo")),
+            resource("0x2", "string", "num", strings = listOf("89348715463")),
+            resource("0x3", "string", "title", strings = listOf("Welcome back"))
+        )), sourceLocale = "en")
+        assertEquals(listOf("title"), manifest.resources.map { it.name })
+    }
 }

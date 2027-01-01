@@ -164,8 +164,11 @@ class MainActivity : FragmentActivity() {
     /** The saved folder, if it is still readable and writable; otherwise null. */
     private fun usableWorkFolder(): Uri? {
         val saved = uiPreferences.getString(KEY_FOLDER_URI, null)?.let(Uri::parse) ?: return null
-        val writable = contentResolver.persistedUriPermissions.any { it.uri == saved && it.isWritePermission }
-        return saved.takeIf { writable }
+        // Listing the folder needs read access as well as write access.
+        val granted = contentResolver.persistedUriPermissions.any {
+            it.uri == saved && it.isReadPermission && it.isWritePermission
+        }
+        return saved.takeIf { granted }
     }
 
     private fun folderDisplayName(folderUri: Uri): String = runCatching {
@@ -207,7 +210,14 @@ class MainActivity : FragmentActivity() {
                 patchSummaryText.setText(R.string.patch_exported)
                 Toast.makeText(this@MainActivity, getString(R.string.patch_exported), Toast.LENGTH_LONG).show()
             }.onFailure { error ->
-                Diagnostics.error("export", "Dışa aktarma başarısız", error.message)
+                if (error is SecurityException) {
+                    // The saved folder grant is no longer usable; ask for the folder again next time.
+                    uiPreferences.edit().remove(KEY_FOLDER_URI).apply()
+                    updateFolderUi()
+                    Diagnostics.warn("export", "Klasör izni yok; klasörü yeniden seçin", error.message)
+                } else {
+                    Diagnostics.error("export", "Dışa aktarma başarısız", error.message)
+                }
                 patchSummaryText.text = getString(R.string.patch_export_failed, error.message ?: "")
             }
         }

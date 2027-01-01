@@ -53,7 +53,8 @@ object AutoTranslation {
             .filter {
                 it.status == TranslationMemoryEngine.Status.DRAFT &&
                     it.targetText.isBlank() &&
-                    it.provenance.startsWith(RESOURCE_PROVENANCE_PREFIX)
+                    it.provenance.startsWith(RESOURCE_PROVENANCE_PREFIX) &&
+                    TextValueFilter.isNaturalText(it.sourceText)
             }
             .take(limit)
         if (drafts.isEmpty()) return Summary(0, 0, 0, 0)
