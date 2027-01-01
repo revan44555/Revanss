@@ -1042,12 +1042,21 @@ class MainActivity : FragmentActivity() {
                 targetLocale = "tr",
                 provider = OpenRouterTranslationProvider(key, model, preset = preset)
             )
-            Diagnostics.info(
-                "tm",
-                "Otomatik çeviri tamamlandı",
-                "${summary.attempted} denendi · ${summary.translated} çevrildi · " +
-                    "${summary.approved} onaylandı · ${summary.failed} başarısız"
-            )
+            val rate = summary.pilotPassRate?.let { "%.0f%%".format(it * 100) } ?: "-"
+            if (summary.aborted) {
+                Diagnostics.warn(
+                    "tm",
+                    "Otomatik çeviri durduruldu: pilot kalite düşük",
+                    "pilot başarı $rate · ${summary.attempted} denendi · ${summary.approved} onaylandı"
+                )
+            } else {
+                Diagnostics.info(
+                    "tm",
+                    "Otomatik çeviri tamamlandı",
+                    "pilot başarı $rate · ${summary.attempted} denendi · ${summary.translated} çevrildi · " +
+                        "${summary.approved} onaylandı · ${summary.failed} başarısız"
+                )
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
