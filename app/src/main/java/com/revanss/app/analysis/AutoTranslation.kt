@@ -19,6 +19,9 @@ object AutoTranslation {
     /** Minimum share of pilot results that must pass QA for the run to continue. */
     const val PASS_THRESHOLD = 0.8
 
+    /** Provenance written by ScanToTranslationMemoryMapper for resource-table entries. */
+    internal const val RESOURCE_PROVENANCE_PREFIX = "PROJECT_SCAN:"
+
     data class Summary(
         val attempted: Int,
         val translated: Int,
@@ -38,8 +41,15 @@ object AutoTranslation {
         engine: TranslationMemoryEngine = TranslationMemoryEngine(),
         limit: Int = LIMIT_PER_RUN
     ): Summary {
+        // Only resource strings are translated automatically. DEX string-table candidates are
+        // mostly library-internal messages ("Request failed with status code ...") and are
+        // reviewed by hand, if at all.
         val drafts = repository.list(sourceLocale, targetLocale)
-            .filter { it.status == TranslationMemoryEngine.Status.DRAFT && it.targetText.isBlank() }
+            .filter {
+                it.status == TranslationMemoryEngine.Status.DRAFT &&
+                    it.targetText.isBlank() &&
+                    it.provenance.startsWith(RESOURCE_PROVENANCE_PREFIX)
+            }
             .take(limit)
         if (drafts.isEmpty()) return Summary(0, 0, 0, 0)
 
