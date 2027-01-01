@@ -41,6 +41,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 import android.widget.Toast
+import android.os.SystemClock
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import android.animation.Animator
 import android.animation.AnimatorSet
 import android.animation.PropertyValuesHolder
@@ -242,6 +246,10 @@ class MainActivity : FragmentActivity() {
     private var currentScanWorkId: UUID? = null
     private var scanRestoredFromState = false
     private var currentStepIndex = 0
+    /** elapsedRealtime when each step first became active; -1 when the step was never observed. */
+    private val stepStartedAt = LongArray(4) { -1L }
+    private var stepFinishedAt = -1L
+    private var scanStartedWallMillis = 0L
 
     private val apkPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -407,6 +415,7 @@ class MainActivity : FragmentActivity() {
         scanRestoredFromState = false
         apkUiFailed = false
         apkUiFinished = false
+        if (!isRecovery) resetStepTiming()
         apkSummaryText.setText(R.string.apk_scan_in_progress)
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
         apkProgressBar.visibility = View.VISIBLE
@@ -497,6 +506,8 @@ class MainActivity : FragmentActivity() {
             ApkArchiveInspector.InspectionStep.COMPLETE -> 3
         }
         currentStepIndex = activeIndex
+        if (stepStartedAt[activeIndex] < 0) stepStartedAt[activeIndex] = SystemClock.elapsedRealtime()
+        if (scanStartedWallMillis == 0L) scanStartedWallMillis = System.currentTimeMillis()
         cancelStepAnimations()
         stepLabels.forEachIndexed { index, label ->
             val color = when {
@@ -506,7 +517,7 @@ class MainActivity : FragmentActivity() {
             }
             label.alpha = 1f
             label.setTextColor(color)
-            label.setTypeface(label.typeface, if (index == activeIndex) Typeface.BOLD else Typeface.NORMAL)
+            label.setTypeface(Typeface.DEFAULT, if (index == activeIndex) Typeface.BOLD else Typeface.NORMAL)
             stepIndicators[index].alpha = 1f
             stepIndicators[index].setTextColor(color)
             stepIndicators[index].setText(
@@ -543,7 +554,7 @@ class MainActivity : FragmentActivity() {
         stepLabels.forEach { label ->
             label.alpha = 1f
             label.setTextColor(getColor(R.color.revanss_success))
-            label.setTypeface(label.typeface, Typeface.NORMAL)
+            label.setTypeface(Typeface.DEFAULT, Typeface.NORMAL)
         }
         stepIndicators.forEachIndexed { index, indicator ->
             indicator.alpha = 1f
@@ -558,41 +569,115 @@ class MainActivity : FragmentActivity() {
                 .setInterpolator(OvershootInterpolator(2f))
                 .start()
         }
+        stepFinishedAt = SystemClock.elapsedRealtime()
         renderStepLog(activeIndex = stepLabels.size, finished = true)
     }
 
     /** Human-readable per-step log: every step with its visible state. */
     private fun renderStepLog(activeIndex: Int, finished: Boolean, errorMessage: String? = null) {
+        val report = lastScanReport
+        val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
         scanLogContent = buildString {
+            if (scanStartedWallMillis > 0L) {
+                append(getString(R.string.log_started, timeFormat.format(Date(scanStartedWallMillis))))
+                append("\n\n")
+            }
             stepLabels.forEachIndexed { index, label ->
-                val marker: String
-                val status: String
-                when {
-                    finished || index < activeIndex -> {
-                        marker = getString(R.string.step_done)
-                        status = getString(R.string.step_status_done)
-                    }
-                    index == activeIndex && errorMessage != null -> {
-                        marker = "✗"
-                        status = errorMessage
-                    }
-                    index == activeIndex -> {
-                        marker = "▶"
-                        status = getString(R.string.step_status_running)
-                    }
-                    else -> {
-                        marker = "○"
-                        status = getString(R.string.step_status_pending)
+                val done = finished || index < activeIndex
+                val failedHere = index == activeIndex && errorMessage != null
+                val marker = when {
+                    done -> getString(R.string.step_done)
+                    failedHere -> "✗"
+                    index == activeIndex -> "▶"
+                    else -> "○"
+                }
+                val status = when {
+                    done -> getString(R.string.step_status_done)
+                    failedHere -> errorMessage?.lineSequence()?.firstOrNull().orEmpty()
+                    index == activeIndex -> getString(R.string.step_status_running)
+                    else -> getString(R.string.step_status_pending)
+                }
+                val duration = stepDurationMillis(index, activeIndex, finished, errorMessage != null)
+                append(marker).append(' ').append(index + 1).append("  ")
+                append(label.text.toString().padEnd(LOG_LABEL_WIDTH))
+                append(' ').append(status)
+                if (duration != null) append(" · ").append(getString(R.string.log_duration, formatSeconds(duration)))
+                append('\n')
+                if (done && report != null) {
+                    stepDetail(index, report)?.let { detail ->
+                        append("     ").append(detail).append('\n')
                     }
                 }
-                append(marker).append(' ').append(index + 1).append(". ")
-                append(label.text).append(" — ").append(status).append('\n')
             }
             if (finished) {
+                append('\n')
                 append(getString(R.string.step_scan_complete))
+                stepStartedAt.firstOrNull { it >= 0L }?.let { first ->
+                    append(' ').append(getString(R.string.log_total, formatSeconds(stepFinishedAt - first)))
+                }
             }
-        }
+            if (errorMessage != null) {
+                append('\n')
+                append(getString(R.string.log_failed)).append('\n')
+                append(errorMessage).append('\n')
+                append(getString(R.string.log_failed_hint))
+            }
+        }.trimEnd()
         scanLogFragment()?.updateLog(scanLogContent)
+    }
+
+    /** Time a step took: until the next observed step, or until the scan ended. Null when unknown. */
+    private fun stepDurationMillis(index: Int, activeIndex: Int, finished: Boolean, failed: Boolean): Long? {
+        val start = stepStartedAt[index]
+        if (start < 0L) return null
+        val nextStart = stepStartedAt.getOrElse(index + 1) { -1L }
+        val end = when {
+            nextStart >= 0L -> nextStart
+            finished || index < activeIndex -> stepFinishedAt
+            failed && index == activeIndex -> stepFinishedAt
+            else -> -1L
+        }
+        return if (end >= start) end - start else null
+    }
+
+    /** What a finished step found, from the completed report. */
+    private fun stepDetail(index: Int, report: ApkArchiveInspector.Report): String? = when (index) {
+        0 -> getString(
+            R.string.log_detail_archive,
+            report.entryCount,
+            report.totalUncompressedBytes / (1024 * 1024),
+            report.sha256.take(12)
+        )
+        1 -> report.manifestMetadata?.let { metadata ->
+            getString(
+                R.string.log_detail_manifest,
+                metadata.packageName ?: getString(R.string.apk_summary_unknown),
+                metadata.versionName ?: metadata.versionCode?.toString() ?: getString(R.string.apk_summary_unknown),
+                report.dexFiles.size
+            )
+        } ?: if (report.hasManifest) {
+            getString(R.string.log_detail_dex, report.dexFiles.size)
+        } else {
+            getString(R.string.log_detail_manifest_missing)
+        }
+        2 -> report.resourceTableReport?.let { table ->
+            getString(R.string.log_detail_resources, table.resourceCount, table.stringValueCount, report.assetFiles.size)
+        } ?: getString(R.string.log_detail_no_resources, report.assetFiles.size)
+        3 -> if (report.warnings.isEmpty()) {
+            getString(R.string.log_detail_report_ok)
+        } else {
+            getString(R.string.log_detail_report_warnings, report.warnings.size)
+        }
+        else -> null
+    }
+
+    private fun formatSeconds(millis: Long): String =
+        String.format(Locale.getDefault(), "%.1f", millis / 1000.0)
+
+    private fun resetStepTiming() {
+        stepStartedAt.fill(-1L)
+        stepFinishedAt = -1L
+        scanStartedWallMillis = 0L
     }
 
     private fun scanLogFragment(): ScanLogDialogFragment? =
@@ -649,7 +734,7 @@ class MainActivity : FragmentActivity() {
             }
             label.alpha = 1f
             label.setTextColor(color)
-            label.setTypeface(label.typeface, if (index == currentStepIndex) Typeface.BOLD else Typeface.NORMAL)
+            label.setTypeface(Typeface.DEFAULT, if (index == currentStepIndex) Typeface.BOLD else Typeface.NORMAL)
         }
         stepIndicators.forEachIndexed { index, indicator ->
             val color = when {
@@ -670,6 +755,7 @@ class MainActivity : FragmentActivity() {
         apkSummaryText.text = getString(R.string.apk_scan_failed, message)
         apkSummaryText.setTextColor(getColor(R.color.revanss_error))
         hideResultTiles()
+        stepFinishedAt = SystemClock.elapsedRealtime()
         renderStepLog(currentStepIndex, finished = false, errorMessage = message)
         showScanLogDialog()
     }
@@ -994,6 +1080,7 @@ class MainActivity : FragmentActivity() {
         const val KEY_SCAN_URI = "uri"
         const val KEY_SCAN_DISPLAY_TEXT = "display_text"
         const val KEY_RECOVERY_WORK_ID = "recovery_work_id"
+        const val LOG_LABEL_WIDTH = 18
         const val UI_PREFS = "revanss_ui"
         const val KEY_FOLDER_URI = "work_folder_uri"
         const val KEY_FOLDER_NAME = "work_folder_name"

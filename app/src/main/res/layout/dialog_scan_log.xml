@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/scanLogScrollView"
     android:layout_width="match_parent"
-    android:layout_height="220dp"
+    android:layout_height="380dp"
     android:fadeScrollbars="false"
     android:fillViewport="true"
     android:scrollbars="vertical">
@@ -14,5 +14,7 @@
         android:layout_height="wrap_content"
         android:padding="16dp"
         android:textIsSelectable="true"
-        android:textSize="14sp" />
+        android:fontFamily="monospace"
+        android:lineSpacingExtra="4dp"
+        android:textSize="13sp" />
 </ScrollView>
