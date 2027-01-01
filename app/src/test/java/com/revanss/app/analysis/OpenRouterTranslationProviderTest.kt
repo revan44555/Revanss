@@ -8,6 +8,17 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class OpenRouterTranslationProviderTest {
+    /** Returns the scripted responses in order; the last one repeats once the script runs out. */
+    private class SequenceTransport(private val responses: List<ProviderHttpResponse>) : ProviderTransport {
+        var calls = 0
+
+        override fun send(request: ProviderHttpRequest): ProviderHttpResponse {
+            val response = responses[minOf(calls, responses.lastIndex)]
+            calls++
+            return response
+        }
+    }
+
     private class FakeTransport(
         private val response: ProviderHttpResponse
     ) : ProviderTransport {
@@ -152,5 +163,58 @@ class OpenRouterTranslationProviderTest {
             }
         }
         assertEquals(0, transport.calls)
+    }
+
+    @Test
+    fun rateLimitedRequestIsRetriedAndThenSucceeds() = runBlocking {
+        val transport = SequenceTransport(
+            listOf(
+                ProviderHttpResponse(429, """{"error":{"message":"Provider returned error"}}"""),
+                ProviderHttpResponse(200, """{"choices":[{"message":{"role":"assistant","content":"Merhaba"}}]}""")
+            )
+        )
+        val result = OpenRouterTranslationProvider(
+            "key", "model-x", transport, retryDelaysMillis = listOf(0L, 0L)
+        ).translate(request("Hello"))
+
+        assertEquals("Merhaba", result.translatedText)
+        assertEquals(2, transport.calls)
+    }
+
+    @Test
+    fun persistentRateLimitFailsAfterRetriesWithUpstreamReason() = runBlocking {
+        val transport = SequenceTransport(
+            listOf(
+                ProviderHttpResponse(
+                    429,
+                    """{"error":{"message":"Provider returned error","metadata":{"raw":"model is rate-limited upstream"}}}"""
+                )
+            )
+        )
+        try {
+            OpenRouterTranslationProvider(
+                "key", "model-x", transport, retryDelaysMillis = listOf(0L, 0L)
+            ).translate(request("Hello"))
+            fail("expected failure")
+        } catch (expected: IllegalStateException) {
+            assertEquals(3, transport.calls)
+            assertTrue(expected.message.orEmpty().contains("HTTP 429"))
+            assertTrue(expected.message.orEmpty().contains("model is rate-limited upstream"))
+        }
+    }
+
+    @Test
+    fun badRequestIsNotRetried() = runBlocking {
+        val transport = SequenceTransport(
+            listOf(ProviderHttpResponse(400, """{"error":{"message":"bad model"}}"""))
+        )
+        try {
+            OpenRouterTranslationProvider(
+                "key", "model-x", transport, retryDelaysMillis = listOf(0L, 0L)
+            ).translate(request("Hello"))
+            fail("expected failure")
+        } catch (expected: IllegalStateException) {
+            assertEquals(1, transport.calls)
+        }
     }
 }

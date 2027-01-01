@@ -40,7 +40,7 @@ data class LogRecord(
 object LogRedactor {
     private val bearer = Regex("(?i)(bearer\\s+)[A-Za-z0-9._~+/=-]+")
     private val knownKeys = Regex("(sk-or-[A-Za-z0-9_-]{6,}|sk-[A-Za-z0-9_-]{12,}|nvapi-[A-Za-z0-9_-]{6,})")
-    private val jsonSecret = Regex("(?i)(\"(?:api[_-]?key|authorization|token|secret)\"\\s*:\\s*\")[^\"]*")
+    private val jsonSecret = Regex("(?i)(\"(?:api[_-]?key|authorization|token|secret|user_id)\"\\s*:\\s*\")[^\"]*")
 
     fun redact(text: String): String = text
         .replace(bearer) { it.groupValues[1] + "***" }

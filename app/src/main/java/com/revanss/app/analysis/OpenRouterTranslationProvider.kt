@@ -1,6 +1,7 @@
 package com.revanss.app.analysis
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import java.io.ByteArrayOutputStream
@@ -18,8 +19,19 @@ data class ProviderHttpRequest(
 
 data class ProviderHttpResponse(
     val statusCode: Int,
-    val body: String
+    val body: String,
+    /** Lower-cased response header names mapped to their first value. Only headers the app needs are kept. */
+    val headers: Map<String, String> = emptyMap()
 )
+
+/** Status codes that mean "try again shortly" rather than "this request is wrong". */
+internal val RETRYABLE_STATUSES = setOf(429, 503)
+
+/** Waits between attempts when the provider gives no Retry-After hint. */
+internal val DEFAULT_RETRY_DELAYS_MILLIS = listOf(2_000L, 5_000L)
+
+/** Upper bound for a provider-requested wait, so a bad header cannot stall a batch for minutes. */
+internal const val MAX_RETRY_AFTER_SECONDS = 30L
 
 fun interface ProviderTransport {
     fun send(request: ProviderHttpRequest): ProviderHttpResponse
@@ -69,6 +81,7 @@ class UrlConnectionTransport : ProviderTransport {
                 connection.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
             }
             val status = connection.responseCode
+            val retryAfter = connection.getHeaderField("Retry-After")?.trim()
             val success = status in 200..299
             val stream = if (success) connection.inputStream else connection.errorStream
             val body = if (stream == null) {
@@ -81,7 +94,11 @@ class UrlConnectionTransport : ProviderTransport {
                 }
                 text
             }
-            return ProviderHttpResponse(status, body)
+            return ProviderHttpResponse(
+                statusCode = status,
+                body = body,
+                headers = retryAfter?.let { mapOf("retry-after" to it) }.orEmpty()
+            )
         } finally {
             connection.disconnect()
         }
@@ -114,7 +131,8 @@ class OpenRouterTranslationProvider(
     private val model: String,
     private val transport: ProviderTransport = UrlConnectionTransport(),
     private val preset: AIProviderPreset = AIProviderPreset.OPENROUTER,
-    private val endpoint: String = preset.chatEndpoint
+    private val endpoint: String = preset.chatEndpoint,
+    private val retryDelaysMillis: List<Long> = DEFAULT_RETRY_DELAYS_MILLIS
 ) : TranslationProvider {
     override val providerId: String
         get() = if (model.startsWith("${preset.id}/")) model else "${preset.id}/$model"
@@ -137,13 +155,41 @@ class OpenRouterTranslationProvider(
         }
     }
 
+    /**
+     * Retries rate limits and temporary unavailability. A numeric Retry-After header is honoured
+     * (capped); otherwise the configured backoff applies. Every retry is logged with the provider's reason.
+     */
+    private suspend fun sendWithRetry(request: ProviderHttpRequest): ProviderHttpResponse {
+        var attempt = 0
+        while (true) {
+            val response = transport.send(request)
+            if (response.statusCode !in RETRYABLE_STATUSES || attempt >= retryDelaysMillis.size) {
+                return response
+            }
+            val waitMillis = retryAfterMillis(response) ?: retryDelaysMillis[attempt]
+            attempt++
+            Diagnostics.warn(
+                "translate",
+                "${preset.displayName} geçici olarak yanıt vermedi (HTTP ${response.statusCode}). " +
+                    "$attempt. yeniden deneme ${waitMillis / 1000} sn sonra",
+                OpenRouterProtocol.parseError(response.body)
+            )
+            delay(waitMillis)
+        }
+    }
+
+    private fun retryAfterMillis(response: ProviderHttpResponse): Long? =
+        response.headers["retry-after"]?.toLongOrNull()
+            ?.coerceIn(0L, MAX_RETRY_AFTER_SECONDS)
+            ?.times(1_000L)
+
     private suspend fun translateRemote(request: TranslationProvider.Request): TranslationProvider.Result =
         withContext(Dispatchers.IO) {
             require(apiKey.isNotBlank()) { "${preset.displayName} API key is not configured." }
             require(model.isNotBlank()) { "${preset.displayName} model is not selected." }
             require(request.sourceText.isNotBlank()) { "Source text must not be blank." }
 
-            val response = transport.send(
+            val response = sendWithRetry(
                 ProviderHttpRequest(
                     url = endpoint,
                     headers = mapOf(
