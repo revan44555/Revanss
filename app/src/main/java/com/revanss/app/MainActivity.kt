@@ -1,5 +1,6 @@
 package com.revanss.app
 
+import com.revanss.app.analysis.Diagnostics
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Intent
@@ -148,6 +149,7 @@ class MainActivity : FragmentActivity() {
             .putString(KEY_FOLDER_URI, folderUri.toString())
             .putString(KEY_FOLDER_NAME, name)
             .apply()
+        Diagnostics.info("folder", "Çalışma klasörü seçildi: $name")
         lifecycleScope.launch {
             runCatching { projectMetadataRepository.saveProjectName(name) }
         }
@@ -194,11 +196,13 @@ class MainActivity : FragmentActivity() {
                 }
             }
             result.onSuccess {
+                Diagnostics.info("export", "Türkçe çıktı klasöre yazıldı", files.joinToString { it.first })
                 pendingExports.clear()
                 mainViewModel.patchReportSha = null
                 patchSummaryText.setText(R.string.patch_exported)
                 Toast.makeText(this@MainActivity, getString(R.string.patch_exported), Toast.LENGTH_LONG).show()
             }.onFailure { error ->
+                Diagnostics.error("export", "Dışa aktarma başarısız", error.message)
                 patchSummaryText.text = getString(R.string.patch_export_failed, error.message ?: "")
             }
         }
@@ -260,6 +264,7 @@ class MainActivity : FragmentActivity() {
         resetApkUi()
         persistReadPermission(uri)
         val name = queryDisplayName(uri) ?: uri.lastPathSegment ?: getString(R.string.unknown_file)
+        Diagnostics.info("apk", "APK seçildi: $name")
         selectedApkText.text = getString(R.string.apk_selected, name)
         startApkInspection(uri)
     }
@@ -273,11 +278,15 @@ class MainActivity : FragmentActivity() {
         val restoredScanLogContent = savedInstanceState?.getString("scan_log_content")
         val restoredSelectedApkText = savedInstanceState?.getString("selected_apk_text")
         setContentView(R.layout.activity_main)
+        Diagnostics.info("ui", "Ana ekran açıldı")
         selectedApkText = findViewById(R.id.selectedApkText)
         apkSummaryText = findViewById(R.id.apkSummaryText)
         patchSummaryText = findViewById(R.id.patchSummaryText)
         qaFindingsText = findViewById(R.id.qaFindingsText)
-        findViewById<Button>(R.id.apkLogButton).setOnClickListener { showScanLogDialog() }
+        findViewById<Button>(R.id.apkLogButton).setOnClickListener {
+            Diagnostics.info("ui", "Tarama günlüğü açıldı")
+            showScanLogDialog()
+        }
         apkProgressBar = findViewById(R.id.apkProgressBar)
         apkStepsContainer = findViewById(R.id.apkStepsContainer)
         stepLabels = listOf(
@@ -342,30 +351,39 @@ class MainActivity : FragmentActivity() {
         }
 
         findViewById<Button>(R.id.importApkButton).setOnClickListener {
+            Diagnostics.info("ui", "APK seç düğmesi")
             apkPicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream"))
         }
         findViewById<Button>(R.id.translationMemoryButton).setOnClickListener {
+            Diagnostics.info("ui", "Çeviri Hafızası açıldı")
             startActivity(Intent(this, TranslationMemoryActivity::class.java))
         }
         findViewById<Button>(R.id.glossaryButton).setOnClickListener {
+            Diagnostics.info("ui", "Sözlük açıldı")
             startActivity(Intent(this, GlossaryActivity::class.java))
         }
         findViewById<ImageButton>(R.id.settingsButton).setOnClickListener {
+            Diagnostics.info("ui", "Ayarlar açıldı")
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<Button>(R.id.loadExistingValuesButton).setOnClickListener {
+            Diagnostics.info("ui", "Mevcut değerleri yükle düğmesi")
             existingValuesLauncher.launch(arrayOf("application/xml", "text/xml", "application/octet-stream"))
         }
         findViewById<Button>(R.id.preparePatchButton).setOnClickListener {
+            Diagnostics.info("ui", "Çeviri yaması hazırla düğmesi")
             prepareTurkishPatch()
         }
         findViewById<Button>(R.id.importScanTmButton).setOnClickListener {
+            Diagnostics.info("ui", "Taramadan TM içe aktar düğmesi")
             importScanToTm()
         }
         folderPickButton.setOnClickListener {
+            Diagnostics.info("ui", "Klasör seç düğmesi")
             chooseFolderLauncher.launch(null)
         }
         findViewById<Button>(R.id.exportPatchButton).setOnClickListener {
+            Diagnostics.info("ui", "Türkçe çıktıyı dışa aktar düğmesi")
             if (pendingExports.isEmpty()) return@setOnClickListener
             val folder = usableWorkFolder()
             if (folder != null) {
@@ -420,6 +438,7 @@ class MainActivity : FragmentActivity() {
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
         apkProgressBar.visibility = View.VISIBLE
         apkStepsContainer.visibility = View.VISIBLE
+        Diagnostics.info("scan", "APK taraması başladı", "yeniden başlatma: $isRecovery")
         showApkStep(ApkArchiveInspector.InspectionStep.ARCHIVE)
         showScanLogDialog()
 
@@ -504,6 +523,9 @@ class MainActivity : FragmentActivity() {
             ApkArchiveInspector.InspectionStep.METADATA -> 1
             ApkArchiveInspector.InspectionStep.RESOURCES -> 2
             ApkArchiveInspector.InspectionStep.COMPLETE -> 3
+        }
+        if (currentStepIndex != activeIndex || stepStartedAt[activeIndex] < 0) {
+            Diagnostics.debug("scan", "Adım: ${stepLabels[activeIndex].text}")
         }
         currentStepIndex = activeIndex
         if (stepStartedAt[activeIndex] < 0) stepStartedAt[activeIndex] = SystemClock.elapsedRealtime()
@@ -711,6 +733,12 @@ class MainActivity : FragmentActivity() {
         completeApkSteps()
         apkSummaryText.setTextColor(getColor(R.color.revanss_success))
         apkSummaryText.setText(R.string.apk_analysis_done)
+        Diagnostics.info(
+            "scan",
+            "APK analizi tamamlandı",
+            "${report.entryCount} girdi · ${report.dexFiles.size} DEX · ${report.assetFiles.size} varlık · " +
+                "${report.warnings.size} uyarı · paket ${report.manifestMetadata?.packageName ?: "-"}"
+        )
         showResultTiles(report)
         resultDetailsText.text = buildApkDetails(report)
         resultDetailsText.visibility = View.VISIBLE
@@ -752,6 +780,7 @@ class MainActivity : FragmentActivity() {
                 }
             )
         }
+        Diagnostics.error("scan", "APK taraması başarısız", message)
         apkSummaryText.text = getString(R.string.apk_scan_failed, message)
         apkSummaryText.setTextColor(getColor(R.color.revanss_error))
         hideResultTiles()
@@ -922,6 +951,7 @@ class MainActivity : FragmentActivity() {
 
     /** Original-locale metadata is only recorded after explicit user confirmation. */
     private fun importScanToTm() {
+        Diagnostics.info("tm", "Taramadan TM içe aktarma istendi")
         val report = lastScanReport ?: return
         val tableReport = report.resourceTableReport ?: return
         val sourceLocale = confirmedSourceLocale ?: run {
@@ -961,6 +991,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun startPatchPreparation(report: ApkArchiveInspector.Report, sourceLocale: String) {
+        Diagnostics.info("patch", "Çeviri yaması hazırlanıyor", "kaynak dil $sourceLocale · ${report.entryCount} girdi")
         val tableReport = report.resourceTableReport ?: return
         lifecycleScope.launch {
             try {

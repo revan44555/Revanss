@@ -257,4 +257,33 @@
     <string name="log_detail_no_resources">resources.arsc yok · %1$d varlık</string>
     <string name="log_detail_report_ok">Uyarı yok</string>
     <string name="log_detail_report_warnings">%1$d uyarı</string>
+    <!-- App log screen -->
+    <string name="log_title">Uygulama günlüğü</string>
+    <string name="log_back">Geri</string>
+    <string name="log_open">Uygulama günlüğünü aç</string>
+    <string name="log_count">%1$d / %2$d kayıt</string>
+    <string name="log_empty">Henüz kayıt yok.</string>
+    <string name="log_filter_all">Tümü</string>
+    <string name="log_filter_info">Bilgi</string>
+    <string name="log_filter_warn">Uyarı</string>
+    <string name="log_filter_error">Hata</string>
+    <string name="log_live_on">● Canlı</string>
+    <string name="log_live_off">○ Duraklatıldı</string>
+    <string name="log_live_status_on">Yeni kayıtlar otomatik gösterilir. Ayrıntı için kayda dokunun.</string>
+    <string name="log_live_status_off">Akış durdu. Yeni kayıtlar listeye eklenmez; açmak için Canlı'ya dokunun.</string>
+    <string name="log_copy">Kopyala</string>
+    <string name="log_share">Paylaş</string>
+    <string name="log_clear">Temizle</string>
+    <string name="log_copied">Günlük panoya kopyalandı (son 300 kayıt).</string>
+    <string name="log_clear_title">Günlük temizlensin mi?</string>
+    <string name="log_clear_message">Kayıtlı tüm günlük silinir. Bu işlem geri alınamaz.</string>
+    <string name="log_cleared">Günlük temizlendi.</string>
+    <string name="log_share_title">Günlüğü paylaş</string>
+    <string name="log_cancel">Vazgeç</string>
+    <string name="log_level_debug">AYIKLAMA</string>
+    <string name="log_level_info">BİLGİ</string>
+    <string name="log_level_warn">UYARI</string>
+    <string name="log_level_error">HATA</string>
+    <string name="log_details_hint">▾ Ayrıntıyı göster</string>
+    <string name="log_details_collapse">▴ Ayrıntıyı gizle</string>
 </resources>

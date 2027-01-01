@@ -19,10 +19,31 @@ object OpenRouterProtocol {
         return message["content"] as? String
     }
 
-    /** Extracts error.message for non-2xx responses. */
+    /**
+     * Best human-readable reason for a non-2xx response. Providers disagree on the shape:
+     * OpenRouter uses error.message, others use top-level message/detail/title, list-style
+     * validation errors, or plain text and HTML. Returning the raw body beats returning nothing.
+     */
     fun parseError(body: String): String? {
-        val root = MinimalJson.parseOrNull(body) as? Map<*, *> ?: return null
-        val error = root["error"] as? Map<*, *> ?: return null
-        return error["message"] as? String
+        val trimmed = body.trim()
+        if (trimmed.isEmpty()) return null
+        val root = MinimalJson.parseOrNull(trimmed) as? Map<*, *>
+            ?: return trimmed.take(MAX_ERROR_CHARS)
+        when (val error = root["error"]) {
+            is Map<*, *> -> (error["message"] as? String)?.let { return it.take(MAX_ERROR_CHARS) }
+            is String -> return error.take(MAX_ERROR_CHARS)
+        }
+        for (key in listOf("message", "detail", "title")) {
+            when (val value = root[key]) {
+                is String -> return value.take(MAX_ERROR_CHARS)
+                is List<*> -> {
+                    val messages = value.mapNotNull { (it as? Map<*, *>)?.get("msg") as? String }
+                    if (messages.isNotEmpty()) return messages.joinToString("; ").take(MAX_ERROR_CHARS)
+                }
+            }
+        }
+        return trimmed.take(MAX_ERROR_CHARS)
     }
+
+    private const val MAX_ERROR_CHARS = 400
 }

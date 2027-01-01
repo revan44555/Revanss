@@ -1,5 +1,9 @@
 package com.revanss.app
 
+import android.content.Intent
+import com.revanss.app.log.LogActivity
+import com.revanss.app.log.AppLog
+import com.revanss.app.analysis.Diagnostics
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
@@ -87,6 +91,7 @@ class SettingsActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+        Diagnostics.debug("ui", "Ayarlar ekranı açıldı")
         secureKeyStore = SecureKeyStore(applicationContext)
         ProviderConfig.migrateLegacyModel(preferences())
 
@@ -119,6 +124,10 @@ class SettingsActivity : FragmentActivity() {
         findViewById<Button>(R.id.testProviderButton).setOnClickListener { testTranslation() }
         findViewById<Button>(R.id.clearProviderButton).setOnClickListener { clearKey() }
         findViewById<Button>(R.id.copyDiagnosticsButton).setOnClickListener { copyDiagnostics() }
+        findViewById<Button>(R.id.openLogButton).setOnClickListener {
+            Diagnostics.debug("ui", "Günlük ekranı açıldı")
+            startActivity(Intent(this, LogActivity::class.java))
+        }
         findViewById<Button>(R.id.saveDiagnosticsButton).setOnClickListener { saveDiagnostics() }
         advancedToggleButton = findViewById(R.id.advancedToggleButton)
         aboutCard = findViewById(R.id.aboutCard)
@@ -131,6 +140,7 @@ class SettingsActivity : FragmentActivity() {
         )
         providerPresetGroup.setOnCheckedChangeListener { _, checkedId ->
             val preset = if (checkedId == R.id.radioNvidia) AIProviderPreset.NVIDIA else AIProviderPreset.OPENROUTER
+            Diagnostics.info("settings", "Sağlayıcı değiştirildi: ${preset.displayName}")
             preferences().edit()
                 .putString(ProviderConfig.PREF_PRESET, preset.id)
                 .apply()
@@ -153,7 +163,9 @@ class SettingsActivity : FragmentActivity() {
         val preset = selectedPreset()
         val key = ProviderConfig.cleanApiKey(apiKeyInput.text.toString())
         val model = modelInput.text.toString().trim()
+        Diagnostics.info("settings", "Kaydet düğmesi: ${preset.displayName}", "model ${model.ifBlank { "-" }} · anahtar ${if (key.isBlank()) "boş" else "girilmiş"}")
         if (key.isBlank() || model.isBlank()) {
+            Diagnostics.warn("settings", "Kayıt reddedildi: anahtar veya model boş")
             message(getString(R.string.provider_required_fields))
             return
         }
@@ -169,6 +181,7 @@ class SettingsActivity : FragmentActivity() {
             }
             result.onSuccess {
                 ProviderConfig.writeModel(preferences(), preset, model)
+                Diagnostics.info("settings", "Sağlayıcı ayarları kaydedildi", "${preset.displayName} · model $model · anahtar güvenli depoda")
                 if (selectedPreset() == preset) {
                     loadedApiKey = key
                     apiKeyInput.setText(key)
@@ -193,6 +206,7 @@ class SettingsActivity : FragmentActivity() {
         }
         loadedApiKey = null
         apiKeyInput.text.clear()
+        Diagnostics.info("settings", "API anahtarı silindi: ${preset.displayName}")
         message(getString(R.string.provider_key_cleared))
         refreshProviderStatus()
     }
@@ -221,6 +235,8 @@ class SettingsActivity : FragmentActivity() {
             append("Last scan: ").append(project?.lastScanSummary?.ifBlank { "-" } ?: "-").append('\n')
             append("TM segments: ").append(tmCount?.toString() ?: "-").append('\n')
             append("Glossary terms: ").append(glossaryCount?.toString() ?: "-").append('\n')
+            append("\nRecent log (newest last):\n")
+            append(AppLog.exportText(40).ifBlank { "-" }).append('\n')
         }
     }
 
@@ -230,6 +246,7 @@ class SettingsActivity : FragmentActivity() {
                 .onSuccess { text ->
                     val clipboard = getSystemService(ClipboardManager::class.java)
                     clipboard.setPrimaryClip(ClipData.newPlainText("revanss-diagnostics", text))
+                    Diagnostics.debug("ui", "Tanılama panoya kopyalandı")
                     message(getString(R.string.settings_diagnostics_copied))
                 }
                 .onFailure { error -> message(getString(R.string.settings_diagnostics_failed, error.message ?: "")) }
@@ -253,6 +270,11 @@ class SettingsActivity : FragmentActivity() {
         val model = modelInput.text.toString().trim().ifBlank {
             ProviderConfig.readModel(preferences(), preset)
         }
+        Diagnostics.info(
+            "settings",
+            "Çeviri testi başlatıldı: ${preset.displayName}",
+            "model ${model.ifBlank { "-" }} · anahtar ${if (enteredKey.isNotBlank()) "ekrandan (kaydedilmemiş olabilir)" else "kayıtlı depodan"}"
+        )
         if (model.isBlank()) {
             message(getString(R.string.provider_not_configured))
             return
@@ -271,11 +293,13 @@ class SettingsActivity : FragmentActivity() {
                 )
             }.onSuccess { result ->
                 // The test runs in the background; never show its result under a different provider.
+                Diagnostics.info("settings", "Çeviri testi başarılı: ${preset.displayName}")
                 if (selectedPreset() == preset) {
                     providerResultText.text = getString(R.string.provider_test_success, result.translatedText)
                     providerResultText.setTextColor(getColor(R.color.revanss_success))
                 }
             }.onFailure { error ->
+                Diagnostics.error("settings", "Çeviri testi başarısız: ${preset.displayName}", error.message)
                 if (selectedPreset() == preset) {
                     providerResultText.text = getString(R.string.provider_test_failed, error.message ?: "")
                     providerResultText.setTextColor(getColor(R.color.revanss_error))
@@ -286,6 +310,7 @@ class SettingsActivity : FragmentActivity() {
 
     private fun toggleAdvanced() {
         advancedVisible = !advancedVisible
+        Diagnostics.debug("ui", if (advancedVisible) "Gelişmiş ayarlar açıldı" else "Gelişmiş ayarlar kapatıldı")
         val visibility = if (advancedVisible) View.VISIBLE else View.GONE
         aboutCard.visibility = visibility
         diagnosticsCard.visibility = visibility
@@ -301,6 +326,7 @@ class SettingsActivity : FragmentActivity() {
     private fun fetchModels() {
         val preset = selectedPreset()
         val enteredKey = ProviderConfig.cleanApiKey(apiKeyInput.text.toString())
+        Diagnostics.debug("ui", "Modeller düğmesine basıldı: ${preset.displayName}")
         providerResultText.text = getString(R.string.settings_models_loading)
         lifecycleScope.launch {
             runCatchingCancellable {

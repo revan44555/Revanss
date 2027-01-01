@@ -2,6 +2,7 @@ package com.revanss.app.analysis
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -26,6 +27,34 @@ fun interface ProviderTransport {
 
 class UrlConnectionTransport : ProviderTransport {
     override fun send(request: ProviderHttpRequest): ProviderHttpResponse {
+        val target = describeTarget(request.url)
+        Diagnostics.info(
+            "http",
+            "${request.method} $target",
+            "gövde ${request.body.length} karakter · başlıklar: ${request.headers.keys.sorted().joinToString()}" +
+                if (request.body.isNotEmpty()) "\nönizleme: ${request.body.take(300)}" else ""
+        )
+        val started = System.nanoTime()
+        val response = try {
+            exchange(request)
+        } catch (error: IOException) {
+            Diagnostics.error("http", "Bağlantı hatası: ${error.javaClass.simpleName}", "$target\n${error.message.orEmpty()}")
+            throw error
+        }
+        val millis = (System.nanoTime() - started) / 1_000_000
+        val success = response.statusCode in 200..299
+        val summary = "HTTP ${response.statusCode} · $millis ms · $target"
+        val details = "yanıt ${response.body.length} karakter\n${response.body.take(2_000)}"
+        if (success) Diagnostics.info("http", summary, details) else Diagnostics.warn("http", summary, details)
+        return response
+    }
+
+    private fun describeTarget(url: String): String = runCatching {
+        val parsed = URL(url)
+        "${parsed.host}${parsed.path}"
+    }.getOrDefault("geçersiz adres")
+
+    private fun exchange(request: ProviderHttpRequest): ProviderHttpResponse {
         val connection = URL(request.url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = request.method
@@ -90,7 +119,25 @@ class OpenRouterTranslationProvider(
     override val providerId: String
         get() = if (model.startsWith("${preset.id}/")) model else "${preset.id}/$model"
 
-    override suspend fun translate(request: TranslationProvider.Request): TranslationProvider.Result =
+    override suspend fun translate(request: TranslationProvider.Request): TranslationProvider.Result {
+        Diagnostics.info(
+            "translate",
+            "Çeviri isteniyor: ${request.sourceLocale} → ${request.targetLocale}",
+            "sağlayıcı ${preset.displayName} · model $model\nkaynak ${request.resourceId} · ekran ${request.contextKey}\n${request.sourceText.length} karakter"
+        )
+        return try {
+            translateRemote(request).also { result ->
+                Diagnostics.info("translate", "Çeviri alındı", "${result.translatedText.length} karakter")
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Diagnostics.error("translate", error.message ?: "Çeviri başarısız", error.javaClass.simpleName)
+            throw error
+        }
+    }
+
+    private suspend fun translateRemote(request: TranslationProvider.Request): TranslationProvider.Result =
         withContext(Dispatchers.IO) {
             require(apiKey.isNotBlank()) { "${preset.displayName} API key is not configured." }
             require(model.isNotBlank()) { "${preset.displayName} model is not selected." }

@@ -21,7 +21,21 @@ class ProviderModelsClient(
         AIProviderPreset.NVIDIA -> preset.modelsEndpoint
     }
 
-    suspend fun listModels(): List<ProviderModel> = withContext(Dispatchers.IO) {
+    suspend fun listModels(): List<ProviderModel> {
+        Diagnostics.info("models", "Model listesi isteniyor", "sağlayıcı ${preset.displayName}")
+        return try {
+            fetchModels().also { models ->
+                Diagnostics.info("models", "Model listesi alındı", "${models.size} sohbet modeli · ${models.count { it.isFree }} ücretsiz")
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Diagnostics.error("models", error.message ?: "Model listesi alınamadı", error.javaClass.simpleName)
+            throw error
+        }
+    }
+
+    private suspend fun fetchModels(): List<ProviderModel> = withContext(Dispatchers.IO) {
         val headers = mutableMapOf<String, String>()
         if (apiKey.isNotBlank() && preset == AIProviderPreset.OPENROUTER) {
             headers["Authorization"] = "Bearer $apiKey"

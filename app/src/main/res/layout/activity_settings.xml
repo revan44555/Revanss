@@ -233,6 +233,15 @@
                     android:text="@string/settings_save_diagnostics"
                     android:textSize="13sp" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/openLogButton"
+                style="@style/Revanss_Button_Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:text="@string/log_open"
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
