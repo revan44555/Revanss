@@ -952,13 +952,20 @@ class MainActivity : FragmentActivity() {
     /** Original-locale metadata is only recorded after explicit user confirmation. */
     private fun importScanToTm() {
         Diagnostics.info("tm", "Taramadan TM içe aktarma istendi")
-        val report = lastScanReport ?: return
-        val tableReport = report.resourceTableReport ?: return
+        val report = lastScanReport ?: run {
+            Diagnostics.warn("tm", "TM içe aktarılamadı", "Tarama sonucu yok; önce bir APK tarayın")
+            return
+        }
+        val tableReport = report.resourceTableReport ?: run {
+            Diagnostics.warn("tm", "TM içe aktarılamadı", "Kaynak tablosu okunamadı")
+            return
+        }
         val sourceLocale = confirmedSourceLocale ?: run {
             promptSourceLocale(SourceLocaleAction.IMPORT_TM)
             return
         }
         if (sourceLocale.equals("tr", ignoreCase = true)) {
+            Diagnostics.warn("tm", "TM içe aktarılamadı", "Kaynak dil tr; hedef dil ile aynı olamaz")
             Toast.makeText(this, getString(R.string.patch_no_translations), Toast.LENGTH_LONG).show()
             return
         }
@@ -971,14 +978,28 @@ class MainActivity : FragmentActivity() {
                     ScanToTranslationMemoryMapper.map(manifest, sourceLocale, "tr")
                 }
                 val inserted = withContext(Dispatchers.IO) { tmRepository.addAllIfAbsent(mapped.segments) }
+                val summary = "${inserted.inserted} eklendi · ${inserted.skipped} atlandı · " +
+                    "${mapped.resourceSegments} kaynak · ${mapped.hardcodedSegments} metin adayı"
+                if (mapped.segments.isEmpty()) {
+                    Diagnostics.warn("tm", "TM içe aktarma: aday bulunamadı", summary)
+                } else {
+                    Diagnostics.info("tm", "TM içe aktarma tamamlandı", summary)
+                }
                 Toast.makeText(
                     this@MainActivity,
                     getString(R.string.patch_scan_imported, inserted.inserted, inserted.skipped),
                     Toast.LENGTH_LONG
                 ).show()
             } catch (cancelled: CancellationException) {
+                Diagnostics.warn("tm", "TM içe aktarma iptal edildi")
                 throw cancelled
             } catch (error: Exception) {
+                // Failures must reach the diagnostics log, not only a transient toast.
+                Diagnostics.error(
+                    "tm",
+                    "TM içe aktarma hatası",
+                    (error.message ?: error.javaClass.simpleName)
+                )
                 Toast.makeText(this@MainActivity, error.message ?: getString(R.string.unknown_error), Toast.LENGTH_LONG).show()
             }
         }
