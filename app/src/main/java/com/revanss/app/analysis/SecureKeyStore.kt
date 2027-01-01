@@ -8,7 +8,7 @@ import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
-import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Stores user-provided provider API keys in Android Keystore-backed AES/GCM
@@ -36,7 +36,8 @@ class SecureKeyStore(context: Context) {
         val stored = prefs.getString(storedKey(key), null) ?: return null
         val (iv, ciphertext) = decode(stored)
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
-            init(Cipher.DECRYPT_MODE, requireKey(), IvParameterSpec(iv))
+            // AES/GCM requires GCMParameterSpec; IvParameterSpec makes Android reject the decrypt.
+            init(Cipher.DECRYPT_MODE, requireKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
         }
         return String(cipher.doFinal(ciphertext), Charsets.UTF_8)
     }
@@ -85,5 +86,6 @@ class SecureKeyStore(context: Context) {
         const val KEY_ALIAS = "revanss_provider_secret"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_SIZE = 12
+        const val GCM_TAG_BITS = 128
     }
 }
