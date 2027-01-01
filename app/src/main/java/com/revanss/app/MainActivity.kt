@@ -976,6 +976,7 @@ class MainActivity : FragmentActivity() {
         }
         lifecycleScope.launch {
             try {
+                Diagnostics.info("tm", "TM adım 0: manifest başlıyor", "${report.dexStringReports.sumOf { it.report.strings.size }} DEX dizgisi")
                 val manifest = withContext(Dispatchers.Default) {
                     ScanManifestMapper.fromArscAndDex(tableReport, report.dexStringReports, sourceLocale)
                 }
@@ -1027,6 +1028,7 @@ class MainActivity : FragmentActivity() {
         }
         lifecycleScope.launch {
             try {
+                Diagnostics.info("patch", "Yama adım 0: manifest başlıyor", "${report.dexStringReports.sumOf { it.report.strings.size }} DEX dizgisi")
                 val manifest = withContext(Dispatchers.Default) {
                     ScanManifestMapper.fromArscAndDex(tableReport, report.dexStringReports, sourceLocale)
                 }

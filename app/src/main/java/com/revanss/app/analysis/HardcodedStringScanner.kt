@@ -157,22 +157,17 @@ class HardcodedStringScanner {
     internal fun protectedTokens(value: String): List<String> = extractProtectedTokens(value)
 
     /** Extracts formatting and interpolation markers that translation must preserve verbatim. */
-    private fun extractProtectedTokens(value: String): List<String> = Regex(
-        """%(?:\d+\$)?[a-zA-Z]|\$\{[^}]+\}|\{[A-Za-z_][\w.]*\}"""
-    ).findAll(value).map { it.value }.toList()
+    private fun extractProtectedTokens(value: String): List<String> =
+        PROTECTED_TOKEN.findAll(value).map { it.value }.toList()
 
     private fun classify(value: String): Classification {
         val trimmed = value.trim()
-        if (
-            Regex("""^(?:%\d+\$[a-zA-Z]|\$\{[^}]+\}|\{[A-Za-z_][\w.]*\})$""")
-                .matches(trimmed)
-        ) return Classification.PROTECTED
-        if (
-            Regex("""(?i)^(?:https?://|www\.)\S+$""").containsMatchIn(trimmed) ||
-            Regex("""^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$""").matches(trimmed) ||
-            Regex("""^(?:[A-Za-z]:[/\\]|/|\.{1,2}[/\\])""").containsMatchIn(trimmed)
+        if (PROTECTED_WHOLE.matches(trimmed)) return Classification.PROTECTED
+        if (URL_LIKE.containsMatchIn(trimmed) ||
+            EMAIL_LIKE.matches(trimmed) ||
+            PATH_LIKE.containsMatchIn(trimmed)
         ) return Classification.TECHNICAL
-        if (trimmed.length <= 2 || trimmed.matches(Regex("^[A-Z0-9_]+$"))) {
+        if (trimmed.length <= 2 || UPPER_IDENTIFIER.matches(trimmed)) {
             return Classification.UNCERTAIN
         }
         return Classification.TRANSLATABLE
@@ -182,7 +177,17 @@ class HardcodedStringScanner {
         if (value.isBlank()) return false
         if (value.startsWith("@") || value.startsWith("?") || value.startsWith("@{")) return false
         if (value.startsWith("\\u") && value.length <= 6) return false
-        if (value.matches(Regex("^[\\d\\s.,:%+*/()_-]+$"))) return false
+        if (NUMERIC_OR_PUNCT.matches(value)) return false
         return true
+    }
+
+    private companion object {
+        val PROTECTED_TOKEN = Regex("""%(?:\d+\$)?[a-zA-Z]|\$\{[^}]+\}|\{[A-Za-z_][\w.]*\}""")
+        val PROTECTED_WHOLE = Regex("""^(?:%\d+\$[a-zA-Z]|\$\{[^}]+\}|\{[A-Za-z_][\w.]*\})$""")
+        val URL_LIKE = Regex("""(?i)^(?:https?://|www\.)\S+$""")
+        val EMAIL_LIKE = Regex("""^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$""")
+        val PATH_LIKE = Regex("""^(?:[A-Za-z]:[/\\]|/|\.{1,2}[/\\])""")
+        val UPPER_IDENTIFIER = Regex("^[A-Z0-9_]+$")
+        val NUMERIC_OR_PUNCT = Regex("^[\\d\\s.,:%+*/()_-]+$")
     }
 }
