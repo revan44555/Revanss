@@ -168,10 +168,14 @@ class HardcodedStringScanner {
             PATH_LIKE.containsMatchIn(trimmed)
         ) return Classification.TECHNICAL
         // DEX string tables are mostly code: descriptors, class and member names, paths.
-        if (CODE_CHARS.containsMatchIn(trimmed)) return Classification.TECHNICAL
-        if (!trimmed.any { it.isWhitespace() }) {
-            if (trimmed.contains('_') || CAMEL_CASE.containsMatchIn(trimmed)) return Classification.TECHNICAL
-            if (trimmed.first().isLowerCase()) return Classification.UNCERTAIN
+        // Values carrying protected tokens (%1$s, ${name}, {count}) are user-facing text with
+        // placeholders, so the code-shape rules must not reclassify them.
+        if (!PROTECTED_TOKEN.containsMatchIn(trimmed)) {
+            if (CODE_CHARS.containsMatchIn(trimmed)) return Classification.TECHNICAL
+            if (!trimmed.any { it.isWhitespace() }) {
+                if (trimmed.contains('_') || CAMEL_CASE.containsMatchIn(trimmed)) return Classification.TECHNICAL
+                if (trimmed.first().isLowerCase()) return Classification.UNCERTAIN
+            }
         }
         if (trimmed.length <= 2 || UPPER_IDENTIFIER.matches(trimmed)) {
             return Classification.UNCERTAIN
