@@ -48,6 +48,16 @@
                 android:src="@drawable/ic_settings" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/nextStepText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/next_step_pick_apk"
+            android:textColor="@color/revanss_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
         <!-- 1 · Folder -->
         <LinearLayout
             style="@style/Revanss_Panel"

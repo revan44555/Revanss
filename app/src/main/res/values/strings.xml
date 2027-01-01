@@ -195,7 +195,7 @@
     <string name="settings_about_section">ABOUT</string>
     <string name="settings_about_text">Revanss · APK-first game localization studio. Original files stay untouched.</string>
     <string name="settings_version">Version: %1$s</string>
-    <string name="patch_section_title">Turkish patch</string>
+    <string name="patch_section_title">4 · Turkish patch</string>
     <string name="provider_preset_label">Provider</string>
     <string name="provider_openrouter">OpenRouter</string>
     <string name="provider_nvidia">NVIDIA</string>
@@ -229,14 +229,14 @@
     <string name="next_steps">Read-only inspection · Original APK stays untouched · Build and signing are planned for a later phase</string>
 
     <!-- Main screen redesign -->
-    <string name="folder_section_title">KLASÖR</string>
+    <string name="folder_section_title">1 · FOLDER</string>
     <string name="folder_pick">Klasör seç</string>
     <string name="folder_change">Değiştir</string>
     <string name="folder_empty">Çıktıların kaydedileceği klasörü seçin</string>
     <string name="folder_selected">✓ Seçildi: %1$s</string>
-    <string name="apk_section_title">APK</string>
+    <string name="apk_section_title">2 · APK</string>
     <string name="apk_pick">APK seç</string>
-    <string name="result_section_title">SONUÇ</string>
+    <string name="result_section_title">3 · RESULT</string>
     <string name="folder_empty_name">Klasör</string>
     <string name="apk_analysis_done">Analiz tamamlandı</string>
     <string name="stat_entries">Girdi</string>
@@ -286,4 +286,9 @@
     <string name="log_level_error">HATA</string>
     <string name="log_details_hint">▾ Ayrıntıyı göster</string>
     <string name="log_details_collapse">▴ Ayrıntıyı gizle</string>
+    <string name="next_step_pick_apk">Next step: select an APK and inspect it.</string>
+    <string name="next_step_prepare">Next step: prepare the Turkish patch.</string>
+    <string name="next_step_pick_folder">Next step: choose the folder where the output will be saved.</string>
+    <string name="next_step_export">Next step: export the Turkish resources.</string>
+    <string name="next_step_done">Done. The files are in the folder you selected.</string>
 </resources>

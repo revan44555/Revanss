@@ -39,6 +39,8 @@ import com.revanss.app.analysis.AIProviderPreset
 import com.revanss.app.analysis.OpenRouterTranslationProvider
 import com.revanss.app.analysis.ProviderConfig
 import com.revanss.app.analysis.SecureKeyStore
+import com.revanss.app.analysis.WorkflowStep
+import com.revanss.app.analysis.WorkflowSteps
 import com.revanss.app.analysis.TranslationMemoryDatabase
 import com.revanss.app.analysis.TranslationMemoryRepository
 import kotlinx.coroutines.CancellationException
@@ -87,6 +89,9 @@ class MainActivity : FragmentActivity() {
         set(value) { mainViewModel.confirmedSourceLocale = value }
     private lateinit var patchSummaryText: TextView
     private lateinit var qaFindingsText: TextView
+    private lateinit var nextStepText: TextView
+    /** True after the Turkish resources were written to the chosen folder; reset on a new scan. */
+    private var patchExported = false
     private var scanLogContent = ""
     private val pendingExports: ArrayDeque<Pair<String, String>>
         get() = mainViewModel.pendingExports
@@ -155,6 +160,7 @@ class MainActivity : FragmentActivity() {
             .putString(KEY_FOLDER_NAME, name)
             .apply()
         Diagnostics.info("folder", "Çalışma klasörü seçildi: $name")
+        refreshNextStep()
         lifecycleScope.launch {
             runCatching { projectMetadataRepository.saveProjectName(name) }
         }
@@ -177,6 +183,23 @@ class MainActivity : FragmentActivity() {
             .trimEnd('/')
             .substringAfterLast('/')
     }.getOrNull()?.ifBlank { null } ?: getString(R.string.folder_empty_name)
+
+    /** Shows the one action the user should take next, derived from the current state. */
+    private fun refreshNextStep() {
+        if (!::nextStepText.isInitialized) return
+        val hasFolder = uiPreferences.getString(KEY_FOLDER_URI, null) != null
+        val hasReport = lastScanReport != null
+        val prepared = hasReport && (pendingExports.isNotEmpty() || patchExported)
+        val exported = prepared && patchExported && pendingExports.isEmpty()
+        val label = when (WorkflowSteps.next(hasReport, prepared, hasFolder, exported)) {
+            WorkflowStep.PICK_APK -> R.string.next_step_pick_apk
+            WorkflowStep.PREPARE_PATCH -> R.string.next_step_prepare
+            WorkflowStep.PICK_FOLDER -> R.string.next_step_pick_folder
+            WorkflowStep.EXPORT -> R.string.next_step_export
+            WorkflowStep.DONE -> R.string.next_step_done
+        }
+        nextStepText.setText(label)
+    }
 
     private fun updateFolderUi() {
         val name = uiPreferences.getString(KEY_FOLDER_NAME, null)
@@ -209,6 +232,8 @@ class MainActivity : FragmentActivity() {
                 mainViewModel.patchReportSha = null
                 patchSummaryText.setText(R.string.patch_exported)
                 Toast.makeText(this@MainActivity, getString(R.string.patch_exported), Toast.LENGTH_LONG).show()
+                patchExported = true
+                refreshNextStep()
             }.onFailure { error ->
                 if (error is SecurityException) {
                     // The saved folder grant is no longer usable; ask for the folder again next time.
@@ -287,6 +312,11 @@ class MainActivity : FragmentActivity() {
         startApkInspection(uri)
     }
 
+    override fun onResume() {
+        super.onResume()
+        refreshNextStep()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         scanRestoredFromState = savedInstanceState?.getString("scan_work_id") != null
@@ -299,6 +329,7 @@ class MainActivity : FragmentActivity() {
         Diagnostics.info("ui", "Ana ekran açıldı")
         selectedApkText = findViewById(R.id.selectedApkText)
         apkSummaryText = findViewById(R.id.apkSummaryText)
+        nextStepText = findViewById(R.id.nextStepText)
         patchSummaryText = findViewById(R.id.patchSummaryText)
         qaFindingsText = findViewById(R.id.qaFindingsText)
         findViewById<Button>(R.id.apkLogButton).setOnClickListener {
@@ -742,10 +773,12 @@ class MainActivity : FragmentActivity() {
             pendingExports.clear()
             mainViewModel.patchReportSha = null
             mainViewModel.patchSummary = null
+            patchExported = false
         }
         findViewById<Button>(R.id.preparePatchButton).isEnabled = true
         findViewById<Button>(R.id.importScanTmButton).isEnabled = true
         findViewById<Button>(R.id.exportPatchButton).isEnabled = pendingExports.isNotEmpty()
+        refreshNextStep()
         runQaFindings(report)
         apkStepsContainer.visibility = View.VISIBLE
         completeApkSteps()
@@ -820,6 +853,7 @@ class MainActivity : FragmentActivity() {
             confirmedSourceLocale = null
             pendingExports.clear()
             mainViewModel.patchReportSha = null
+            patchExported = false
             mainViewModel.patchSummary = null
         }
         qaFindingsText.setText(R.string.qa_findings_wait)
@@ -843,6 +877,7 @@ class MainActivity : FragmentActivity() {
         cancelStepAnimations()
         apkProgressBar.visibility = View.GONE
         apkStepsContainer.visibility = View.GONE
+        refreshNextStep()
         selectedApkText.setText(R.string.no_apk_selected)
         apkSummaryText.setText(R.string.apk_ready)
         apkSummaryText.setTextColor(getColor(R.color.revanss_text_secondary))
@@ -1158,6 +1193,8 @@ class MainActivity : FragmentActivity() {
                     pendingExports.addLast("revanss-patch-metadata.json" to patchMetadataJson(plan, merge, sourceLocale))
                     merge.backupXml?.let { pendingExports.addLast("revanss-values-tr-backup.xml" to it) }
                     findViewById<Button>(R.id.exportPatchButton).isEnabled = true
+                    patchExported = false
+                    refreshNextStep()
                     patchSummaryText.text = getString(
                         R.string.patch_ready,
                         plan.readyEntries.size,
@@ -1174,6 +1211,7 @@ class MainActivity : FragmentActivity() {
                     findViewById<Button>(R.id.exportPatchButton).isEnabled = false
                     pendingExports.clear()
                     mainViewModel.patchReportSha = null
+                    refreshNextStep()
                     patchSummaryText.text = if (plan.findings.isEmpty()) {
                         getString(R.string.patch_no_translations)
                     } else {
@@ -1187,6 +1225,7 @@ class MainActivity : FragmentActivity() {
                 findViewById<Button>(R.id.exportPatchButton).isEnabled = false
                 pendingExports.clear()
                 mainViewModel.patchReportSha = null
+                refreshNextStep()
                 patchSummaryText.text = error.message ?: getString(R.string.unknown_error)
             }
         }

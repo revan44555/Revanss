@@ -524,3 +524,11 @@ review. Each is covered by a unit test. Device verification is pending.
 - [x] B1: `ApkSetLayout` classifies an APK set by file name only: base present, language splits (`split_config.<lang>.apk`), density/ABI splits. Tested with synthetic names.
 - [ ] B2: read each language split's `resources.arsc` and mark keys that already have a Turkish value (skip in the patch, show as "mövcud tərcümə").
 - [ ] B3: UI input for `.apks`/`.apkm`/`.xapk` and split sets; report which locales already ship.
+
+## UI simplification (workflow guidance)
+
+- [x] One visible "next step" line on the main screen, derived from state by `WorkflowSteps.next` (tested).
+- [x] Numbered sections (1 folder, 2 APK, 3 result, 4 Turkish patch) in the default and Turkish strings.
+- [x] Main-screen strings in Turkish (`values-tr`); other strings still fall back to English. `MissingTranslation` is suppressed for the partial set.
+- [ ] Device check: the next-step line follows the real flow (APK, patch, folder, export, done). Not yet verified on a device.
+- Known limit: the state lives in memory. After the process is killed, the line can show an earlier step until the user repeats the action.
