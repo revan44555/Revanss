@@ -8,6 +8,9 @@ package com.revanss.app.analysis
  * mapped from complex items when their key semantics are known.
  */
 object ScanManifestMapper {
+    /** Configuration label the ARSC inspector assigns to the default (no-qualifier) resources. */
+    private const val DEFAULT_CONFIGURATION = "default"
+
     fun fromArsc(
         report: ArscResourceTableInspector.Report,
         sourceLocale: String? = null
@@ -15,19 +18,24 @@ object ScanManifestMapper {
         val resources = mutableListOf<ScanManifest.ResourceItem>()
         report.resources.forEach { res ->
             val name = res.name ?: return@forEach
+            // Only the default configuration carries source text. Qualified variants
+            // (values-tr, values-ru, ...) must never be labelled as the source locale.
+            val defaults = res.variants.filter { it.configuration == DEFAULT_CONFIGURATION }
             when (res.type) {
                 "string" -> {
-                    val value = res.stringValues.firstOrNull { it.isNotBlank() } ?: return@forEach
+                    val value = defaults
+                        .firstOrNull { it.mapKeyName == null && !it.text.isNullOrBlank() }
+                        ?.text ?: return@forEach
                     resources += resourceItem(res, name, "STRING", value, sourceLocale = sourceLocale)
                 }
-                "plurals" -> res.complexItems.forEach { item ->
+                "plurals" -> defaults.filter { it.mapKeyName != null && !it.text.isNullOrBlank() }.forEach { item ->
                     val quantity = item.mapKeyName ?: return@forEach
-                    val text = item.text?.takeIf { it.isNotBlank() } ?: return@forEach
+                    val text = item.text ?: return@forEach
                     resources += resourceItem(res, name, "PLURAL", text, quantity = quantity, sourceLocale = sourceLocale)
                 }
-                "array", "string-array" -> res.complexItems.forEach { item ->
+                "array", "string-array" -> defaults.filter { it.mapKeyName != null && !it.text.isNullOrBlank() }.forEach { item ->
                     val index = item.mapKeyName?.removePrefix("item_")?.toIntOrNull() ?: return@forEach
-                    val text = item.text?.takeIf { it.isNotBlank() } ?: return@forEach
+                    val text = item.text ?: return@forEach
                     resources += resourceItem(res, "$name[$index]", "STRING_ARRAY", text, sourceLocale = sourceLocale)
                 }
             }

@@ -29,10 +29,11 @@ object ScanToTranslationMemoryMapper {
                 qaAnalyzer.placeholderSignature(item.value)
             }
             val segmentKey = if (item.configuration.isEmpty()) {
-                if (item.kind == "PLURAL") {
-                    item.id + ":" + item.quantity.orEmpty()
-                } else {
-                    item.id
+                when (item.kind) {
+                    "PLURAL" -> item.id + ":" + item.quantity.orEmpty()
+                    // Array items share one resource ID; the index in the name keeps them distinct.
+                    "STRING_ARRAY" -> item.id + ":" + item.name
+                    else -> item.id
                 }
             } else {
                 listOf(
@@ -105,6 +106,7 @@ object ScanToTranslationMemoryMapper {
             listOf(
                 item.id,
                 if (item.kind == "PLURAL") item.quantity.orEmpty() else "",
+                if (item.kind == "STRING_ARRAY") item.name else "",
                 item.configuration
             )
         }.values.mapNotNull { variants ->

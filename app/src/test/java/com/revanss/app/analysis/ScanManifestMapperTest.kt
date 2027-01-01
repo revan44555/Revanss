@@ -14,8 +14,17 @@ class ScanManifestMapperTest {
     ) = ArscResourceTableInspector.Resource(
         resourceId = id, packageName = "com.example", type = type, name = name,
         configurations = listOf("default"), stringValues = strings,
-        complexItems = complex, variants = emptyList()
+        complexItems = complex,
+        variants = strings.map { ArscResourceTableInspector.ResourceVariant("default", "STRING", it) } +
+            complex.map {
+                ArscResourceTableInspector.ResourceVariant(
+                    "default", it.valueType, it.text, it.mapKeyId, it.mapKeyName
+                )
+            }
     )
+
+    private fun variant(config: String, text: String?) =
+        ArscResourceTableInspector.ResourceVariant(config, "STRING", text)
 
     private fun report(resources: List<ArscResourceTableInspector.Resource>) =
         ArscResourceTableInspector.Report(
@@ -93,5 +102,40 @@ class ScanManifestMapperTest {
             sourceLocale = "en"
         )
         assertEquals("en", manifest.resources.single().locale)
+    }
+
+    @Test
+    fun qualifiedVariantsNeverBecomeSourceText() {
+        val manifest = ScanManifestMapper.fromArsc(
+            report(listOf(
+                ArscResourceTableInspector.Resource(
+                    resourceId = "0x1", packageName = "com.example", type = "string", name = "title",
+                    configurations = listOf("tr", "default"), stringValues = listOf("Merhaba", "Hello"),
+                    complexItems = emptyList(),
+                    variants = listOf(variant("tr", "Merhaba"), variant("default", "Hello"))
+                ),
+                ArscResourceTableInspector.Resource(
+                    resourceId = "0x2", packageName = "com.example", type = "string", name = "tr_only",
+                    configurations = listOf("tr"), stringValues = listOf("Sadece"),
+                    complexItems = emptyList(), variants = listOf(variant("tr", "Sadece"))
+                )
+            )),
+            sourceLocale = "en"
+        )
+        assertEquals(listOf("title"), manifest.resources.map { it.name })
+        assertEquals("Hello", manifest.resources.single().value)
+    }
+
+    @Test
+    fun arrayItemsSharingOneResourceIdStayDistinct() {
+        val manifest = ScanManifestMapper.fromArsc(report(listOf(
+            resource("0x2", "array", "modes", complex = listOf(
+                ArscResourceTableInspector.ComplexItem(1, "STRING", "Easy", "item_0"),
+                ArscResourceTableInspector.ComplexItem(2, "STRING", "Hard", "item_1")
+            ))
+        )), sourceLocale = "en")
+        val result = ScanToTranslationMemoryMapper.map(manifest, "en", "tr", includeHardcoded = false)
+        assertEquals(2, result.resourceSegments)
+        assertEquals(2, result.segments.map { it.id }.distinct().size)
     }
 }
