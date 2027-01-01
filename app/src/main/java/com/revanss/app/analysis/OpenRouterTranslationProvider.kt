@@ -242,7 +242,7 @@ class OpenRouterTranslationProvider(
                 )
             }
             val choice = OpenRouterProtocol.parseChoice(response.body)
-                ?: error("${preset.displayName} response did not contain a completion.")
+                ?: error("${preset.displayName} response did not contain message content.")
             // Reasoning models can stop at the token limit with empty content; that is not a translation.
             if (choice.finishReason != null && choice.finishReason != "stop") {
                 error("Çeviri yarıda kesildi (finish_reason=${choice.finishReason})")

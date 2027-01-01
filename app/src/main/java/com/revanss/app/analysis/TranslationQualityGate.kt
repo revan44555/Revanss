@@ -20,8 +20,11 @@ object TranslationQualityGate {
         if (normalizedSource.isNotEmpty() && normalizedSource == normalize(target)) {
             reasons += "çevrilmemiş"
         }
-        if (source.first().isWhitespace() != target.first().isWhitespace() ||
-            source.last().isWhitespace() != target.last().isWhitespace()
+        val sourceFirst = source.firstOrNull()
+        val sourceLast = source.lastOrNull()
+        if (sourceFirst != null && sourceLast != null &&
+            (sourceFirst.isWhitespace() != target.first().isWhitespace() ||
+                sourceLast.isWhitespace() != target.last().isWhitespace())
         ) {
             reasons += "baştaki veya sondaki boşluk değişti"
         }
