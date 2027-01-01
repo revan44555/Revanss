@@ -19,6 +19,17 @@ class OpenRouterTranslationProviderTest {
         }
     }
 
+    /** Times out for the first [timeouts] calls, then answers with [response]. */
+    private class TimeoutTransport(private val timeouts: Int, private val response: ProviderHttpResponse) : ProviderTransport {
+        var calls = 0
+
+        override fun send(request: ProviderHttpRequest): ProviderHttpResponse {
+            calls++
+            if (calls <= timeouts) throw ProviderTimeoutException("Sağlayıcı 150 sn içinde yanıt vermedi")
+            return response
+        }
+    }
+
     private class FakeTransport(
         private val response: ProviderHttpResponse
     ) : ProviderTransport {
@@ -215,6 +226,32 @@ class OpenRouterTranslationProviderTest {
             fail("expected failure")
         } catch (expected: IllegalStateException) {
             assertEquals(1, transport.calls)
+        }
+    }
+
+    @Test
+    fun silentProviderIsRetriedOnceAndThenSucceeds() = runBlocking {
+        val transport = TimeoutTransport(
+            timeouts = 1,
+            response = ProviderHttpResponse(200, """{"choices":[{"message":{"role":"assistant","content":"Merhaba"}}]}""")
+        )
+        val result = OpenRouterTranslationProvider("key", "model-x", transport, retryDelaysMillis = listOf(0L))
+            .translate(request("Hello"))
+
+        assertEquals("Merhaba", result.translatedText)
+        assertEquals(2, transport.calls)
+    }
+
+    @Test
+    fun twoSilencesFailWithTimeoutMessage() = runBlocking {
+        val transport = TimeoutTransport(timeouts = 5, response = ProviderHttpResponse(200, "{}"))
+        try {
+            OpenRouterTranslationProvider("key", "model-x", transport, retryDelaysMillis = listOf(0L))
+                .translate(request("Hello"))
+            fail("expected timeout")
+        } catch (expected: ProviderTimeoutException) {
+            assertEquals(2, transport.calls)
+            assertTrue(expected.message.orEmpty().contains("yanıt vermedi"))
         }
     }
 }

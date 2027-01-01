@@ -992,7 +992,10 @@ class MainActivity : FragmentActivity() {
 
     private fun startPatchPreparation(report: ApkArchiveInspector.Report, sourceLocale: String) {
         Diagnostics.info("patch", "Çeviri yaması hazırlanıyor", "kaynak dil $sourceLocale · ${report.entryCount} girdi")
-        val tableReport = report.resourceTableReport ?: return
+        val tableReport = report.resourceTableReport ?: run {
+            Diagnostics.warn("patch", "Kaynak tablosu okunamadı; yama hazırlanamadı")
+            return
+        }
         lifecycleScope.launch {
             try {
                 val manifest = withContext(Dispatchers.Default) {
@@ -1009,6 +1012,11 @@ class MainActivity : FragmentActivity() {
                     plan to merge
                 }
                 if (plan.canDeliver && merge != null) {
+                    Diagnostics.info(
+                        "patch",
+                        "Yama hazır",
+                        "${plan.readyEntries.size} çeviri · ${merge.added.size} eklenen · ${merge.updated.size} güncellenen"
+                    )
                     pendingExports.clear()
                     mainViewModel.patchReportSha = report.sha256
                     pendingExports.addLast("revanss-values-tr.xml" to merge.mergedXml)
@@ -1023,6 +1031,12 @@ class MainActivity : FragmentActivity() {
                         merge.updated.size
                     )
                 } else {
+                    val reason = if (plan.findings.isEmpty()) {
+                        "TM'de onaylı çeviri yok (${segments.size} segment). Önce çeviri yapın veya TM içe aktarın."
+                    } else {
+                        plan.findings.joinToString("; ") { it.message }
+                    }
+                    Diagnostics.warn("patch", "Yama hazırlanamadı", reason)
                     findViewById<Button>(R.id.exportPatchButton).isEnabled = false
                     pendingExports.clear()
                     mainViewModel.patchReportSha = null
@@ -1035,6 +1049,7 @@ class MainActivity : FragmentActivity() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                Diagnostics.error("patch", "Yama hazırlama hatası", error.message ?: error.javaClass.simpleName)
                 findViewById<Button>(R.id.exportPatchButton).isEnabled = false
                 pendingExports.clear()
                 mainViewModel.patchReportSha = null

@@ -235,7 +235,7 @@ class SettingsActivity : FragmentActivity() {
             append("TM segments: ").append(tmCount?.toString() ?: "-").append('\n')
             append("Glossary terms: ").append(glossaryCount?.toString() ?: "-").append('\n')
             append("\nRecent log (newest last):\n")
-            append(AppLog.exportText(40).ifBlank { "-" }).append('\n')
+            append(AppLog.exportText(150, 600).ifBlank { "-" }).append('\n')
         }
     }
 

@@ -86,7 +86,7 @@ object AppLog : DiagnosticsSink {
     }
 
     /** Human-readable text of the newest [maxRecords] entries, oldest first. Safe for clipboard and share. */
-    fun exportText(maxRecords: Int = 300): String {
+    fun exportText(maxRecords: Int = 300, maxDetailsChars: Int = 2_000): String {
         val formatter = SimpleDateFormat("dd.MM.yyyy HH:mm:ss.SSS", Locale.getDefault())
         return snapshot().takeLast(maxRecords).joinToString("\n") { record ->
             buildString {
@@ -94,7 +94,7 @@ object AppLog : DiagnosticsSink {
                 append(' ').append(record.level.name.padEnd(5))
                 append(' ').append(record.category).append(" | ").append(record.message)
                 record.details?.let { details ->
-                    details.lines().forEach { line -> append("\n    ").append(line) }
+                    details.take(maxDetailsChars).lines().forEach { line -> append("\n    ").append(line) }
                 }
             }
         }

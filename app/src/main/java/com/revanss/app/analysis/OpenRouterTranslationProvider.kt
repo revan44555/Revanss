@@ -8,6 +8,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 
 data class ProviderHttpRequest(
@@ -33,6 +34,13 @@ internal val DEFAULT_RETRY_DELAYS_MILLIS = listOf(2_000L, 5_000L)
 /** Upper bound for a provider-requested wait, so a bad header cannot stall a batch for minutes. */
 internal const val MAX_RETRY_AFTER_SECONDS = 30L
 
+/** Reasoning models can think for over a minute before answering; model listing stays quick. */
+internal const val CHAT_READ_TIMEOUT_MS = 150_000
+internal const val MODEL_READ_TIMEOUT_MS = 60_000
+
+/** The provider did not answer within the read timeout. Kept separate so it can be retried once. */
+class ProviderTimeoutException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
 fun interface ProviderTransport {
     fun send(request: ProviderHttpRequest): ProviderHttpResponse
 }
@@ -49,6 +57,11 @@ class UrlConnectionTransport : ProviderTransport {
         val started = System.nanoTime()
         val response = try {
             exchange(request)
+        } catch (error: SocketTimeoutException) {
+            val timeoutSeconds = (if (request.method == "GET") MODEL_READ_TIMEOUT_MS else CHAT_READ_TIMEOUT_MS) / 1000
+            val message = "Sağlayıcı $timeoutSeconds sn içinde yanıt vermedi"
+            Diagnostics.error("http", message, target)
+            throw ProviderTimeoutException(message, error)
         } catch (error: IOException) {
             Diagnostics.error("http", "Bağlantı hatası: ${error.javaClass.simpleName}", "$target\n${error.message.orEmpty()}")
             throw error
@@ -74,7 +87,7 @@ class UrlConnectionTransport : ProviderTransport {
             // Authorization header to another host, so a 3xx is reported as an error.
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 30_000
-            connection.readTimeout = 60_000
+            connection.readTimeout = if (request.method == "GET") MODEL_READ_TIMEOUT_MS else CHAT_READ_TIMEOUT_MS
             request.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
             if (request.method != "GET") {
                 connection.doOutput = true
@@ -161,8 +174,17 @@ class OpenRouterTranslationProvider(
      */
     private suspend fun sendWithRetry(request: ProviderHttpRequest): ProviderHttpResponse {
         var attempt = 0
+        var timedOutOnce = false
         while (true) {
-            val response = transport.send(request)
+            val response = try {
+                transport.send(request)
+            } catch (timeout: ProviderTimeoutException) {
+                // One retry for a silent provider; a second silence is reported as is.
+                if (timedOutOnce) throw timeout
+                timedOutOnce = true
+                Diagnostics.warn("translate", "Zaman aşımı, bir kez daha deneniyor", timeout.message)
+                continue
+            }
             if (response.statusCode !in RETRYABLE_STATUSES || attempt >= retryDelaysMillis.size) {
                 return response
             }
