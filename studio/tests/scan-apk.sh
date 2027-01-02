@@ -34,5 +34,5 @@ cat >"$tmp/res/layout/example.xml" <<'XML'
 XML
 "$BT/aapt2" compile --dir "$tmp/res" -o "$tmp/resources.zip"
 "$BT/aapt2" link -I "$ANDROID_JAR" --manifest "$tmp/AndroidManifest.xml" -o "$tmp/test.apk" "$tmp/resources.zip"
-javac -encoding UTF-8 --release 8 -Xlint:-options -d "$tmp/classes" src/tr/revanss/{Scanner,TextFiles,AndroidData,Scan,Unit}.java tests/ScannerTest.java
+javac -encoding UTF-8 --release 8 -Xlint:-options -d "$tmp/classes" src/tr/revanss/{Scanner,Hermes,ReactText,TextFiles,AndroidData,Scan,Unit,Quality}.java tests/ScannerTest.java
 java -cp "$tmp/classes" tr.revanss.ScannerTest "$tmp/test.apk" fixture

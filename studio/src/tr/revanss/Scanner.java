@@ -17,7 +17,7 @@ final class Scanner {
     private final Set<String> keys = new HashSet<>();
     private final Set<String> engines = new TreeSet<>(), abis = new TreeSet<>();
     int binarySteps=1500000, binaryChars=32000000;
-    private int chars, skipped, dex, assets, fileIndex;
+    private int storyRows, storyChars, chars, skipped, dex, assets, fileIndex;
     private long decoded;
     private boolean full;
     String pkg = "", version = "", split = "", sdk = "";
@@ -105,7 +105,7 @@ final class Scanner {
                 int group = priority(path);
                 ++fileIndex;
                 long size = e.getSize();
-                if (full || size > (path.equals("resources.arsc") || group==4 ? 24*M : 2*M) || decoded+size>96*M || fileIndex>4096) {
+                if (full || size > (BUNDLE.equals(path) ? 32*M : path.equals("resources.arsc") || group==4 ? 24*M : 2*M) || decoded+size>96*M || fileIndex>4096) {
                     skipped++;
                     continue;
                 }
@@ -126,7 +126,14 @@ final class Scanner {
                 int before = result.units.size();
                 try {
                     if (path.equals("resources.arsc")) new AndroidData(data,this).resources();
-                    else if (group==4) new AndroidData(data,this).dex();
+                    else if (BUNDLE.equals(path)) {
+                        addStory(Hermes.read(path,data),true);
+                        engines.add("Hermes 98 (salt okunur)");
+                    } else if (ReactText.accepts(path)) {
+                        List<Unit> rows=ReactText.read(path,data);
+                        if(rows.isEmpty()) TextFiles.read(data,this);
+                        else addStory(rows,false);
+                    } else if (group==4) new AndroidData(data,this).dex();
                     else if (path.endsWith(".xml") && size>=8 && data[0]==3 && data[1]==0)
                         new AndroidData(data,this).xml(group==0);
                     else TextFiles.read(data,this);
@@ -156,9 +163,42 @@ final class Scanner {
         }
     }
 
+    private static final String BUNDLE="assets/index.android.bundle";
+    private static final Pattern TECH=Pattern.compile(
+        "://|www[.]|[\\\\{}<>_=|^]|^[mM] *[-.0-9]|[A-Za-z0-9]{28}|[a-z][A-Z][a-z]+[A-Z]|"+
+        "ReactNative|node_modules|Exception:|TypeError|Warning:|undefined|console[.]|"+
+        "\\b(function|const|instanceof|NativeModule|ViewManager|ArrayBuffer|localhost)\\b");
+    private static final Pattern SHORT=Pattern.compile(
+        "[A-Za-z]{2,20}[!?.…,]+|Okay|Nah|Hello|Wait|Sure|Hey|Fine|Stop|Hi|Thanks|What|Why|"+
+        "Who|When|Yes|No|Bye|Please|Hmm|Sorry|Listen|Good|Really|Welcome|Help|Look|Right|"+
+        "Nothing|Continue|Goodbye|Cool|Maybe|Alright|Damn|Nice|Wow|Great|Agreed|Absolutely|"+
+        "Never|Exactly|Definitely|True|Yup|Yeah|Goodnight|Relax|Perfect|Seriously|Oh|Indeed|"+
+        "Ofcourse|Ok|Well|Tomorrow|Today|Yesterday|Later|Tonight|Always|Whatever|Interesting|"+
+        "Mad|Afraid|Dead|Alive|Done|Correct|Wrong|Remember|Obviously|Understand|Run|Hide|"+
+        "Love|Goodluck|Forget|Promise|OK");
+    private static boolean sentence(String text) {
+        String s=text.trim();
+        if(s.length()<2 || s.length()>6000 || !Quality.validXml(text) || TECH.matcher(s).find()) return false;
+        if(!s.contains(" ") && !SHORT.matcher(s).matches()) return false;
+        int letters=0;
+        for(int i=0;i<s.length();i++) if(Character.isLetter(s.charAt(i))) letters++;
+        return letters*100>=44*s.length();
+    }
+    private void addStory(List<Unit> rows,boolean hermes) {
+        for(Unit u:rows) {
+            check();
+            if(hermes && !sentence(u.source)) continue;
+            if(storyRows>=25000 || storyChars+u.source.length()>2000000) { skipped++; break; }
+            result.units.add(u);
+            storyRows++;
+            storyChars+=u.source.length();
+        }
+    }
+
     private static int priority(String p) {
         if (p.equals("AndroidManifest.xml")) return 0;
-        if (p.equals("resources.arsc") || p.startsWith("res/values/") && p.endsWith(".xml")) return 1;
+        if (BUNDLE.equals(p)) return 2;
+        if (ReactText.accepts(p) || p.equals("resources.arsc") || p.startsWith("res/values/") && p.endsWith(".xml")) return 1;
         if ((p.startsWith("assets/") || p.startsWith("res/raw/")) &&
                 ASSET.matcher(p).matches()) return 2;
         if ((p.startsWith("res/layout") || p.startsWith("res/menu")) && p.endsWith(".xml")) return 3;
@@ -170,6 +210,7 @@ final class Scanner {
         if (p.startsWith("assets/")) assets++;
         if (p.startsWith("lib/") && p.endsWith(".so") && abis.size()<8) abis.add(p.split("/")[1]);
         if (p.endsWith("/libunity.so") || p.endsWith("/libil2cpp.so") || p.startsWith("assets/bin/Data/")) engines.add("Unity");
+        if (BUNDLE.equals(p)) engines.add("React Native");
         if (p.endsWith(".rpa") || p.endsWith(".rpyc")) engines.add("Ren’Py");
         if (p.startsWith("assets/flutter_assets/")) engines.add("Flutter");
         if (p.endsWith(".pck") || p.contains("/libgodot")) engines.add("Godot");
@@ -198,7 +239,7 @@ final class Scanner {
             if (key.length()>256) { omitted++; return; }
             key = "file:"+fileIndex+":"+key;
         }
-        if (result.units.size()>=5000 || chars+value.length()>1000000) { full=true; return; }
+        if (result.units.size()-storyRows>=5000 || chars+value.length()>1000000) { full=true; return; }
         // Keep duplicate resource names so the export gate can reject every conflicting row.
         if (resource || keys.add(key)) {
             result.units.add(new Unit(key,value,resource?"res":path));

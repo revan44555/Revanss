@@ -2,9 +2,9 @@
 
 ## Telefonda
 
-1. Revanss Studio 1.1'i Android 8 veya üstü bir cihaza kurun. İzinli olduğunuz bağımsız oyun APK’sını **Proje → APK seç** ile açın. Kaynak dili doğrulayın.
-2. **Çeviri** ekranında **Android kaynakları** filtresini seçin. Çevirileri elle girin, belleği kullanın veya isteğe bağlı yapay zekâ ile taslak oluşturun. Kaynakla karşılaştırıp her doğru satır için **Onayla ve belleğe ekle** seçeneğine dokunun.
-3. Son Android metnini onaylayınca APK oluşturma penceresi açılır. Kısmi çeviri için **Paket → İmzalı APK oluştur** seçeneğini kullanın. Onaylı Android metin sayısını kontrol edip **Oluştur** düğmesine dokunun.
+1. Revanss Studio 1.3’ü Android 8 veya üstü bir cihaza kurun. İzinli olduğunuz bağımsız oyun APK’sını **Proje → APK seç** ile açın. Kaynak dili doğrulayın.
+2. **Çeviri** ekranında **Android kaynakları** veya **React Native JSON** filtresini seçin. Çevirileri elle girin, belleği kullanın veya isteğe bağlı yapay zekâ ile taslak oluşturun. Kaynakla karşılaştırıp her doğru satır için **Onayla ve belleğe ekle** seçeneğine dokunun.
+3. Son Android metnini onaylayınca APK oluşturma penceresi açılır. Kısmi çeviri için **Paket → İmzalı APK oluştur** seçeneğini kullanın. Onaylı metin sayısını kontrol edip **Oluştur** düğmesine dokunun.
 4. Uygulama yeniden açıldıysa özgün APK’yı yeniden seçmeniz istenebilir. SHA-256 özeti farklıysa işlem durur. Çıktı doğrulandıktan sonra Android dosya seçicisinden **yeni bir dosya** kaydedin.
 5. Kurulum dosyasını test cihazında açın. Android'in kurulum ekranında gösterdiği uygulama kimliğini ve izinleri kontrol edin. Türkçe dilinde oyunu çalıştırıp her ekranı kontrol edin. Desteklenen cihazlarda oyun Android'in dil ayarını izlemelidir. Oyunun kendi dil seçimi veya daha özel bir bölge kaynağı farklı metin gösterebilir.
 
@@ -17,7 +17,8 @@ Revanss aynı özgün dosyadan üretilen APK'ları, aynı kurulumda aynı Androi
 ## İşlemin kapsamı
 
 - APK'nın derlenmiş Android kaynak tablosuna genel Türkçe yapılandırması eklenir veya güncellenir. Onaylanmamış satırlar ve varsayılan dil korunur. Destek, düz ve doğrudan tanımlı string girdileriyle sınırlıdır.
-- Kod yeniden derlenmez. Paketleyici DEX ve diğer oyun içeriğini korur, kaynak tablosunu değiştirir, eski imza verilerini ayırır ve ZIP dizinini yeniden yazar. Sıkıştırılmamış kaynaklar 4 bayta, yerel kitaplıklar 16 KiB'a hizalanır. Android Open Source Project tarafından geliştirilen apksig 8.5.2 ile v2 ve v3 imzaları üretilir ve doğrulanır.
+- Desteklenen JSON alanlarında onaylı metinler doğrudan değiştirilir. Yalnızca hedeflenen dize değerleri güncellenir. Bu işlem her dildeki görünümü etkileyebilir. Hermes 98 metinleri yalnızca çeviri paketine aktarılır.
+- Kod yeniden derlenmez. Paketleyici DEX ve hedef dışı oyun içeriğini korur, kaynak tablosunu değiştirir, eski imza verilerini ayırır ve ZIP dizinini yeniden yazar. Sıkıştırılmamış kaynaklar 4 bayta, yerel kitaplıklar 16 KiB'a hizalanır. Android Open Source Project tarafından geliştirilen apksig 8.5.2 ile v2 ve v3 imzaları üretilir ve doğrulanır.
 - Bölünmüş APK setleri ve çok paketli kaynak tabloları desteklenmez. DEX, oyun motoru dosyaları, diziler, çoğullar, biçimlendirilmiş stil metinleri ve diğer adaylar yalnızca çeviri paketine aktarılır. Eksik oyun verisi, cihaz mimarisi, minimum SDK, çevrimiçi servisler ve yayıncı sertifikası gereksinimleri kurulumu veya çalışmayı engelleyebilir. Lisans, bütünlük ve erişim denetimleri değiştirilmez.
 - İmzalama bir güvenlik taraması değildir. Yalnızca güvenilir oyunları kullanın. Kaynak APK ve geçici imzalı ve imzasız dosyalar aynı anda yer kaplayabilir. Yeterli boş alan bırakın.
 

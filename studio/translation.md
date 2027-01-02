@@ -13,7 +13,7 @@ Sağlayıcı isteğe bağlıdır. Ayarlara güvendiğiniz servisin tam sohbet ad
 
 Adres, Android Keystore anahtarıyla yapılan AES-GCM şifrelemesine ek doğrulama verisi olarak bağlanır. Değişiklikte yeni anahtar gerekir. Anahtar yeniden ekranda gösterilmez. Otomatik HTTP yönlendirmeleri kapalıdır. Bir metin veya grup için gönderimi onayladığınızda her kaynak, kaynak dil kodu ve ilgili sözlük terimleri ayrı istekle iletilir. Sağlayıcının fiyatlarını ve veri saklama politikasını kontrol edin.
 
-Toplu bellek kullanımı, boş hedefleri yerel olarak doldurur. Çevrimiçi toplu işlem bellekte bulunmayan, en fazla 4096 karakterlik ilk 50 boş Android dizgesini seçer. İlk bağlantı veya yanıt hatasında durur. Durdur düğmesi tamamlanmış taslakları korur. Gönderilmiş talepleri geri alamaz. Etkinlik işlem sürerken yok edilirse tamamlanmamış oturum kaybolabilir.
+Toplu bellek kullanımı, boş hedefleri yerel olarak doldurur. Çevrimiçi toplu işlem bellekte bulunmayan, en fazla 4096 karakterlik ilk 50 boş Android, React Native JSON veya Hermes metnini seçer. İlk bağlantı veya yanıt hatasında durur. Durdur düğmesi tamamlanmış taslakları korur. Gönderilmiş talepleri geri alamaz. Etkinlik işlem sürerken yok edilirse tamamlanmamış oturum kaybolabilir.
 
 ## Önceki uygulamanın incelenmesi
 

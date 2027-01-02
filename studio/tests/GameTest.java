@@ -46,6 +46,18 @@ public class GameTest {
                 if(other==null||other.getCrc()!=e.getCrc())throw new AssertionError(e.getName());
             }
         }
+        File story=new File(args[1]);
+        Scan dialogue=Scanner.scan(story);
+        for(Unit row:dialogue.units) if(row.origin.equals("RN:assets/dialogue.json")) {
+            row.target="Kapıyı aç";
+            row.approved=true;
+        }
+        File localized=new File(story.getParentFile(),"story-tr.apk");
+        GameBuild.build(story,localized,dialogue,identity);
+        boolean found=false;
+        for(Unit row:Scanner.scan(localized).units)
+            if(row.origin.equals("RN:assets/dialogue.json") && row.source.equals("Kapıyı aç")) found=true;
+        if(!found) throw new AssertionError("Signed JSON round trip");
         System.out.println("GameTest OK");
     }
 }

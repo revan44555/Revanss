@@ -25,15 +25,18 @@ final class GameBuild {
         Scan source=Scanner.scan(input);
         if(!source.sha.equals(project.sha))throw new IOException("Kaynak APK değişmiş. Projeyi oluşturduğunuz dosyayı seçin.");
         int count=0;
+        Map<String,List<Unit>> edits=new HashMap<>();
         for(Unit u:project.units) {
-            if(!u.approved||!"res".equals(u.origin))continue;
+            if(!u.approved||!u.writable())continue;
             if(!Quality.errors(u).isEmpty())throw new IOException("Hatalı çeviri: "+u.key);
-            count++;
+            if(u.origin.startsWith("RN:"))
+                edits.computeIfAbsent(u.origin.substring(3),k->new ArrayList<>()).add(u);
+            else count++;
         }
-        if(count==0)throw new IOException("Önce bir Android kaynağı onaylayın.");
+        if(count==0 && edits.isEmpty())throw new IOException("Önce bir Android veya JSON metni onaylayın.");
         File unsigned=File.createTempFile("unsigned-",".apk",result.getParentFile());
         try {
-            Repack.write(input,unsigned,localized(input,project));
+            Repack.write(input,unsigned,localized(input,count==0?null:project),edits);
             Scanner.check();
             X509Certificate cert=(X509Certificate)identity.getCertificate();
             ApkSigner.SignerConfig signer=new ApkSigner.SignerConfig.Builder("REVANSS",
@@ -62,7 +65,7 @@ final class GameBuild {
                 in.readFully(table);
                 if(in.read()!=-1)throw new IOException("Kaynak boyutu geçersiz.");
             }
-            return Localize.apply(table,s);
+            return s==null?table:Localize.apply(table,s);
         }
     }
 }

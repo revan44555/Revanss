@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 import java.util.zip.*;
 
 /**
- * Writes a new unsigned, single APK. Only resource table bytes are supplied by
+ * Writes a new unsigned, single APK. Resource bytes and reviewed JSON edits are supplied by
  * the caller. ZIP entries, including replaced or discarded ones, are checked
  * against their declared sizes and CRCs before the output file is committed.
  */
@@ -25,6 +25,10 @@ final class Repack {
     private boolean manifest, table;
 
     static void write(File input, File output, byte[] resources) throws Exception {
+        write(input,output,resources,Collections.emptyMap());
+    }
+
+    static void write(File input, File output, byte[] resources, Map<String,List<Unit>> edits) throws Exception {
         Scanner.check();
         check(!input.getCanonicalFile().equals(output.getCanonicalFile()));
         check(resources!=null && resources.length>=12 && resources.length<=32*M);
@@ -34,7 +38,7 @@ final class Repack {
         try {
             try (RandomAccessFile src=new RandomAccessFile(input,"r");
                  OutputStream dest=new BufferedOutputStream(new FileOutputStream(temp))) {
-                new Repack().copy(src,dest,resources);
+                new Repack().copy(src,dest,resources,new HashMap<>(edits));
             }
             Scanner.check();
             Files.move(temp.toPath(),output.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
@@ -53,7 +57,7 @@ final class Repack {
         f.readFully(bytes);
         return little(bytes);
     }
-    private void copy(RandomAccessFile f,OutputStream out,byte[] resources) throws Exception {
+    private void copy(RandomAccessFile f,OutputStream out,byte[] resources,Map<String,List<Unit>> edits) throws Exception {
         check(f.length()>=22 && f.length()<=MAX);
         int length=(int)f.length(), size=Math.min(length,65557);
         ByteBuffer tail=read(f,length-size,size);
@@ -117,6 +121,19 @@ final class Repack {
             if (isManifest) check(unpacked>0 && unpacked<=2*M);
             if (replace) check(unpacked>=12 && unpacked<=24*M);
             byte[] xml=isManifest ? new byte[unpacked] : null;
+            List<Unit> changes=edits.remove(path);
+            if(changes!=null) {
+                check(ReactText.accepts(path) && unpacked<=2*M);
+                byte[] original=new byte[unpacked];
+                verifyAndCopy(f,null,method,packed,unpacked,crc,false,original);
+                byte[] changed=ReactText.apply(path,original,changes);
+                CRC32 sum=new CRC32();
+                sum.update(changed);
+                header(out,central,name,dir.getInt(base+12),0,(int)sum.getValue(),changed.length,changed.length,4);
+                out.write(changed);
+                dir.position(next);
+                continue;
+            }
             if (replace) {
                 table=true;
                 CRC32 updated=new CRC32();
@@ -140,7 +157,7 @@ final class Repack {
             }
             dir.position(next);
         }
-        check(!dir.hasRemaining() && manifest && table && position<=MAX-central.position()-22);
+        check(edits.isEmpty() && !dir.hasRemaining() && manifest && table && position<=MAX-central.position()-22);
         out.write(central.array(),0,central.position());
         out.write(little(new byte[22]).putInt(0x06054b50).putInt(0).putChar((char)entries)
                 .putChar((char)entries).putInt(central.position()).putInt(position).putChar((char)0).array());

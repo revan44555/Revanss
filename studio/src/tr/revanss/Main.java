@@ -211,7 +211,7 @@ public final class Main extends Activity {
         search.setTextSize(16);
         add(body,search,6);
         Spinner picker=new Spinner(this);
-        String[] names={"Tüm metinler","Çevrilmemiş","Taslaklar","Onaylananlar","Hata veya uyarı","Android kaynakları"};
+        String[] names={"Tüm metinler","Çevrilmemiş","Taslaklar","Onaylananlar","Hata veya uyarı","Android kaynakları","React Native JSON","Hermes"};
         picker.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names));
         picker.setSelection(filter);
         picker.setMinimumHeight(dp(48));
@@ -252,7 +252,9 @@ public final class Main extends Activity {
             for(Unit u:units) {
                 if(filter==1&&!u.target.isEmpty() || filter==2&&(u.approved||u.target.isEmpty())
                    ||filter==3&&!u.approved || filter==4&&(u.target.isEmpty()||issues(u).isEmpty())
-                   ||filter==5&&!u.origin.equals("res")) continue;
+                   ||filter==5&&!u.origin.equals("res")
+                   ||filter==6&&!u.origin.startsWith("RN:")
+                   ||filter==7&&!u.origin.startsWith("Hermes:")) continue;
                 if(term.isEmpty()||(u.key+" "+u.source+" "+u.target+" "+u.origin).toLowerCase(Locale.ROOT).contains(term))
                     visible.add(u);
             }
@@ -337,15 +339,15 @@ public final class Main extends Activity {
         heading("Türkçe oyun");
         int res=0, missing=0, flagged=0;
         for(Unit u:units) {
-            if(u.approved && u.origin.equals("res")) res++;
+            if(u.approved && u.writable()) res++;
             if(u.target.isEmpty()) missing++;
             else if(!issues(u).isEmpty()) flagged++;
         }
-        TextView stats=label(approved()+" onaylı metin\n"+res+" onaylı Android kaynağı\n"+missing+" çevrilmemiş metin\n"+flagged+" hata veya uyarı içeren çeviri",17,WHITE,true);
+        TextView stats=label(approved()+" onaylı metin\n"+res+" onaylı Android veya JSON metni\n"+missing+" çevrilmemiş metin\n"+flagged+" hata veya uyarı içeren çeviri",17,WHITE,true);
         round(stats,INK,18); pad(stats,16,18);
         add(body,stats,16);
         add(body,action("İmzalı APK oluştur",GREEN,this::confirmGame),12);
-        add(body,label("Tek APK içindeki onaylı, düz Android metinleri eklenir. Özgün APK korunur.",14,GRAY,false),10);
+        add(body,label("Android kaynakları eklenir, onaylı JSON metinleri tüm diller için değiştirilir. Hermes yalnızca dışa aktarılır.",14,GRAY,false),10);
         heading("Çeviri dosyaları");
         add(body,label("ZIP içinde kalite raporu, uygulama planı, TMX ve XLIFF bulunur. Yalnızca uygun ve onaylı Android dizeleri values-tr XML dosyasına girer. Diğer metinleri oyun projesine elle uygulayın.",16,GRAY,false),16);
 
@@ -449,12 +451,12 @@ public final class Main extends Activity {
 
     void confirmGame() {
         int ready=0,remaining=0;
-        for(Unit u:units) if(u.origin.equals("res")) {
+        for(Unit u:units) if(u.writable()) {
             if(u.approved)ready++; else remaining++;
         }
-        if(ready==0){ toast("Önce bir Android metnini onaylayın.");return; }
+        if(ready==0){ toast("Önce bir Android veya JSON metnini onaylayın.");return; }
         new AlertDialog.Builder(this).setTitle("İmzalı APK oluştur")
-            .setMessage(ready+" Türkçe metin eklenecek. "+remaining+" Android metni değişmeyecek. Diğer dosyalardaki çeviriler ZIP paketinde kalır.\n\nYalnızca yeniden paketleme izniniz olan oyunlarda kullanın. Bu cihazın yerel anahtarıyla imzalanır. Farklı imzalı mevcut oyunun üzerine kurulamaz. Kayıtlarınızı korumak için ayrı bir test cihazı kullanın.\n\nAndroid dili Türkçe olduğunda uygun kaynaklar gösterilir.")
+            .setMessage(ready+" Türkçe metin eklenecek. "+remaining+" metin değişmeyecek. Diğer dosyalardaki çeviriler ZIP paketinde kalır.\n\nYalnızca yeniden paketleme izniniz olan oyunlarda kullanın. Bu cihazın yerel anahtarıyla imzalanır. Farklı imzalı mevcut oyunun üzerine kurulamaz. Kayıtlarınızı korumak için ayrı bir test cihazı kullanın.\n\nAndroid dili Türkçe olduğunda uygun kaynaklar gösterilir.")
             .setNegativeButton("Vazgeç",null).setPositiveButton("Oluştur",(d,w)->{
                 Uri source=sources.get(project.sha);
                 if(source==null) {
@@ -535,7 +537,18 @@ public final class Main extends Activity {
             Scan s=Scanner.scan(file);
             s.name=name.substring(0,Math.min(name.length(),100));
             File old=new File(dir,s.sha+".rvs");
-            if(old.exists())return Store.load(old);
+            if(old.exists()) {
+                Scan prior=Store.load(old);
+                // Keep old file-indexed keys and drafts intact when upgrading an existing scan.
+                Set<List<String>> saved=new HashSet<>();
+                for(Unit u:prior.units) saved.add(Arrays.asList(u.origin,u.key,u.source));
+                for(Unit u:s.units) {
+                    if((u.origin.startsWith("RN:") || u.origin.startsWith("Hermes:"))
+                        && saved.add(Arrays.asList(u.origin,u.key,u.source))) prior.units.add(u);
+                }
+                prior.summary=s.summary;
+                return prior;
+            }
             return s;
         } finally { file.delete(); }
     }

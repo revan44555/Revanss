@@ -1,6 +1,12 @@
-# Revanss Studio 1.1
+# Revanss Studio 1.3
 
 Android oyunlarından imzalı Türkçe APK ve çeviri paketi hazırlamak için bağımsız bir Android uygulaması. Android 8.0 ve üstünü destekler. Paket kimliği `tr.revanss` olduğu için eski Revanss ile birlikte kurulabilir. Eski uygulamanın verilerini doğrudan okuyamaz.
+
+## React Native ve Hermes
+
+Aynı APK’yı yeniden seçerek önceki projeye yeni tarama sonuçlarını ekleyebilirsiniz. **Çeviri** ekranındaki **React Native JSON** filtresi desteklenen sohbet, seçenek, posta ve seslendirme alanlarını gösterir. Onaylı JSON satırları tek APK oluşturulurken doğrudan değiştirilir ve bütün dilleri etkileyebilir.
+
+**Hermes** filtresi `assets/index.android.bundle` içindeki HBC 98 dize tablosundan adayları listeler. Kod çalıştırılmaz. Teknik metinler kalabilir ve bazı diyaloglar eksik olabilir. TMX ile taslak içe aktarılabilir. Onaylı çeviriler TMX ve XLIFF olarak dışa aktarılır. Hermes bayt koduna yazma ve eksik bölünmüş paketlerden kurulum dosyası oluşturma desteklenmez.
 
 ## İlk proje
 
@@ -11,13 +17,13 @@ Android oyunlarından imzalı Türkçe APK ve çeviri paketi hazırlamak için b
 5. **Paket** bölümünde uyarıları inceleyin ve ZIP dosyasını kaydedin. `qa.tsv` her satırın durumunu gösterir. `res/values-tr/revanss.xml` uygun ve onaylı tekil Android dizelerini, `translations.xlf` ve `memory.tmx` onaylanmış metinleri içerir. `plan.txt` uygulama yolunu açıklar.
 6. Kaynaktan derleme için oyunun yetkili kaynak projesinde mevcut Türkçe dosyaları yedekleyin. XML'i anahtarlara göre birleştirin. Aynı anahtarı iki kez tanımlamayın. DEX, varlık, stil, dizi ve çoğul kayıtlarını kendi bağlamlarında elle uygulayın. Oyunun normal derleme ve imzalama sürecini kullanın.
 
-Özgün dosyaya dokunulmaz. Türkçe APK ayrı kaydedilir. Dışa aktarılan ZIP bir kurulum paketi değildir. Kapalı oyun arşivleri, bölünmüş APK setleri ve her oyun motorunun özel biçimleri desteklenmez. Tarayıcı en çok 512 MiB boyutunda APK ve 5.000 aday metin işler. Diğer sınırlar [tarama notlarında](scan.md) açıklanıyor.
+Özgün dosyaya dokunulmaz. Türkçe APK ayrı kaydedilir. Dışa aktarılan ZIP bir kurulum paketi değildir. Kapalı oyun arşivleri, bölünmüş APK setleri ve her oyun motorunun özel biçimleri desteklenmez. Tarayıcı en çok 512 MiB boyutunda APK ve genel taramada 5.000 aday metin işler. JSON diyalogları ve Hermes için ayrıca 25.000 satır ayrılır. Diğer sınırlar [tarama notlarında](scan.md) açıklanıyor.
 
 ## Gizlilik ve kayıt
 
 Tarama ve elle çeviri çevrimdışı çalışır. Geçici APK kopyası işlem bitince silinir. Kesintiden kalan kopyalar sonraki açılışta temizlenir. Aynı APK içeriği aynı yerel projeyi açar. Kaydedilen metinler ve sözlük uygulamanın özel alanındadır ve ayrıca şifrelenmez. Android yedeklemesi kapalıdır. Proje silinince ortak bellek kalır. Bellek kayıtları ayrıca silinebilir.
 
-Yapay zekâ isteğe bağlıdır. Kendi HTTPS sağlayıcı adresinizi, model kimliğinizi ve API anahtarınızı ayarlayın. Anahtar Android Keystore ile korunur. Gönderim onayı kaynak metni, dil kodunu ve ilgili sözlük terimlerini kapsar. Her çevrimiçi toplu işlem en fazla 50 Android kaynağı seçer. Servis ücret alabilir. [Çeviri notları](translation.md) saklama ve iptal davranışını açıklar.
+Yapay zekâ isteğe bağlıdır. Kendi HTTPS sağlayıcı adresinizi, model kimliğinizi ve API anahtarınızı ayarlayın. Anahtar Android Keystore ile korunur. Gönderim onayı kaynak metni, dil kodunu ve ilgili sözlük terimlerini kapsar. Her çevrimiçi toplu işlem en fazla 50 Android, React Native JSON veya Hermes metni seçer. Servis ücret alabilir. [Çeviri notları](translation.md) saklama ve iptal davranışını açıklar.
 
 ## Derleme ve doğrulama
 
