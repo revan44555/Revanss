@@ -1,21 +1,5 @@
 # APK incelemesi ve metin kapsamı
 
-## Önceki uygulamanın tarama akışı
-
-İnceleme tabanı `revan44555/Revanss` deposunun `7c6b60e` sürümü. Aşağıdaki notlar kaynak kodu, test senaryoları ve tasarım belgelerini kapsar. Eski testleri yeni uygulamanın test sayısına katmadık.
-
-| Eski dosyalar | İnceleme ve yeni sürüme etkisi |
-| --- | --- |
-| ApkScanWorker, ApkScanResultHolder, ApkScanWorkSelector, ScanRecoveryPolicy ve seçim/kurtarma testleri | WorkManager kimliği eski sonucun görünmesini engelliyor. Bellekte dört rapor saklanıyor, süreç ölünce tekrar tarama gerekebiliyor. Yeni okuyucu her çağrıda bağımsız durum oluşturur, kesme sinyalini okurken ve ayrıştırırken denetler. Bekleyen işler için WorkManager kurtarması sağlamaz. |
-| ApkArchiveInspector, ApkArchiveInspectorTest | Önceki akış ZIP sonunu da SHA-256 hesabına katıyor ve tüm girdileri açarak sınırları ölçüyor. Yeni okuyucu tüm dosyayı özetler, merkez dizinini denetler ve yalnız seçili girdileri belleğe açıp boyut ve CRC kontrolü yapar. |
-| ApkSetLayout, ApkSetLayoutTest | Dosya adına göre split ayrımı paketin tüm bağımlılıklarını kanıtlamıyor. Arşivdeki APK bildirimleri, sertifikalar ve zorunlu parça türleri birleştirmeden önce denetlenir. |
-| BinaryAndroidManifestParser ve testi | Dize havuzu, tipli öznitelikler ve kaynak başvuruları ayrı ele alınmış. Yeni okuyucu paket, sürüm adı, hedef SDK ve split adını özetler. İzin listesi, imza ve etiket çözümlemesi kapsam dışı. |
-| ArscResourceTableInspector ve testi | ARSCLib sürümü başvuruları ve yapılandırmaları çözebiliyor. Yeni okuyucu doğrudan varsayılan metne odaklanır. Stil, dizi ve çoğul yapısını düz Android metnine çevirmek kayıp yaratacağından bu kayıtları elle uygulama için ayırır. Takma ad başvurularını atlar. |
-| DexStringTableInspector, DexStringTableInspectorTest, ParserMutationTest | DEX dizini, veri sınırları, MUTF-8 ve kesme denetimleri önemli. Yeni okuyucu 035 ve 037–040 tablolarında aday arar. Metnin hangi yöntemde kullanıldığını çıkarmaz. Eski mutasyon testleri yeni okuyucunun tüm ikili biçimlerine uygulanmadı. |
-| HardcodedStringScanner, TextValueFilter ve testleri | Kod ifadeleri ve Android arayüz metinleri karışabiliyor. Yeni okuyucu derlenmiş layout ve menü özniteliklerine bakar. DEX için büyük harfle başlayan çok sözcüklü metinleri seçer. Günlük mesajları da görünebilir. |
-| ValuesResourceParser, SafeXmlPullParser, SafeXmlSerializer ve testleri | XML ayrıştırıcısında harici varlıklar ve DTD güvenli biçimde engellenmeli. Okuyucu StringReader kullanır, DOCTYPE bildirimlerini reddeder, dış varlık çözümlemeyi engeller ve SAX olaylarını sınırlar. Düz XML için basit string ve arayüz öznitelikleri desteklenir. |
-| docs/apk-pipeline.md, docs/apk-parser-research.md, docs/native-android-survey.md, docs/game-engine-text-survey.md | Cihazda salt okunur inceleme, bölünmüş paket uyarısı, motor işaretleri ve yalnız kullanıcının yetkili olduğu kaynaklarla çalışma ilkeleri korundu. |
-
 ## Nelerin çıktıya girebildiği
 
 - `Scanner.java` dosyası SHA-256 özetini alır, APK envanterini ve motor ipuçlarını çıkarır. Bir motor izinin görülmesi, motorun paket biçiminin çözüldüğü anlamına gelmez.

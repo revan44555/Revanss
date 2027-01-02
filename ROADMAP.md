@@ -18,4 +18,4 @@
 
 Yeni Hermes sürümleri ile Unity ve Unreal arşivleri için örnek dosyalar ve geri yazma testleri gerekiyor. Bu başlıklar için yayın tarihi belirlenmedi.
 
-[Studio testleri](studio/TESTLER.md) · [Önceki Kotlin planı](ROADMAP-kotlin.md) · [Ana sayfa](README.md)
+[Studio testleri](studio/TESTLER.md) · [Ana sayfa](README.md)

@@ -13,12 +13,7 @@
 
 [GitHub Actions](https://github.com/revan44555/Revanss/actions/workflows/revanss-android-verification.yml) sayfasında en yeni başarılı `main` çalışmasını açın. **Artifacts → Revanss-Studio** arşivini indirip içindeki **Revanss-Studio.apk** dosyasını kurun. Çıktılar 7 gün saklanır.
 
-| Uygulama | Paket kimliği | Kaynak |
-| --- | --- | --- |
-| Revanss Studio 1.7 | `tr.revanss` | `studio/` |
-| Eski Revanss 0.1.1 | `com.revanss.app` | `app/` |
-
-İki uygulama aynı telefonda bulunabilir. Studio’da siyah ana ekranda **Kurulu oyunu seç** düğmesi görünür. Eski `revanss-debug-apk` çıktısı Kotlin uygulamasını içerir. Studio’nun deneme imzası farklı derlemelerde değişebilir. Mevcut projelerinizi silmeden önce çevirilerinizi dışa aktarın.
+Uygulama kimliği `tr.revanss`. Deneme imzası derlemeler arasında değişebilir. Projelerinizi silmeden önce çevirilerinizi dışa aktarın.
 
 ## İlk Türkçe APK’nız
 
@@ -55,4 +50,4 @@ Betik Studio’yu derler ve yerel testleri çalıştırır. Deneme anahtarıyla 
 
 ## Depo düzeni
 
-Güncel uygulama ve testleri [studio](studio/) dizinindedir. Kökteki Gradle projesi ve [app](app/) dizini [önceki Kotlin uygulamasına](README-kotlin.md) aittir.
+[Uygulama kaynakları](studio/src/tr/revanss/) · [Testler](studio/tests/) · [Testlerde kullanılan örnek oyun](studio/demo/)

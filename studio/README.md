@@ -1,6 +1,6 @@
 # Revanss Studio 1.7
 
-Android oyunlarından imzalı Türkçe APK ve çeviri paketi hazırlamak için bağımsız bir Android uygulaması. Android 8.0 ve üstünü destekler. Paket kimliği `tr.revanss` olduğu için eski Revanss ile birlikte kurulabilir. Eski uygulamanın verilerini doğrudan okuyamaz.
+Android oyunlarından imzalı Türkçe APK ve çeviri paketi hazırlamak için bağımsız bir Android uygulaması. Android 8.0 ve üstünü destekler. Paket kimliği `tr.revanss`.
 
 ## Kurulu oyunu seç
 
@@ -41,10 +41,10 @@ sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
 Yalnızca APK üretmek için `./build.sh` çalıştırın. Çıktı `build/revanss.apk` yerel deneme anahtarıyla imzalanır. Dağıtım anahtarı kullanılmadı. Yeni bir derleme ortamı farklı bir deneme anahtarı üretir. Farklı imzalarla kurulumda eski uygulama verilerini kaybetmemek için önce çevirilerinizi dışa aktarın.
 
-`test.sh` uygulamayı derler, imzasını doğrular, uygulamanın APK'sını okur ve JVM testlerini çalıştırır. AAPT2 ile örnek paketler üretir, kaydedilen çeviriyi TMX ve XLIFF üzerinden doğrular, Türkçe XML'i örnek APK'ya bağlar ve sonucu kaynak tablosundan okur. Studio testleri eski Gradle projesinin GitHub Actions işinden bağımsızdır. Android Keystore ve cihazda kurulum için [emülatör testi](OYUN.md) ayrıca çalıştırılır. Canlı sağlayıcı ve uzak CI bu yerel kontrollerin dışındadır. Uzun işlemler uygulama süreci kapatılınca otomatik sürdürülmez.
+`test.sh` uygulamayı derler, imzasını doğrular, uygulamanın APK'sını okur ve JVM testlerini çalıştırır. AAPT2 ile örnek paketler üretir, kaydedilen çeviriyi TMX ve XLIFF üzerinden doğrular, Türkçe XML'i örnek APK'ya bağlar ve sonucu kaynak tablosundan okur. GitHub Actions aynı betiği çalıştırır. Android Keystore ve cihazda kurulum için [emülatör testi](OYUN.md) ayrıca çalıştırılır. Canlı sağlayıcı ve uzak CI bu yerel kontrollerin dışındadır. Uzun işlemler uygulama süreci kapatılınca otomatik sürdürülmez.
 
 ## İnceleme
 
-[Özgün 171 dosya](envanter.md) · [Arayüz ve iş akışları](ui-review.md) · [Tarama](scan.md) · [Çeviri](translation.md) · [Kalite ve teslim](export.md)
+[Tarama](scan.md) · [Çeviri](translation.md) · [Kalite ve teslim](export.md)
 
-Özgün depo 7c6b60e sürümünde incelendi. Bu proje Java, Android platform API'leri ve Apache 2.0 lisanslı [apksig](assets/apksig-LICENSE.txt) kullanır. İlk derlemede apksig Google Maven deposundan ve [ARSCLib 1.4.0](assets/arsclib-NOTICE.txt) Maven Central üzerinden indirilir. İki SHA-256 özeti de doğrulanır. Özgün Kotlin projesine, Room veritabanına veya Gradle modüllerine bağımlılığı yoktur. Özellik farkları ilgili inceleme notlarında belgelenmiştir.
+Bu proje Java, Android platform API'leri ve Apache 2.0 lisanslı [apksig](assets/apksig-LICENSE.txt) kullanır. İlk derlemede apksig Google Maven deposundan ve [ARSCLib 1.4.0](assets/arsclib-NOTICE.txt) Maven Central üzerinden indirilir. İki SHA-256 özeti de doğrulanır.

@@ -4,11 +4,11 @@ secrets.properties
 .env
 .env.*
 *.jks
+*.p12
 *.keystore
 
-# Android / Gradle
+# Android
 *.iml
-.gradle/
 .idea/
 build/
 captures/

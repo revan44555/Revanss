@@ -33,18 +33,6 @@ Adres, Android Keystore anahtarıyla yapılan AES-GCM şifrelemesine ek doğrula
 
 Toplu bellek kullanımı, boş hedefleri yerel olarak doldurur. Çevrimiçi toplu işlem bellekte bulunmayan, en fazla 4096 karakterlik varsayılan olarak ilk 50 boş Android, React Native JSON veya Hermes metnini seçer. **Tümünü çevir** seçildiğinde uygun satırların tamamı sırayla gönderilir. Uzun işlemlerde her 50 satırda proje kaydedilir. İlk bağlantı veya yanıt hatasında işlem durur. Durdur düğmesi tamamlanmış taslakları korur. Gönderilmiş talepleri geri alamaz. Etkinlik işlem sürerken yok edilirse tamamlanmamış oturum kaybolabilir.
 
-## Önceki uygulamanın incelenmesi
-
-İncelenen sürüm `7c6b60e`. Aşağıdaki dosyalar `app/src/main/java/com/revanss/app` ve `analysis` altında, testler karşılık gelen test dizinindedir.
-
-- `BatchTranslationCoordinator.kt` önbellek anahtarında sağlayıcı, diller ve kaynak metin var. Kaynak kimliği ve bağlam yalnızca segment kimliğinde. Örneğin “Save” başka bir ekranda başka bir anlam taşısa da yanıt tekrar kullanılabilir. `BatchTranslationCoordinatorTest` aynı metin için farklı kimliği denetler. Bağlama göre farklı yanıt ayrıca sınanmalı.
-- `OpenRouterTranslationProvider.kt` zaman aşımı ve 429/503 durumlarında yeniden dener. Koordinatör hatayı tekrar deneyebildiğinden toplam istek sayısı artabilir. `OpenRouterProtocol`, `ProviderModelsClient`, `NvidiaCatalogParser`, `ProviderConfig` ve ilgili testlerde yanıt, model kataloğu ve kimlik bilgisi işleme ayrılmış. Yeni sürümde model elle seçilir ve ücretli istekler otomatik yinelenmez.
-- `AutoTranslation.kt` ilk 10 kaynağın en az %80'i geçerse kalanlara devam eder. `TranslationQualityGate` metin biçimini sınar. Anlam doğruluğunun insan tarafından incelenmesi gerekir. Yeni işlemler yalnızca taslak üretir.
-- `TranslationMemoryDao`, `TranslationMemoryEngine`, `TranslationMemoryRepository` dil, yer tutucu, işaretleme ve bağlam bilgileriyle adayları sıralar. `ScanToTranslationMemoryMapper` kullanım yerlerini ayırır. `GlossaryEngine` yasak varyant ve harf duyarlılığı kurallarını destekler. Yeni sürümün belleği küçük koleksiyonlarda Türkçe hedef için birebir metin arar. Yaklaşık arama, kategori, sürümleme ve yasak varyantlar taşınmadı.
-- `SettingsActivity.kt` kayıtlı anahtarı yeniden giriş alanına yazar. `SecureKeyStore` diskte şifreleme yapar. `AppLog`, `LogRecord`, `LogActivity` hataları saklar ve dışa aktarır. `LogRecordTest` belirli belirteçleri maskeler. Serbest biçimli hata metinlerinde farklı gizli değerler kalabileceğinden yeni araç yanıt gövdelerini günlüğe yazmaz.
-
-`TerminologyTest` sözcük sınırlarını, boş girdiyi ve birleşik Unicode karakterlerini sınar. Telefon üzerinde canlı hizmet, ağ kesintisi, API anahtarı saklama ve ekran döndürme senaryoları ayrıca denenmelidir.
-
 ## NVIDIA ayarları ve bağlantı kontrolü
 
 Yeni kurulumlarda NVIDIA ve Qwen 4 seçilidir. Kayıtlı sağlayıcılar korunur. El ile geçmek için **Ayarlar** bölümündeki HTTPS adresine `https://integrate.api.nvidia.com/v1/chat/completions` ve model alanına `qwen/qwen4-35b-a3b` girin. Kendi anahtarınızı cihazda kaydedin. Canlı denemede bu model Türkçe “Puan” karşılığını ve `%1$d` yer tutucusunu birlikte döndürdü. Model erişimi ve kota hesaba göre değişebilir. Ayarları kaydetmek kendiliğinden istek göndermez.
