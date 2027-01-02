@@ -9,6 +9,17 @@
   <img src="docs/screenshots/oyunlar.png" alt="Kurulu oyun seçicisinde iki APK içeren örnek oyun" width="280">
 </p>
 
+## Hangi APK’yı kurmalıyım?
+
+[GitHub Actions](https://github.com/revan44555/Revanss/actions/workflows/revanss-android-verification.yml) sayfasında en yeni başarılı `main` çalışmasını açın. **Artifacts → Revanss-Studio** arşivini indirip içindeki **Revanss-Studio.apk** dosyasını kurun. Çıktılar 7 gün saklanır.
+
+| Uygulama | Paket kimliği | Kaynak |
+| --- | --- | --- |
+| Revanss Studio 1.7 | `tr.revanss` | `studio/` |
+| Eski Revanss 0.1.1 | `com.revanss.app` | `app/` |
+
+İki uygulama aynı telefonda bulunabilir. Studio’da siyah ana ekranda **Kurulu oyunu seç** düğmesi görünür. Eski `revanss-debug-apk` çıktısı Kotlin uygulamasını içerir. Studio’nun deneme imzası farklı derlemelerde değişebilir. Mevcut projelerinizi silmeden önce çevirilerinizi dışa aktarın.
+
 ## İlk Türkçe APK’nız
 
 1. **Kurulu oyunu seç** ile oyun adını veya paket kimliğini arayın. Studio, Android’in bildirdiği kurulu APK parçalarını birlikte okur. Tek APK veya eksiksiz APKS, XAPK ve ZIP arşivleri için **Dosyadan aç** seçeneğini kullanın.
@@ -44,4 +55,4 @@ Betik Studio’yu derler ve yerel testleri çalıştırır. Deneme anahtarıyla 
 
 ## Depo düzeni
 
-Güncel uygulama ve testleri [studio](studio/) dizinindedir. Kökteki Gradle projesi, [app](app/) dizini ve mevcut Android doğrulama iş akışı [önceki Kotlin uygulamasına](README-kotlin.md) aittir.
+Güncel uygulama ve testleri [studio](studio/) dizinindedir. Kökteki Gradle projesi ve [app](app/) dizini [önceki Kotlin uygulamasına](README-kotlin.md) aittir.
