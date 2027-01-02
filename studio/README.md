@@ -1,4 +1,4 @@
-# Revanss Studio 1.7
+# Revanss Studio 1.8
 
 Android oyunlarından imzalı Türkçe APK ve çeviri paketi hazırlamak için bağımsız bir Android uygulaması. Android 8.0 ve üstünü destekler. Paket kimliği `tr.revanss`.
 

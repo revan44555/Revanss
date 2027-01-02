@@ -4,6 +4,7 @@
 
 | Sürüm | Teslim edilen özellikler |
 | --- | --- |
+| 1.8 | OpenRouter ve NVIDIA kısayolları, işlem günlüğü ve yapılandırma APK uyumluluğu |
 | 1.7 | Kurulu oyun arama, APK parçalarını otomatik okuma, siyah tema |
 | 1.6 | Hermes 98 yazma, yapılandırma APK’larını birleştirme, toplu onay ve çok dilli tarama |
 | 1.5 | Qwen 4 varsayılanı ve şüpheli çevirilere ikinci kontrol |

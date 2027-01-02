@@ -68,6 +68,8 @@ final class Tools {
     void settings() {
         LinearLayout panel = box();
         String old = config.getString("url", DEFAULT);
+        LinearLayout providers=a.row();
+        panel.addView(providers);
         EditText url = field(panel, "OpenAI uyumlu HTTPS adresi", old, 512);
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText model = field(panel, "Model kimliği", config.getString("model", DEFAULT_MODEL), 180);
@@ -78,6 +80,15 @@ final class Tools {
         token.setSaveEnabled(false);
         token.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         if (config.contains("secret")) token.setHint("Kayıtlı anahtarı koru");
+        String router="https://openrouter.ai/api/v1/chat/completions";
+        a.flex(providers,a.action("NVIDIA",Main.PALE,()->{
+            token.setText("");url.setText(DEFAULT);model.setText(DEFAULT_MODEL);
+            token.setHint(old.equals(DEFAULT)&&config.contains("secret")?"Kayıtlı anahtarı koru":"NVIDIA anahtarı");
+        }));
+        a.flex(providers,a.action("OpenRouter",Main.PALE,()->{
+            token.setText("");url.setText(router);model.setText("openrouter/free");
+            token.setHint(old.equals(router)&&config.contains("secret")?"Kayıtlı anahtarı koru":"OpenRouter anahtarı");
+        }));
         TextView info = new TextView(a);
         info.setText("Yalnızca güvendiğiniz bir adres kullanın. Adres değişirse yeni anahtar gerekir. Her gönderim öncesinde onayınız alınır.");
         panel.addView(info);
@@ -362,6 +373,7 @@ final class Tools {
                 .setNegativeButton("Durdur",(d,w)->stop(true)).create();
         }
         void start() {
+            a.log("Çeviri başladı · "+items.size()+" satır");
             dialog.show();
             thread.start();
         }
@@ -401,6 +413,7 @@ final class Tools {
                 if (!Quality.warnings(u).isEmpty()) flagged++;
             }
             if (!drafts.isEmpty()) a.refresh();
+            a.log(status+" · "+drafts.size()+" taslak · "+flagged+" uyarı · "+rejected+" ret");
             a.toast(status+" · "+drafts.size()+" taslak · "+flagged+" uyarı · "+rejected+" biçim hatası atlandı");
         }
         public void run() {

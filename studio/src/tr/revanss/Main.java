@@ -199,7 +199,7 @@ public final class Main extends Activity {
         else if(project.incomplete)add(card,action("Tam arşivi seç",SEA,this::choose),16);
         else if(ready>0||project.merged)add(card,action("APK oluştur   →",SEA,this::confirmGame),16);
         else add(card,label("APK’ya yazılabilir metin bulunamadı.",15,INK,false),12);
-        if(project.incomplete)add(body,label("Bazı parçalar eksik. Çeviri yapabilirsiniz. Kurulum için tüm parçaları içeren arşivi seçin.",15,AMBER,true),12);
+        if(project.incomplete)add(body,label("Tek APK kuruluma hazır değil. Kurulu oyunu seçin veya eksiksiz arşivi açın. Çeviri yapabilirsiniz.",15,AMBER,true),12);
         if(drafts>0)add(body,label("Toplu onay biçim ve uyarıları denetler. Anlam doğruluğunu ayrıca inceleyin.",14,GRAY,false),8);
         if(drafts>0)link("Taslakları incele",()->{query="";filter=2;go(1);});
         link("Çeviri dosyası yükle   ·   TMX / XLIFF",()->pick(IMPORT));
@@ -353,7 +353,25 @@ public final class Main extends Activity {
         }),6);
         d.show();
     }
+    void log(String event){
+        SharedPreferences prefs=getPreferences(0);
+        String time=new java.text.SimpleDateFormat("dd.MM HH:mm:ss",Locale.ROOT).format(new Date());
+        String lines=time+"  "+event.replaceAll("[\\r\\n]"," ")+"\n"+prefs.getString("events","");
+        prefs.edit().putString("events",lines.substring(0,Math.min(12000,lines.length()))).apply();
+    }
+    void logs(){
+        String events=getPreferences(0).getString("events","");
+        TextView text=label(events.isEmpty()?"Henüz işlem yok.":events,14,INK,false);
+        text.setTextIsSelectable(true);pad(text,18,10);
+        ScrollView scroll=new ScrollView(this);scroll.addView(text);
+        new AlertDialog.Builder(this).setTitle("İşlem günlüğü").setView(scroll)
+            .setPositiveButton("Kapat",null)
+            .setNegativeButton("Temizle",(dialog,w)->getPreferences(0).edit().remove("events").apply())
+            .setNeutralButton("Kopyala",(dialog,w)->getSystemService(android.content.ClipboardManager.class)
+                .setPrimaryClip(ClipData.newPlainText("Studio",events))).show();
+    }
     void library() {
+        link("İşlem günlüğü",this::logs);
         heading("Çeviri araçları");
         link("Terim sözlüğü",tools::glossary);
         link("Çeviri belleği",tools::memory);
@@ -412,6 +430,7 @@ public final class Main extends Activity {
             .setPositiveButton("Tamam",null).show();
     }
     <T> void work(String message,boolean cancel,Job<T> task,Done<T> done) {
+        log(message);
         int token=++generation;
         ProgressBar bar=new ProgressBar(this);
         pad(bar,20,20);
@@ -426,18 +445,18 @@ public final class Main extends Activity {
                         if(result instanceof LocalFlow)((LocalFlow)result).close();
                         return;
                     }
-                    dialog.dismiss(); done.accept(result);
+                    dialog.dismiss(); log("Tamamlandı · "+message); done.accept(result);
                 });
             } catch(Exception | LinkageError | OutOfMemoryError | StackOverflowError failure) {
                 Exception e=failure instanceof Exception?(Exception)failure:
                     new IOException(failure instanceof LinkageError?"Android sürümü uyumsuz.":"Bu paketi işlemek için yeterli bellek yok.",failure);
                 runOnUiThread(()->{
                     if(token!=generation||isFinishing())return;
-                    dialog.dismiss(); error(e);
+                    dialog.dismiss(); log("Hata · "+message+" · "+e.getClass().getSimpleName()); error(e);
                 });
             }
         });
-        if(cancel) dialog.getButton(-2).setOnClickListener(v->{generation++; f.cancel(true);dialog.dismiss();});
+        if(cancel) dialog.getButton(-2).setOnClickListener(v->{log("İptal · "+message);generation++; f.cancel(true);dialog.dismiss();});
     }
     void language(Scan s) {
         int index=Arrays.asList(Language.tags).indexOf(s.language);
@@ -528,7 +547,13 @@ public final class Main extends Activity {
                 .setView(panel).setNegativeButton("Kapat",null).show();
             games.setOnItemClickListener((p,v,i,key)->{
                 Installed app=rows.get(i);dialog.dismiss();
-                work(app.count+" APK okunuyor",true,()->inspect(Installed.read(this,app.id),app.name),value->{
+                work(app.count+" APK okunuyor",true,()->inspectInstalled(app),value->{
+                    if(value.warning!=null){
+                        log("Birleştirme başarısız · "+value.warning);
+                        new AlertDialog.Builder(this).setTitle("Yalnızca ana APK açıldı")
+                            .setMessage(value.warning+"\n\nÇeviri ve ZIP aktarımı kullanılabilir. Kurulum paketi oluşturulmadı.")
+                            .setPositiveButton("Tamam",null).show();
+                    } else log("Kurulu oyun · "+app.count+" APK okundu");
                     clearSource();cached=value.src;cacheSha=value.scan.sha;
                     getPreferences(0).edit().putString("installed."+cacheSha,app.id).apply();
                     open(value.scan);checkpoint();
@@ -618,7 +643,25 @@ public final class Main extends Activity {
         if(kind==SIGNED)i.putExtra(Intent.EXTRA_TITLE,"Oyun-TR-"+project.sha.substring(0,8)+".apk");
         try { startActivityForResult(i,kind); } catch(ActivityNotFoundException e){error(e);}
     }
+    Prepared inspectInstalled(Installed app)throws Exception {
+        LocalFlow src;
+        try {src=Installed.read(this,app.id);}
+        catch(IOException failure){
+            if(app.count<2 || Thread.currentThread().isInterrupted())throw failure;
+            File base=new File(getPackageManager().getApplicationInfo(app.id,0).sourceDir);
+            try(InputStream in=new FileInputStream(base)){src=LocalFlow.prepare(in,getCacheDir());}
+            Prepared value=inspect(src,app.name);
+            value.scan.incomplete=true;
+            String reason=failure.getMessage();
+            value.warning=reason!=null && reason.matches("[\\p{L}0-9 ._:·/-]{1,160}") && !reason.contains("/data/")
+                ?reason:"Parçalar birleştirilemedi ("+failure.getClass().getSimpleName()+")";
+            value.scan.summary+="\n"+value.warning;
+            return value;
+        }
+        return inspect(src,app.name);
+    }
     static final class Prepared implements Closeable {
+        String warning;
         final Scan scan;
         final LocalFlow src;
         Prepared(Scan s,LocalFlow f){scan=s;src=f;}

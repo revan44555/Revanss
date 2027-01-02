@@ -1,4 +1,4 @@
-# Revanss Studio 1.7
+# Revanss Studio 1.8
 
 **Android oyunlarını telefonunuzda Türkçeleştirin.** Kurulu bir oyun seçin, çevirileri inceleyin ve ayrı bir imzalı APK kaydedin. Tarama, paketleme ve imzalama cihazda çalışır. Yapay zekâ isteğe bağlıdır.
 
@@ -15,6 +15,12 @@
 
 Uygulama kimliği `tr.revanss`. Deneme imzası derlemeler arasında değişebilir. Projelerinizi silmeden önce çevirilerinizi dışa aktarın.
 
+## Studio 1.8
+
+- **Ayarlar → OpenRouter** adresi ve `openrouter/free` modelini doldurur. Modeli değiştirebilirsiniz. Sağlayıcı değişince yeni API anahtarı gerekir.
+- **Araçlar → İşlem günlüğü** son işlemleri cihazda tutar. Günlüğü kopyalayabilir veya silebilirsiniz.
+- Kurulu oyunun parçaları birleştirilemezse bazı hatalarda yalnızca ana APK çeviri için açılır. Eksik parçalarla imzalı çıktı üretilmez.
+
 ## İlk Türkçe APK’nız
 
 1. **Kurulu oyunu seç** ile oyun adını veya paket kimliğini arayın. Studio, Android’in bildirdiği kurulu APK parçalarını birlikte okur. Tek APK veya eksiksiz APKS, XAPK ve ZIP arşivleri için **Dosyadan aç** seçeneğini kullanın.
@@ -26,7 +32,7 @@ Uygulama kimliği `tr.revanss`. Deneme imzası derlemeler arasında değişebili
 
 ## Destek kapsamı
 
-| İçerik | Studio 1.7 davranışı |
+| İçerik | Studio 1.8 davranışı |
 | --- | --- |
 | Android kaynakları | Desteklenen düz dizelere Türkçe dil kaynağı ekler. |
 | React Native JSON ve Hermes 98 | Tanınan diyalogları geri yazar. Değişiklikler tüm dillerde görünebilir. |
@@ -37,7 +43,7 @@ Kurulu uygulama listesi cihazda kalır. Çevrimiçi çeviride kullanıcı onayı
 
 ## Kaynaktan derleme
 
-Android 8.0 ve üzeri · Paket kimliği `tr.revanss` · Sürüm kodu 8
+Android 8.0 ve üzeri · Paket kimliği `tr.revanss` · Sürüm kodu 9
 
 Linux üzerinde JDK 21, Android SDK Platform 35 ve Build Tools 35.0.0 kurun. `ANDROID_HOME` değişkenini SDK dizinine ayarlayın. [Tüm gereksinimler](studio/README.md)
 

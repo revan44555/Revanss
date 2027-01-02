@@ -150,9 +150,16 @@ final class SplitMerge {
                 base=m;
                 require(z.getEntry(TABLE)!=null,"Ana kaynak tablosu eksik.");
             } else {
-                require(split.matches("config\\.[a-zA-Z0-9_.-]{1,240}") &&
-                        app.hasAttribute("hasCode") && !truth(app,"hasCode") && !app.hasElement(),
-                        "Yalnızca kod içermeyen yapılandırma parçaları destekleniyor.");
+                require(split.matches("config\\.[a-zA-Z0-9_.-]{1,240}"),"Yapılandırma dışı modül: "+split);
+                require(!truth(app,"hasCode"),"Kod içeren modül: "+split);
+                Iterator<ResXmlElement> declarations=app.getElements();
+                while(declarations.hasNext()){
+                    ResXmlElement node=declarations.next();
+                    String key=attr(node,"name");
+                    require("meta-data".equals(node.getName()) && !node.hasElement() &&
+                        (key.startsWith("com.android.vending.") || key.startsWith("com.android.stamp.")),
+                        "Desteklenmeyen bildirim: "+split+" / "+node.getName());
+                }
                 Iterator<ResXmlElement> children=root.getElements();
                 while (children.hasNext()) {
                     String tag=children.next().getName();
@@ -170,7 +177,7 @@ final class SplitMerge {
                 if (path.equals(TABLE)) {
                     require((tableBytes+=e.getSize())<=24*M,"Kaynak tabloları 24 MiB sınırını aşıyor.");
                 } else {
-                    require(split.isEmpty() || !path.endsWith(".dex"),"Ek DEX içeren modül desteklenmiyor.");
+                    require(split.isEmpty() || !path.toLowerCase(Locale.ROOT).endsWith(".dex"),"Ek DEX içeren modül: "+split);
                     require(files.add(path),"Çakışan APK yolu: "+path);
                 }
                 if (!path.startsWith("META-INF/")) content=true;

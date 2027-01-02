@@ -37,6 +37,7 @@ echo 'Native path fixture only' > lib/x86/libfixture.so
 echo 'Unexpected code entry fixture' >classes.dex
 variant() {
   printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="%s" android:versionCode="%s" split="config.%s" android:splitTypes="base__abi"><application android:hasCode="false"/></manifest>' "$2" "$3" "${1/-/_}" > variant/AndroidManifest.xml
+  if [[ "$1" == abi ]]; then sed -i 's|<application android:hasCode="false"/>|<application><meta-data android:name="com.android.vending.derived.apk.id" android:value="1"/></application>|' variant/AndroidManifest.xml; fi
   aapt2 link --manifest variant/AndroidManifest.xml -I "$ANDROID_JAR" -o "raw-$1.apk"
   zip -q "raw-$1.apk" "$4"
 }
