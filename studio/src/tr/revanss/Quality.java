@@ -23,7 +23,7 @@ final class Quality {
     // Bare domains can be playable clues. Exclude trailing sentence punctuation.
     private static final Pattern DOMAIN = Pattern.compile(
         "(?i)(?<![a-z0-9.-])(?:[a-z0-9][a-z0-9-]*+\\.){1,12}(?:com|net|org|io|co|app|dev|edu|gov|info|me|tr|uk|xyz|game)(?![a-z0-9-])");
-    private static final Pattern OTHER_SCRIPT = Pattern.compile("[\\p{IsCyrillic}\\p{IsHan}\\p{IsArabic}]");
+    private static final Pattern OTHER_SCRIPT = Pattern.compile("[\u0400-\u04ff\u0600-\u06ff\u4e00-\u9fff]");
     private static final int MAX = 16384;
 
     static boolean validXml(String value) {
