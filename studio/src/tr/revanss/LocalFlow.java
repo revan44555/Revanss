@@ -8,7 +8,7 @@ import java.util.function.Function;
 final class LocalFlow implements Closeable {
     final File file;
     final boolean merged;
-    private LocalFlow(File file, boolean merged) { this.file=file; this.merged=merged; }
+    LocalFlow(File file, boolean merged) { this.file=file; this.merged=merged; }
     public void close() { file.delete(); }
 
     static LocalFlow prepare(InputStream input, File dir) throws Exception {

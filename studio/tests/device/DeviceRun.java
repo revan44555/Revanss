@@ -17,6 +17,26 @@ public final class DeviceRun extends Instrumentation {
         Bundle result=new Bundle();
         try {
             Context app=getTargetContext();
+            boolean found=false;
+            for(Installed item:Installed.list(app))if(item.id.equals("tr.revanss.installed"))
+                found=item.game && item.count==2;
+            if(!found)throw new AssertionError("Installed game missing");
+            File cached;
+            try(LocalFlow local=Installed.read(app,"tr.revanss.installed")){
+                cached=local.file;
+                if(!local.merged || local.scan().incomplete)throw new AssertionError("Split import");
+                android.content.pm.ApplicationInfo ai=app.getPackageManager()
+                    .getPackageArchiveInfo(cached.getAbsolutePath(),0).applicationInfo;
+                ai.sourceDir=ai.publicSourceDir=cached.getAbsolutePath();
+                Resources resources=app.getPackageManager().getResourcesForApplication(ai);
+                Configuration german=new Configuration(resources.getConfiguration());
+                german.setLocale(Locale.GERMAN);
+                resources.updateConfiguration(german,resources.getDisplayMetrics());
+                int title=resources.getIdentifier("title","string","tr.revanss.installed");
+                if(!"Spielen".equals(resources.getString(title)))throw new AssertionError("Lost split");
+            }
+            if(cached.exists())throw new AssertionError("Cache cleanup");
+            result.putString("installed","IMPORT_OK");
             File input=new File(app.getCacheDir(),"device-test.apk");
             File output=new File(app.getExternalFilesDir(null),"tested.apk");
             try(InputStream in=getContext().getAssets().open("game.apk");

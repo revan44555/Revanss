@@ -16,8 +16,8 @@ import java.util.concurrent.*;
 import java.io.*;
 
 public final class Main extends Activity {
-    static final int INK=0xff102d32, GREEN=0xff007362, SEA=0xff86f4cf, BG=0xfff4f6f3,
-        PALE=0xffdceee7, GRAY=0xff54686b, WHITE=Color.WHITE, AMBER=0xffa34c16;
+    static final int INK=0xfff3f7f6, GREEN=0xff65f4c3, SEA=GREEN, BG=Color.BLACK,
+        PALE=0xff164536, GRAY=0xffa6b5b3, PANEL=0xff15181c, AMBER=0xffffbc79;
     static final int APK=1, IMPORT=2, ZIP=3, SOURCE=4, SIGNED=5;
     static final ExecutorService io = Executors.newSingleThreadExecutor();
     final ArrayList<Unit> visible = new ArrayList<>();
@@ -92,7 +92,7 @@ public final class Main extends Activity {
         return v;
     }
     TextView action(String title,int color,Runnable handler) {
-        TextView v = label(title,14,color==GREEN || color==INK ? WHITE : INK,true);
+        TextView v = label(title,14,color==GREEN ? BG : INK,true);
         v.setGravity(Gravity.CENTER);
         round(v,color,14);
         pad(v,8,10);
@@ -109,19 +109,19 @@ public final class Main extends Activity {
         l.addView(v,p);
     }
     void heading(String title) { add(body,label(title,23,INK,true),12); }
-    void link(String name,Runnable r) { add(body,action(name,WHITE,r),8); }
+    void link(String name,Runnable r) { add(body,action(name,PANEL,r),8); }
     void go(int n) { tab=n; draw(); }
     void draw() {
         root.removeAllViews();
         list=null;
         LinearLayout header=row();
-        header.setBackgroundColor(INK);
+        header.setBackgroundColor(BG);
         pad(header,16,10);
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.logo);
         header.addView(logo,dp(35),dp(35));
-        flex(header,label("  Revanss Studio",19,WHITE,true));
-        header.addView(action("Ayarlar",SEA,tools::settings));
+        flex(header,label("  Revanss Studio",19,INK,true));
+        header.addView(action("Ayarlar",PANEL,tools::settings));
         root.addView(header,-1,-2);
         body=column();
         pad(body,16,8);
@@ -139,11 +139,11 @@ public final class Main extends Activity {
         }
         LinearLayout nav=row();
         pad(nav,6,7);
-        nav.setBackgroundColor(WHITE);
+        nav.setBackgroundColor(PANEL);
         String[] tabs={"Proje","Çeviri","Paket","Araçlar"};
         for(int j=0;j<4;j++) {
             int n=j;
-            TextView button=action(tabs[n],n==tab?PALE:WHITE,()->{
+            TextView button=action(tabs[n],n==tab?PALE:PANEL,()->{
                 if ((n==1||n==2)&&project==null) toast("Önce bir APK seçin.");
                 else go(n);
             });
@@ -158,16 +158,23 @@ public final class Main extends Activity {
         for(Unit u:units) if(u.approved) n++;
         return n;
     }
+    void hero(View view) {
+        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xff17493e,0xff112522,0xff101319});
+        d.setCornerRadius(dp(24));d.setStroke(dp(1),0xff296050);
+        view.setBackground(d);
+    }
     void home() {
         LinearLayout card=column();
-        round(card,INK,22);
+        hero(card);
         pad(card,20,20);
         add(body,card,10);
         add(card,label("CİHAZDA DERLEME    /    TÜRKÇE",12,SEA,true),0);
         if(project==null) {
-            add(card,label("Oyunu Türkçeleştir",26,WHITE,true),12);
-            add(card,label("Tek APK veya tüm parçaları içeren bir APKS, XAPK ya da ZIP seçin.",16,0xffd9e7e2,false),8);
-            add(card,action("Oyun dosyası seç   +",SEA,this::choose),18);
+            add(card,label("Oyunu Türkçeleştir",26,INK,true),12);
+            add(card,label("Oyunu seçin. Studio, telefondaki APK parçalarını bulup birleştirsin.",16,0xffd9e7e2,false),8);
+            add(card,action("Kurulu oyunu seç    →",SEA,this::installed),18);
+            add(card,action("Dosyadan aç   ·   APK / XAPK / ZIP",PANEL,this::choose),8);
             link("Kayıtlı projeleri aç",this::projects);
             heading("Otomatik işlemler");
             step("01","Paketi hazırla","Parçaları doğrula, birleştir ve metinleri bul.");
@@ -180,18 +187,18 @@ public final class Main extends Activity {
         for(Unit u:units)if(u.writable()){
             if(u.approved)ready++;else if(u.target.isEmpty())missing++;else drafts++;
         }
-        add(card,label(project.name,22,WHITE,true),12);
+        add(card,label(project.name,22,INK,true),12);
         ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         bar.setMax(Math.max(1,ready+drafts+missing));
         bar.setProgress(ready);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(SEA));
         add(card,bar,14);
-        add(card,label(ready+" hazır   ·   "+drafts+" taslak   ·   "+missing+" boş",15,WHITE,false),6);
+        add(card,label(ready+" hazır   ·   "+drafts+" taslak   ·   "+missing+" boş",15,INK,false),6);
         if(drafts>0)add(card,action("Taslakları denetle ve onayla",SEA,this::autoApprove),16);
         else if(missing>0)add(card,action("Boş metinleri çevir",SEA,tools::batch),16);
         else if(project.incomplete)add(card,action("Tam arşivi seç",SEA,this::choose),16);
         else if(ready>0||project.merged)add(card,action("APK oluştur   →",SEA,this::confirmGame),16);
-        else add(card,label("APK’ya yazılabilir metin bulunamadı.",15,WHITE,false),12);
+        else add(card,label("APK’ya yazılabilir metin bulunamadı.",15,INK,false),12);
         if(project.incomplete)add(body,label("Bazı parçalar eksik. Çeviri yapabilirsiniz. Kurulum için tüm parçaları içeren arşivi seçin.",15,AMBER,true),12);
         if(drafts>0)add(body,label("Toplu onay biçim ve uyarıları denetler. Anlam doğruluğunu ayrıca inceleyin.",14,GRAY,false),8);
         if(drafts>0)link("Taslakları incele",()->{query="";filter=2;go(1);});
@@ -200,7 +207,8 @@ public final class Main extends Activity {
             add(body,action(ready>0?"Hazır metinlerle APK oluştur":"Tek APK olarak imzala",GREEN,this::confirmGame),8);
         int lang=Math.max(0,Arrays.asList(Language.tags).indexOf(project.language));
         link("Kaynak dil · "+Language.names[lang],()->language(project));
-        add(body,action("Başka oyun seç",PALE,this::choose),14);
+        add(body,action("Kurulu oyunu seç",PALE,this::installed),14);
+        link("Dosyadan aç",this::choose);
         link("Kayıtlı projeler",this::projects);
         link("Tarama ayrıntıları",()->new AlertDialog.Builder(this).setTitle(project.name)
             .setMessage(project.summary+"\n\nSHA-256\n"+project.sha).setPositiveButton("Kapat",null).show());
@@ -208,7 +216,7 @@ public final class Main extends Activity {
     }
     void step(String n,String title,String detail) {
         LinearLayout line=row(), info=column();
-        round(line,WHITE,16);pad(line,14,12);
+        round(line,PANEL,16);pad(line,14,12);
         line.addView(label(n+"    ",17,GREEN,true));
         flex(line,info);
         info.addView(label(title,16,INK,true));
@@ -252,7 +260,7 @@ public final class Main extends Activity {
             public View getView(int position,View recycled,ViewGroup parent){
                 Unit u=getItem(position);
                 LinearLayout card=column();
-                pad(card,14,12); round(card,WHITE,14);
+                pad(card,14,12); round(card,PANEL,14);
                 String status=u.approved?"ONAYLI":u.target.isEmpty()?"BOŞ":"TASLAK";
                 TextView key=label(status+"   /   "+u.origin+"   ·   "+u.key,12,u.approved?GREEN:GRAY,true);
                 key.setSingleLine(); key.setEllipsize(TextUtils.TruncateAt.END);
@@ -364,8 +372,8 @@ public final class Main extends Activity {
         for(Unit u:units) if(u.writable()) {
             if(u.approved)ready++;else if(u.target.isEmpty())missing++;else drafts++;
         }
-        TextView stats=label(ready+" metin APK’ya hazır\n"+drafts+" taslak   ·   "+missing+" çevrilmemiş",17,WHITE,true);
-        round(stats,INK,18); pad(stats,16,18);
+        TextView stats=label(ready+" metin APK’ya hazır\n"+drafts+" taslak   ·   "+missing+" çevrilmemiş",17,INK,true);
+        hero(stats); pad(stats,16,18);
         add(body,stats,16);
         if(project.incomplete) {
             add(body,label("Gerekli APK parçaları eksik. Tam arşivi açıp çevirileri TMX ile aktarın.",15,AMBER,true),10);
@@ -415,6 +423,7 @@ public final class Main extends Activity {
                 runOnUiThread(()->{
                     if(token!=generation||isFinishing()){
                         if(result instanceof Prepared)((Prepared)result).close();
+                        if(result instanceof LocalFlow)((LocalFlow)result).close();
                         return;
                     }
                     dialog.dismiss(); done.accept(result);
@@ -474,9 +483,58 @@ public final class Main extends Activity {
                 if(file.exists()&&!file.delete())throw new IOException("Silinemedi.");
                 return true;
             },ok->{
-                getPreferences(0).edit().remove("last").apply();
+                getPreferences(0).edit().remove("last").remove("installed."+project.sha).apply();
                 clearSource(); project=null; units=new ArrayList<>(); visible.clear(); go(0);
             })).show();
+    }
+    void installed(){
+        work("Kurulu oyunlar aranıyor",true,()->Installed.list(this),items->{
+            if(items.isEmpty()){toast("Başlatılabilir uygulama bulunamadı.");return;}
+            LinearLayout panel=column();pad(panel,18,8);
+            panel.addView(label("Oyunlar önce gösterilir. Yalnızca izinli olduğunuz uygulamaları seçin.",14,GRAY,false));
+            EditText search=new EditText(this);
+            search.setHint("Oyun veya paket adı ara");search.setSingleLine();
+            panel.addView(search);
+            List<Installed> rows=new ArrayList<>(items);
+            ListView games=new ListView(this);
+            panel.addView(games,new LinearLayout.LayoutParams(-1,dp(340)));
+            BaseAdapter adapter=new BaseAdapter(){
+                public int getCount(){return rows.size();}
+                public Installed getItem(int i){return rows.get(i);}
+                public long getItemId(int i){return i;}
+                public View getView(int i,View recycled,ViewGroup parent){
+                    Installed app=getItem(i);
+                    LinearLayout line=row(),text=column();pad(line,2,12);
+                    TextView name=label(app.name,16,INK,true);
+                    name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.END);
+                    text.addView(name);
+                    text.addView(label(app.id,12,GRAY,false));flex(line,text);
+                    line.addView(label("  "+app.count+" APK  ›",13,SEA,true));
+                    return line;
+                }
+            };
+            games.setAdapter(adapter);
+            search.addTextChangedListener(new TextWatcher(){
+                public void beforeTextChanged(CharSequence t,int start,int count,int after){}
+                public void afterTextChanged(Editable t){}
+                public void onTextChanged(CharSequence t,int start,int before,int count){
+                    rows.clear();
+                    for(Installed item:items)if((item.name+" "+item.id).toLowerCase(Locale.ROOT)
+                        .contains(t.toString().trim().toLowerCase(Locale.ROOT)))rows.add(item);
+                    adapter.notifyDataSetChanged();
+                }
+            });
+            AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Cihazdaki oyunlar")
+                .setView(panel).setNegativeButton("Kapat",null).show();
+            games.setOnItemClickListener((p,v,i,key)->{
+                Installed app=rows.get(i);dialog.dismiss();
+                work(app.count+" APK okunuyor",true,()->inspect(Installed.read(this,app.id),app.name),value->{
+                    clearSource();cached=value.src;cacheSha=value.scan.sha;
+                    getPreferences(0).edit().putString("installed."+cacheSha,app.id).apply();
+                    open(value.scan);checkpoint();
+                });
+            });
+        });
     }
     void choose() { pick(APK); }
     private LocalFlow cached;
@@ -498,6 +556,13 @@ public final class Main extends Activity {
             .setMessage(ready+" Türkçe metin eklenecek. "+remaining+" metin değişmeyecek.\n\nFarklı imzalı mevcut oyunun üzerine kurulamaz. Kayıt kaybını önlemek için ayrı bir test cihazı kullanın.")
             .setNegativeButton("Vazgeç",null).setPositiveButton("Oluştur",(d,w)->{
                 if(cached==null||!cached.file.isFile()) {
+                    String id=getPreferences(0).getString("installed."+project.sha,null);
+                    if(id!=null){
+                        work("Kurulu oyun okunuyor",true,()->Installed.read(this,id),src->{
+                            clearSource();cached=src;cacheSha=project.sha;buildGame(null);
+                        });
+                        return;
+                    }
                     toast("Projeyi açtığınız APK veya arşivi tekrar seçin.");
                     pick(SOURCE);
                 } else buildGame(null);
@@ -565,7 +630,9 @@ public final class Main extends Activity {
         try(Cursor c=resolver.query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)) {
             if(c!=null&&c.moveToFirst()&&!c.isNull(0)) name=c.getString(0);
         } catch(RuntimeException ignored){}
-        LocalFlow src=prepare(uri);
+        return inspect(prepare(uri),name);
+    }
+    Prepared inspect(LocalFlow src,String name)throws Exception {
         try {
             Scan s=src.scan();
             s.name=name.substring(0,Math.min(name.length(),100));

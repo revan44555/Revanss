@@ -1,6 +1,12 @@
-# Revanss Studio 1.6
+# Revanss Studio 1.7
 
 Android oyunlarından imzalı Türkçe APK ve çeviri paketi hazırlamak için bağımsız bir Android uygulaması. Android 8.0 ve üstünü destekler. Paket kimliği `tr.revanss` olduğu için eski Revanss ile birlikte kurulabilir. Eski uygulamanın verilerini doğrudan okuyamaz.
+
+## Kurulu oyunu seç
+
+Ana ekranda **Kurulu oyunu seç** düğmesine dokunun. Oyunlar önce listelenir. Oyun kategorisi belirtilmeyen uygulamaları ad veya paket kimliği ile arayabilirsiniz. Android’in bu profilde gösterdiği başlatılabilir uygulamalar listelenir. Liste cihaz dışına gönderilmez.
+
+Studio seçilen oyunun ana APK’sını ve Android’in bildirdiği tüm kurulu APK parçalarını okur. Uygun parçalar özel önbellekte birleştirilir. Cihaza indirilmemiş parçalar, OBB dosyaları ve oyun kayıtları alınmaz. Dinamik özellik modülleri desteklenmez. Oyun güncellendiyse yeniden seçin. İmzalanmış çıktıyı **Paket** bölümünden ayrı kaydedin. Farklı imzalı bir oyunun üstüne kurulum yapılamaz. Kayıtlarınızı korumak için ayrı bir cihaz kullanın.
 
 ## React Native ve Hermes
 
@@ -10,7 +16,7 @@ Aynı APK’yı yeniden seçerek önceki projeye yeni tarama sonuçlarını ekle
 
 ## İlk proje
 
-1. **Oyun dosyası seç** ile tek APK veya eksiksiz APKS, XAPK ya da ZIP arşivi açın. Uygulama uygun parçaları birleştirir, metinleri bulur, kaynak dili tahmin eder ve bellekteki tam eşleşmeleri taslaklara aktarır. Kaynak dilini kontrol edin.
+1. **Dosyadan aç** ile tek APK veya eksiksiz APKS, XAPK ya da ZIP arşivi açın. Uygulama uygun parçaları birleştirir, metinleri bulur, kaynak dili tahmin eder ve bellekteki tam eşleşmeleri taslaklara aktarır. Kaynak dilini kontrol edin.
 2. **Çeviri dosyası yükle** ile TMX veya XLIFF dosyası seçin ya da **Boş metinleri çevir** üzerinden isteğe bağlı yapay zekâyı kullanın. Elle düzenleme için **Çeviri** sekmesini açın.
 3. **Taslakları denetle ve onayla** ile biçim hatası ve uyarı bulunmayan uygun satırları topluca onaylayın. Tek sözcüklü veya teknik görünümlü bazı Hermes satırları taslak kalır. Bu denetim anlam doğruluğunu ölçmez. Taslakları ve önemli diyalogları elle inceleyin.
 4. **Paket** sekmesinde imzalı APK oluşturun. Birleştirilmiş arşivde onaylı metin yoksa yalnızca birleştirme ve imzalama da yapılabilir. [Destek, imza ve kurulum](OYUN.md).

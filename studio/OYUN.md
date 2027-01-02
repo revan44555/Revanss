@@ -2,7 +2,7 @@
 
 ## Telefonda
 
-1. Android 8 veya üstünde Studio 1.6 uygulamasını açın. **Oyun dosyası seç** ile izinli oyunu seçin. Bölünmüş oyunlarda ana APK ve yapılandırma parçaları aynı arşivde olmalı.
+1. Android 8 veya üstünde Studio 1.7 uygulamasını açın. **Kurulu oyunu seç** veya **Dosyadan aç** ile izinli oyunu seçin. Bölünmüş oyunlarda ana APK ve yapılandırma parçaları aynı arşivde olmalı.
 2. Kaynak dili kontrol edin. TMX veya XLIFF aktarın, oyun metinlerini düzenleyin ya da çevrimiçi çeviriye izin verin. **Taslakları denetle ve onayla** ile toplu denetimi çalıştırın. Kalanları **Taslakları incele** ekranında kontrol edin.
 3. **Paket** sekmesinde imzalanacak çeviri sayısını kontrol edin. Çevrilmeyen ve taslak kalan satırlar özgün hâliyle korunur. Uygun arşivlerde hiç çeviri eklemeden de tek APK oluşturabilirsiniz.
 4. Uygulama yeniden açıldıysa özgün APK’yı yeniden seçmeniz istenebilir. SHA-256 özeti farklıysa işlem durur. Çıktı doğrulandıktan sonra Android dosya seçicisinden **yeni bir dosya** kaydedin.
