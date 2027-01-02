@@ -22,7 +22,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 final class Tools {
     private final Main a;
     private final SharedPreferences config, terms, history;
-    private static final String DEFAULT = "https://openrouter.ai/api/v1/chat/completions";
+    private static final String DEFAULT = "https://integrate.api.nvidia.com/v1/chat/completions";
+    private static final String DEFAULT_MODEL = "qwen/qwen4-35b-a3b";
     private static final String ALIAS = "revanss.chat";
     private Job current;
 
@@ -69,8 +70,8 @@ final class Tools {
         String old = config.getString("url", DEFAULT);
         EditText url = field(panel, "OpenAI uyumlu HTTPS adresi", old, 512);
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        EditText model = field(panel, "Model kimliği", config.getString("model", ""), 180);
-        model.setHint("ör. openai/gpt-4o-mini");
+        EditText model = field(panel, "Model kimliği", config.getString("model", DEFAULT_MODEL), 180);
+        model.setHint(DEFAULT_MODEL);
         model.setSingleLine(true);
         EditText token = field(panel, "API anahtarı", "", 2048);
         token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -309,7 +310,7 @@ final class Tools {
     private void confirm(List<Unit> items) {
         if (!config.contains("secret")) { settings(); return; }
         String endpoint = config.getString("url", DEFAULT);
-        String model = config.getString("model", "");
+        String model = config.getString("model", DEFAULT_MODEL);
         LinearLayout panel=box();
         TextView info=new TextView(a);
         info.setText(endpoint+"\n"+model+"\n\n"+items.size()+" metin, dil kodu ve ilgili sözlük terimleri gönderilecek. "+
@@ -317,7 +318,8 @@ final class Tools {
         panel.addView(info);
         CheckBox context=new CheckBox(a), review=new CheckBox(a);
         context.setText("Bağlam ekle • Aynı JSON konuşmasından kısa kaynak satırları ve aynı kaynaktan ilgili onaylı örnekler de gönderilir.");
-        review.setText("İkinci kontrol • İlk yanıtı da gönderir. En fazla "+(items.size()*2)+" istek yapılır.");
+        review.setChecked(true);
+        review.setText("Yalnızca şüpheli çevirileri yeniden kontrol et • Hata veya uyarı varsa ilk yanıt da gönderilir. En fazla "+(items.size()*2)+" istek yapılır.");
         EditText note=field(panel,"Sahne ve üslup notu (isteğe bağlı, bu grupla gönderilir)","",480);
         note.setHint("Ör. İki kardeş tartışıyor. Birbirlerine sen diyorlar.");
         panel.addView(context);
@@ -430,7 +432,7 @@ final class Tools {
             JSONArray messages=new JSONArray().put(new JSONObject().put("role","system").put("content",system))
                 .put(new JSONObject().put("role","user").put("content",new JSONObject(input).toString()));
             byte[] body=new JSONObject().put("model",model).put("messages",messages)
-                .put("max_tokens",2048).toString().getBytes(UTF_8);
+                .put("stream",false).put("max_tokens",2048).toString().getBytes(UTF_8);
             HttpsURLConnection c=(HttpsURLConnection)new URL(endpoint).openConnection();
             connection=c;
             try {

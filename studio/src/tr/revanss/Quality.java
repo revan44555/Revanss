@@ -20,6 +20,10 @@ final class Quality {
     private static final Pattern ENGLISH = Pattern.compile("(?i)\\b(the|you|your|they|that|this|with|from|have|were|would|could|should)\\b");
     private static final Pattern COMPOUND = Pattern.compile("(?i)\\b[a-z]{2,}+-[a-z]{4,}+\\b");
     private static final Pattern NAME_AT_END = Pattern.compile("(?:, +|\\b(?:my|your|our|his|her|their) [a-z]++ +|\\b(?:decided|thanks|sorry|okay|listen|wait|right|help|again|please|now|sir|here|there|you) +)([A-Z][a-z]{2,}+)[.!?](?:\\s|$)");
+    // Bare domains can be playable clues. Exclude trailing sentence punctuation.
+    private static final Pattern DOMAIN = Pattern.compile(
+        "(?i)(?<![a-z0-9.-])(?:[a-z0-9][a-z0-9-]*+\\.){1,12}(?:com|net|org|io|co|app|dev|edu|gov|info|me|tr|uk|xyz|game)(?![a-z0-9-])");
+    private static final Pattern OTHER_SCRIPT = Pattern.compile("[\\p{IsCyrillic}\\p{IsHan}\\p{IsArabic}]");
     private static final int MAX = 16384;
 
     static boolean validXml(String value) {
@@ -62,6 +66,7 @@ final class Quality {
         List<String> list = new ArrayList<>();
         if (!validXml(a) || !validXml(b)) list.add("Geçersiz XML karakteri");
         if (differs(FORMAT,a,b) || differs(ARG,a,b) || differs(BRACES,a,b)) list.add("Yer tutucular uyuşmuyor");
+        if (differs(DOMAIN,a,b)) list.add("Alan adı değişti");
         if (differs(TAG,a,b)) list.add("Etiketler veya sıraları değişti");
         if (!margin(a,true).equals(margin(b,true)) || !margin(a,false).equals(margin(b,false)))
             list.add("Başta veya sonda boşluk değişti");
@@ -73,6 +78,8 @@ final class Quality {
         List<String> list = new ArrayList<>();
         String a=u.source, b=u.target;
         if (b==null || b.isEmpty() || b.length()>MAX || a.length()>MAX) return list;
+        if (OTHER_SCRIPT.matcher(b).find() && !OTHER_SCRIPT.matcher(a).find())
+            list.add("Çeviride beklenmeyen alfabe");
         if (a.equalsIgnoreCase(b)) list.add("Kaynakla aynı");
         if (b.length() > 1.6*a.length()+4) list.add("Ekrana sığmayabilir");
         if (b.length()*4 < a.length()) list.add("Çeviri çok kısa");

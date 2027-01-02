@@ -165,11 +165,12 @@ final class Scanner {
 
     private static final String BUNDLE="assets/index.android.bundle";
     private static final Pattern TECH=Pattern.compile(
-        "://|www[.]|[\\\\{}<>_=|^]|^[mM] *[-.0-9]|[A-Za-z0-9]{28}|[a-z][A-Z][a-z]+[A-Z]|"+
+        "://|www[.]|[\\\\{}<>=]|^[mM] *[-.0-9]|[A-Za-z0-9]{28}|[a-z][A-Z][a-z]+[A-Z]|"+
         "ReactNative|node_modules|Exception:|TypeError|Warning:|undefined|console[.]|"+
         "\\b(function|const|instanceof|NativeModule|ViewManager|ArrayBuffer|localhost)\\b");
+    private static final Pattern HANDLE=Pattern.compile("\\b(?:[A-Za-z]+_[0-9][0-9_]*|[A-Z]+(?:_[A-Z]+)+)\\b");
     private static final Pattern SHORT=Pattern.compile(
-        "[A-Za-z]{2,20}[!?.…,]+|Okay|Nah|Hello|Wait|Sure|Hey|Fine|Stop|Hi|Thanks|What|Why|"+
+        "(?i)[A-Za-z]{2,20}[!?.…,]+|Mom|Dad|Back|Enough|How|Okay|Nah|Hello|Wait|Sure|Hey|Fine|Stop|Hi|Thanks|What|Why|"+
         "Who|When|Yes|No|Bye|Please|Hmm|Sorry|Listen|Good|Really|Welcome|Help|Look|Right|"+
         "Nothing|Continue|Goodbye|Cool|Maybe|Alright|Damn|Nice|Wow|Great|Agreed|Absolutely|"+
         "Never|Exactly|Definitely|True|Yup|Yeah|Goodnight|Relax|Perfect|Seriously|Oh|Indeed|"+
@@ -178,7 +179,9 @@ final class Scanner {
         "Love|Goodluck|Forget|Promise|OK");
     private static boolean sentence(String text) {
         String s=text.trim();
-        if(s.length()<2 || s.length()>6000 || !Quality.validXml(text) || TECH.matcher(s).find()) return false;
+        if(s.length()<2 || s.length()>12000 || !Quality.validXml(text) || TECH.matcher(s).find()) return false;
+        // Keep handles such as player_42 inside narrative text, but skip code constants.
+        if(s.contains("_") && !HANDLE.matcher(s).find()) return false;
         if(!s.contains(" ") && !SHORT.matcher(s).matches()) return false;
         int letters=0;
         for(int i=0;i<s.length();i++) if(Character.isLetter(s.charAt(i))) letters++;
@@ -187,6 +190,9 @@ final class Scanner {
     private void addStory(List<Unit> rows,boolean hermes) {
         for(Unit u:rows) {
             check();
+            // Some story scripts use vertical tabs for line breaks. XML cannot carry U+000B.
+            if(hermes && u.source.indexOf('\u000b')>=0)
+                u=new Unit(u.key,u.source.replace('\u000b','\n'),u.origin);
             if(hermes && !sentence(u.source)) continue;
             if(storyRows>=25000 || storyChars+u.source.length()>2000000) { skipped++; break; }
             result.units.add(u);

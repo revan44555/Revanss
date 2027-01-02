@@ -53,6 +53,33 @@ public final class TranslationTest {
         assert !flags("Are you there?","Orada mısın").isEmpty();
         assert !flags("Go\nnow","Şimdi git").isEmpty();
         assert flags("Where are you?","Neredesin?").isEmpty();
+        calls.set(0);
+        Translation.Provider clean=(s,i)->{
+            assert calls.incrementAndGet()==1;
+            return "{name} nerede?";
+        };
+        assert task.run(clean,true).equals(result) && calls.get()==1;
+        calls.set(0);
+        Translation.Provider suspicious=(s,i)->{
+            calls.incrementAndGet();
+            if(!i.containsKey("draft")) return "{name} nerede";
+            assert i.get("checks").toString().contains("Soru");
+            return "{name} nerede?";
+        };
+        assert task.run(suspicious,true).equals(result) && calls.get()==2;
+        calls.set(0);
+        assert task.run(suspicious,false).equals("  {name} nerede ") && calls.get()==1;
+        assert task.run((s,i)->i.containsKey("draft")?"{name} kim":"{name} nerede",true)
+            .equals("  {name} nerede ");
+        assert task.run((s,i)->i.containsKey("draft")?"Nerede?":"{name} nerede",true)
+            .equals("  {name} nerede ");
+        Translation url=new Translation(row("/text","Open clues.example.net."),all,"en","",false);
+        assert url.run((s,i)->"ipuçları.net adresini aç.",false)==null;
+        assert url.run((s,i)->i.containsKey("draft")?"clues.example.net’i aç.":"ipuçları.net adresini aç.",true)
+            .equals("clues.example.net’i aç.");
+        assert !flags("Hi there","Merhaba有效").isEmpty();
+        assert flags("Good evening","İyi akşamlar").isEmpty();
+        assert url.run((s,i)->"clues.example.net adresine git.",false)!=null;
         System.out.println("TranslationTest OK");
     }
 }
