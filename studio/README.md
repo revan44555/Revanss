@@ -1,4 +1,4 @@
-# Revanss Studio 1.8
+# Revanss Studio 1.9
 
 Android oyunlarından imzalı Türkçe APK ve çeviri paketi hazırlamak için bağımsız bir Android uygulaması. Android 8.0 ve üstünü destekler. Paket kimliği `tr.revanss`.
 
@@ -6,7 +6,7 @@ Android oyunlarından imzalı Türkçe APK ve çeviri paketi hazırlamak için b
 
 Ana ekranda **Kurulu oyunu seç** düğmesine dokunun. Oyunlar önce listelenir. Oyun kategorisi belirtilmeyen uygulamaları ad veya paket kimliği ile arayabilirsiniz. Android’in bu profilde gösterdiği başlatılabilir uygulamalar listelenir. Liste cihaz dışına gönderilmez.
 
-Studio seçilen oyunun ana APK’sını ve Android’in bildirdiği tüm kurulu APK parçalarını okur. Uygun parçalar özel önbellekte birleştirilir. Cihaza indirilmemiş parçalar, OBB dosyaları ve oyun kayıtları alınmaz. Dinamik özellik modülleri desteklenmez. Oyun güncellendiyse yeniden seçin. İmzalanmış çıktıyı **Paket** bölümünden ayrı kaydedin. Farklı imzalı bir oyunun üstüne kurulum yapılamaz. Kayıtlarınızı korumak için ayrı bir cihaz kullanın.
+Studio seçilen oyunun ana APK’sını ve Android’in bildirdiği tüm kurulu APK parçalarını okur. Uygun parçalar özel önbellekte birleştirilir. Cihaza indirilmemiş parçalar, OBB dosyaları ve oyun kayıtları alınmaz. Uyumlu özellik modülleri birleştirilir. Orijinal APK parçalarını kaydet seçeneği, kurulu dosyaları imzalarını koruyarak ZIP içine yazar. Oyun güncellendiyse yeniden seçin. İmzalanmış çıktıyı **Paket** bölümünden ayrı kaydedin. Farklı imzalı bir oyunun üstüne kurulum yapılamaz. Kayıtlarınızı korumak için ayrı bir cihaz kullanın.
 
 ## React Native ve Hermes
 

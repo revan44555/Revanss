@@ -53,7 +53,7 @@ public final class DeviceRun extends Instrumentation {
             GameTest.translate(project,getContext().getAssets().open("translations.tsv"));
             Store.save(app.getCacheDir(),project);
             Scan loaded=Store.load(new File(app.getCacheDir(),project.sha+".rvs"));
-            GameBuild.build(input,output,loaded,DeviceKey.get(loaded.sha));
+            GameBuild.build(input,output,loaded,DeviceKey.get("fixture.garden"));
             android.content.pm.ApplicationInfo info=app.getPackageManager()
                 .getPackageArchiveInfo(output.getAbsolutePath(),0).applicationInfo;
             info.sourceDir=info.publicSourceDir=output.getAbsolutePath();
@@ -73,7 +73,7 @@ public final class DeviceRun extends Instrumentation {
                 for(Unit u:merged.units)if(u.key.equals("title"))u.target="Oyuna başla";
                 if(LocalFlow.approveClean(merged)!=1)throw new AssertionError("Automatic approval failed");
                 File single=new File(app.getExternalFilesDir(null),"merged.apk");
-                src.build(single,merged,DeviceKey.get(merged.sha));
+                src.build(single,merged,DeviceKey.get("fixture.merged"));
                 android.content.pm.ApplicationInfo item=app.getPackageManager()
                     .getPackageArchiveInfo(single.getAbsolutePath(),0).applicationInfo;
                 item.sourceDir=item.publicSourceDir=single.getAbsolutePath();

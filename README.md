@@ -1,4 +1,4 @@
-# Revanss Studio 1.8
+# Revanss Studio 1.9
 
 **Android oyunlarını telefonunuzda Türkçeleştirin.** Kurulu bir oyun seçin, çevirileri inceleyin ve ayrı bir imzalı APK kaydedin. Tarama, paketleme ve imzalama cihazda çalışır. Yapay zekâ isteğe bağlıdır.
 
@@ -14,6 +14,12 @@
 [GitHub Actions](https://github.com/revan44555/Revanss/actions/workflows/revanss-android-verification.yml) sayfasında en yeni başarılı `main` çalışmasını açın. **Artifacts → Revanss-Studio** arşivini indirip içindeki **Revanss-Studio.apk** dosyasını kurun. Çıktılar 7 gün saklanır.
 
 Uygulama kimliği `tr.revanss`. Deneme imzası derlemeler arasında değişebilir. Projelerinizi silmeden önce çevirilerinizi dışa aktarın.
+
+## Studio 1.9
+
+Kurulu oyunlarda **Orijinal APK parçalarını kaydet** seçeneği ana APK ve kurulu modülleri tek ZIP dosyasına yazar. Bu arşiv yedektir ve Türkçe çeviri içermez.
+
+Studio uyumlu özellik modüllerini ve bunların yapılandırmalarını tek APK’ya ekler. Ek Android bileşenleri, ayrı sınıf yükleyicileri, çakışan sınıflar veya eksik bağımlılıklar varsa birleştirme durur.
 
 ## Studio 1.8
 
@@ -32,18 +38,18 @@ Uygulama kimliği `tr.revanss`. Deneme imzası derlemeler arasında değişebili
 
 ## Destek kapsamı
 
-| İçerik | Studio 1.8 davranışı |
+| İçerik | Studio 1.9 davranışı |
 | --- | --- |
 | Android kaynakları | Desteklenen düz dizelere Türkçe dil kaynağı ekler. |
 | React Native JSON ve Hermes 98 | Tanınan diyalogları geri yazar. Değişiklikler tüm dillerde görünebilir. |
 | Bölünmüş APK | Aynı sürüm ve sertifikaya sahip ana APK ile uyumlu yapılandırma parçalarını birleştirir. En fazla 32 APK ve toplam 512 MiB desteklenir. |
-| Harici oyun verileri | Eksik parçalar indirilmez. OBB, dinamik özellik modülleri ve Unity veya Unreal’a özgü arşivlere yazma desteklenmez. |
+| Harici oyun verileri | Eksik parçalar indirilmez. OBB ve Unity veya Unreal’a özgü arşivlere yazma desteklenmez. |
 
 Kurulu uygulama listesi cihazda kalır. Çevrimiçi çeviride kullanıcı onayıyla seçilen metinler ve ilgili bağlam sağlayıcıya gönderilir. [Veri paylaşımı ve kalite kontrolleri](studio/translation.md)
 
 ## Kaynaktan derleme
 
-Android 8.0 ve üzeri · Paket kimliği `tr.revanss` · Sürüm kodu 9
+Android 8.0 ve üzeri · Paket kimliği `tr.revanss` · Sürüm kodu 10
 
 Linux üzerinde JDK 21, Android SDK Platform 35 ve Build Tools 35.0.0 kurun. `ANDROID_HOME` değişkenini SDK dizinine ayarlayın. [Tüm gereksinimler](studio/README.md)
 

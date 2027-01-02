@@ -43,6 +43,7 @@ run_test GameTest build/local.p12 "$work/story.apk"
 run_test BuildIntegrationTest build/local.p12 "$work"
 run_test LocalFlowTest
 CORE_CLASSES="$work/classes" bash tests/splits.sh
+bash tests/code-module.sh
 zipalign -c -P 16 4 build/game-tr.apk
 apksigner verify -v build/game-tr.apk
 aapt2 dump resources build/game-tr.apk > "$work/game-table"

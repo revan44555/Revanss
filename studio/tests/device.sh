@@ -19,6 +19,7 @@ adb install -r build/revanss.apk
 adb install -r build/instrument.apk
 bash tests/installed.sh
 adb shell am instrument -w tr.revanss.test/tr.revanss.DeviceRun | tee "$tmp/run.log"
+grep -q IMPORT_OK "$tmp/run.log"
 grep -q BUILD_OK "$tmp/run.log"
 adb pull /sdcard/Android/data/tr.revanss/files/merged.apk build/device-merged.apk
 apksigner verify --verbose build/device-merged.apk

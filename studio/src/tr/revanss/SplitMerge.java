@@ -14,7 +14,7 @@ import java.util.concurrent.CancellationException;
 import java.util.regex.Pattern;
 import java.util.zip.*;
 
-/** Merge a signed base and its compatible code-free feature and configuration APKs. */
+/** Merge a signed base and its compatible feature and configuration APKs. */
 final class SplitMerge {
     private static final int M=1048576;
     private static final String MANIFEST="AndroidManifest.xml", TABLE="resources.arsc";
@@ -22,6 +22,8 @@ final class SplitMerge {
         "(?i)META-INF/(?:MANIFEST\\.MF|[^/]+\\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)|stamp-cert-sha256");
     private final Map<String,File> parts=new TreeMap<>();
     private final Set<String> required=new TreeSet<>(), supplied=new TreeSet<>();
+    private final Set<File> codeModules=new HashSet<>();
+    private final Map<File,Map<String,String>> dexPaths=new HashMap<>();
     private final Set<String> features=new HashSet<>(), parents=new TreeSet<>();
     private final Set<String> files=new HashSet<>();
     private Set<X509Certificate> signers;
@@ -103,6 +105,7 @@ final class SplitMerge {
             require(merger.base!=null,"Ana APK eksik.");
             merger.parents.removeAll(merger.features);
             if(!merger.parents.isEmpty())throw new IOException("Eksik üst modül: "+merger.parents.iterator().next());
+            if(!merger.codeModules.isEmpty())merger.planDex();
             merger.required.removeAll(merger.supplied);
             require(merger.required.isEmpty(),"Zorunlu parçalar eksik: "+merger.required);
             File tmp=File.createTempFile("merge-", ".apk",dest.getParentFile());
@@ -168,7 +171,10 @@ final class SplitMerge {
                 require(feature || suffix.matches("config\\.[a-zA-Z0-9_.-]{1,240}"),"Yapılandırma dışı modül: "+split);
                 require(!app.hasAttribute("name") && !app.hasAttribute("appComponentFactory") &&
                         !app.hasAttribute("classLoader"),"Özel uygulama sınıfı: "+split);
-                require(!truth(app,"hasCode"),"Kod içeren modül: "+split);
+                if(truth(app,"hasCode") || (feature && !app.hasAttribute("hasCode") && z.getEntry("classes.dex")!=null)){
+                    require(feature,"Yapılandırma parçasında kod: "+split);
+                    codeModules.add(f);
+                }
                 Iterator<ResXmlElement> declarations=app.getElements();
                 while(declarations.hasNext()){
                     ResXmlElement node=declarations.next();
@@ -194,7 +200,12 @@ final class SplitMerge {
                 if (path.equals(TABLE)) {
                     require((tableBytes+=e.getSize())<=24*M,"Kaynak tabloları 24 MiB sınırını aşıyor.");
                 } else {
-                    require(split.isEmpty() || !path.toLowerCase(Locale.ROOT).endsWith(".dex"),"Ek DEX içeren modül: "+split);
+                    if(split.isEmpty() && path.matches("classes[0-9]*[.]dex"))require(dexName(path),"Geçersiz DEX sırası.");
+                    if(!split.isEmpty() && path.toLowerCase(Locale.ROOT).endsWith(".dex")){
+                        require(codeModules.contains(f) && dexName(path),"Ek DEX içeren modül: "+split);
+                        content=true;
+                        continue;
+                    }
                     require(files.add(path),"Çakışan APK yolu: "+path);
                 }
                 if (!path.startsWith("META-INF/")) content=true;
@@ -263,6 +274,71 @@ final class SplitMerge {
         else table.merge(next);
     }
 
+    private static boolean dexName(String path) {
+        return path.matches("classes(?:[2-9]|[1-9][0-9]{1,2})?\\.dex");
+    }
+
+    // Preserve the base class path. Append declared code-only modules in stable
+    // order, without modifying instructions or executing any input code.
+    private void planDex() throws Exception {
+        require(!truth(base.getManifestElement(),"isolatedSplits"),"Yalıtılmış modül sınıfları birleştirilemez.");
+        ResXmlElement app=base.getApplicationElement();
+        require(!app.hasAttribute("hasCode") || truth(app,"hasCode"),"Ana uygulamada kod desteği kapalı.");
+        Set<String> classes=new HashSet<>();
+        int next=1;
+        for(Map.Entry<String,File> part:parts.entrySet()){
+            File file=part.getValue();
+            boolean main=part.getKey().isEmpty();
+            if(!main && !codeModules.contains(file))continue;
+            try(ZipFile z=new ZipFile(file)){
+                int count=0;
+                for(Enumeration<? extends ZipEntry> it=z.entries();it.hasMoreElements();){
+                    String name=it.nextElement().getName();
+                    if(dexName(name))count++;
+                }
+                require(count>0 && next+count<=101,"DEX sayısı uygun değil: "+part.getKey());
+                Map<String,String> mapping=new HashMap<>();
+                for(int i=1;i<=count;i++,next++){
+                    String src=i==1?"classes.dex":"classes"+i+".dex";
+                    require(z.getEntry(src)!=null,"Eksik DEX: "+part.getKey()+" / "+src);
+                    checkClasses(read(z,src,32*M),classes);
+                    if(!main)mapping.put(src,"classes"+next+".dex");
+                }
+                if(!main)dexPaths.put(file,mapping);
+            }
+        }
+    }
+
+    private static void checkClasses(byte[] bytes,Set<String> seen)throws IOException{
+        java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        require(bytes.length>=112 && b.getInt(0)==0x0a786564 && b.getInt(32)==bytes.length &&
+            b.getInt(36)==112 && b.getInt(40)==0x12345678,"Geçersiz DEX başlığı.");
+        java.util.zip.Adler32 crc=new java.util.zip.Adler32();
+        crc.update(bytes,12,bytes.length-12);
+        require((int)crc.getValue()==b.getInt(8),"DEX sağlaması hatalı.");
+        int strings=b.getInt(56),sp=b.getInt(60),types=b.getInt(64),tp=b.getInt(68);
+        int count=b.getInt(96),cp=b.getInt(100);
+        require(strings>=0 && sp>=0 && sp+4L*strings<=bytes.length && types>=0 && tp>=0 &&
+            tp+4L*types<=bytes.length && count>=0 && cp>=0 && cp+32L*count<=bytes.length &&
+            count<=200000-seen.size(),"Geçersiz DEX tablosu.");
+        for(int i=0;i<count;i++){
+            Scanner.check();
+            int type=b.getInt(cp+32*i);
+            require(type>=0 && type<types,"DEX sınıf dizini hatalı.");
+            int str=b.getInt(tp+4*type);
+            require(str>=0 && str<strings,"DEX metin dizini hatalı.");
+            int pos=b.getInt(sp+4*str);
+            require(pos>=0 && pos<bytes.length-5,"DEX metin konumu hatalı.");
+            for(int n=0;n<5 && bytes[pos++]<0;n++)require(n<4,"DEX uzunluğu hatalı.");
+            int end=pos;
+            while(end<bytes.length && bytes[end]!=0 && end-pos<=2048)end++;
+            require(end<bytes.length && bytes[end]==0 && end-pos>=3 && bytes[pos]=='L' &&
+                bytes[end-1]==';',"Geçersiz DEX sınıf adı.");
+            require(seen.add(new String(bytes,pos,end-pos,java.nio.charset.StandardCharsets.ISO_8859_1)),
+                "Modüllerde yinelenen DEX sınıfı.");
+        }
+    }
+
     private void write(File output) throws Exception {
         try (ZipOutputStream out=new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(output)))) {
             put(out,MANIFEST,manifest());
@@ -277,6 +353,7 @@ final class SplitMerge {
                         String name=e.getName();
                         if (e.isDirectory() || name.equals(TABLE) || name.equals(MANIFEST)
                                 || SIGNATURE.matcher(name).matches()) continue;
+                        if(dexPaths.containsKey(f))name=dexPaths.get(f).getOrDefault(name,name);
                         begin(out,name,e.getMethod(),e.getSize(),e.getCrc());
                         copy(z,e,out);
                         out.closeEntry();
