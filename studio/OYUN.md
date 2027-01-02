@@ -2,7 +2,7 @@
 
 ## Telefonda
 
-1. Revanss Studio 1.3’ü Android 8 veya üstü bir cihaza kurun. İzinli olduğunuz bağımsız oyun APK’sını **Proje → APK seç** ile açın. Kaynak dili doğrulayın.
+1. Revanss Studio 1.4’ü Android 8 veya üstü bir cihaza kurun. İzinli olduğunuz bağımsız oyun APK’sını **Proje → APK seç** ile açın. Kaynak dili doğrulayın.
 2. **Çeviri** ekranında **Android kaynakları** veya **React Native JSON** filtresini seçin. Çevirileri elle girin, belleği kullanın veya isteğe bağlı yapay zekâ ile taslak oluşturun. Kaynakla karşılaştırıp her doğru satır için **Onayla ve belleğe ekle** seçeneğine dokunun.
 3. Son Android metnini onaylayınca APK oluşturma penceresi açılır. Kısmi çeviri için **Paket → İmzalı APK oluştur** seçeneğini kullanın. Onaylı metin sayısını kontrol edip **Oluştur** düğmesine dokunun.
 4. Uygulama yeniden açıldıysa özgün APK’yı yeniden seçmeniz istenebilir. SHA-256 özeti farklıysa işlem durur. Çıktı doğrulandıktan sonra Android dosya seçicisinden **yeni bir dosya** kaydedin.

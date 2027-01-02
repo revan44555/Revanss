@@ -7,10 +7,11 @@ export PATH="$BT:$PATH"
 ./build.sh
 work=$(mktemp -d build/test-XXXXXXXX)
 mkdir -p "$work"/{values,values-tr}
-javac -encoding UTF-8 --release 8 -Xlint:-options -cp build/apksig.jar -d "$work/classes" src/tr/revanss/{AndroidData,Scanner,Hermes,ReactText,TextFiles,Scan,Unit,Store,Quality,MemoryReader,Export,Terminology,Language,Localize,Repack,GameBuild}.java tests/*.java
+javac -encoding UTF-8 --release 8 -Xlint:-options -cp build/apksig.jar -d "$work/classes" src/tr/revanss/{AndroidData,Scanner,Hermes,ReactText,TextFiles,Scan,Unit,Store,Quality,Translation,MemoryReader,Export,Terminology,Language,Localize,Repack,GameBuild}.java tests/*.java
 run_test() { java -ea -cp "build/apksig.jar:$work/classes" "tr.revanss.$@"; }
 run_test ScannerTest build/revanss.apk
 run_test TerminologyTest
+run_test TranslationTest
 run_test HermesTest
 run_test ReactTextTest
 run_test ExportTest "$work/values-tr/check.xml"

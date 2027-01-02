@@ -1,5 +1,22 @@
 # Çeviri iş akışı
 
+## Bağlam ve ikinci kontrol
+
+Bir satırı açın ve **Çeviri önerisi al** seçeneğini kullanın. Sahne ve üslup notu yalnızca o işlemde gönderilir. Örneğin iki kardeşin tartıştığını ve birbirlerine sen dediklerini yazabilirsiniz. Toplu işlemde not bütün gruba uygulanır. Farklı sahneleri içeren gruplara tek karakterin özelliklerini vermeyin.
+
+- **Bağlam ekle** seçeneği varsayılan olarak kapalıdır. Açtığınızda desteklenen JSON seçimleri için bağlı soru, numaralı metinler için aynı gruptaki en yakın önceki ve sonraki satırlar eklenebilir. Komşu seçenekler konuşma sırası olarak kullanılmaz. Kaynak başına sınır 300 karakterdir. Eşleşen onaylı Türkçe metin en fazla 400 karakter olabilir.
+- Ayrıca aynı proje ve aynı kaynaktan ortak sözcük sayısı en yüksek bir onaylı örnek seçilebilir. Hermes tablosunun sırası konuşma sırasını kanıtlamaz. Hermes için bu yüzden komşu dizeler gönderilmez. Sözcük benzerliği aynı sahneyi garanti etmez. Bağlam kapalıyken ek satırlar gönderilmez.
+- **İkinci kontrol** ilk taslağı, varsa kontrol bulgularını ve ilk istekteki alanları aynı modele geri gönderir. En fazla iki istek yapılır. 50 metin için üst sınır 100 istektir. İkinci cevap biçim hatası içerirse veya geçerli ilk taslağa yeni türde uyarı eklerse ilk geçerli sürüm korunur. İki cevap da biçim denetimini geçemezse o satır atlanır. Bağlantı hatası işlemdeki satırı yarıda bırakabilir.
+- Kullanıcı tarafından daha önce yazılmış taslak gönderilmez. Yeni öneriyi mevcut taslakla karşılaştırabilirsiniz. Kabul edilen öneri de taslak kalır. Onaylı satırlar toplu işlemde değiştirilmez.
+- Sayı, hitap, satır sonu, tekrarlanan sözcük, soru işareti ve olası çevrilmemiş ifadeler için uyarılar yereldir. İçe aktarılan TMX dosyalarına da uygulanır. Özel adlar, kasıtlı tekrar ve Türkçeye uygun yeniden ifade etme yanlış uyarılara yol açabilir.
+
+## Kaliteyi ölçme
+
+Aynı model, aynı sözlük ve aynı satırlarla bağlam kapalı, bağlam açık ve ikinci kontrol açık sürümleri karşılaştırın. İsimler ve ipuçları, olumsuzluk, konuşan kişi, eksik bilgi, doğal Türkçe ve terim tutarlılığını sahneyi bilen bir okuyucuya sürüm adlarını gizleyerek değerlendirtin. Bulmacanın çözümünü veya seçimin anlamını değiştiren hataları ayrı sayın. Uyarı sayısı doğruluk yüzdesi vermez.
+
+Tasarım için [Voita ve diğerlerinin bağlam çalışması](https://aclanthology.org/P19-1116/), [Kim ve diğerlerinin kısa bağlam incelemesi](https://aclanthology.org/D19-6503/) ve [Freitag ve diğerlerinin uzman değerlendirmesi](https://aclanthology.org/2021.tacl-1.87/) dikkate alındı. Bu çalışmalar Studio'nun Türkçe başarısını ölçmez. Yerel testler sağlayıcı yanıtlarını taklit ederek veri seçimini ve karar kurallarını doğrular.
+
+
 ## Kullanım
 
 Bir kaynağı Türkçeye çevirip onaylayın. Aynı kaynak metin başka bir projede de açıldığında çeviri belleği eşleşmesi görünür. Bellek her kaynak için son onaylanan karşılığı tutar. Aynı yazım farklı oyunlarda başka anlamlara gelebileceği için önerileri tek tek kontrol edin. Bir onayı kaldırmak önceki bellek kaydını silmez. Bellek ekranından kaydı değiştirebilir veya silebilirsiniz.

@@ -13,6 +13,13 @@ final class Quality {
     private static final Pattern TAG = Pattern.compile("</?[A-Za-z][^<>]*+>");
     private static final Pattern CODE = Pattern.compile("\\b[A-Za-z]\\w*+\\b");
     private static final Pattern LEAK = Pattern.compile("(?iu)^\\s*(?:çeviri\\s*:|translation\\s*:|here is the translation|<think>|" + "\u0060\u0060\u0060)");
+    private static final Pattern NUMBER = Pattern.compile("[0-9]++");
+    private static final Pattern REPEAT = Pattern.compile("(?iu)\\b([\\p{L}]{3,}+)\\b(?:\\s+\\1\\b){2}");
+    private static final Pattern INFORMAL = Pattern.compile("(?iu)\\b(sen|seni|sana|senin|sende|senden)\\b");
+    private static final Pattern FORMAL = Pattern.compile("(?iu)\\b(siz|sizi|size|sizin|sizde|sizden)\\b");
+    private static final Pattern ENGLISH = Pattern.compile("(?i)\\b(the|you|your|they|that|this|with|from|have|were|would|could|should)\\b");
+    private static final Pattern COMPOUND = Pattern.compile("(?i)\\b[a-z]{2,}+-[a-z]{4,}+\\b");
+    private static final Pattern NAME_AT_END = Pattern.compile("(?:, +|\\b(?:my|your|our|his|her|their) [a-z]++ +|\\b(?:decided|thanks|sorry|okay|listen|wait|right|help|again|please|now|sir|here|there|you) +)([A-Z][a-z]{2,}+)[.!?](?:\\s|$)");
     private static final int MAX = 16384;
 
     static boolean validXml(String value) {
@@ -69,6 +76,27 @@ final class Quality {
         if (a.equalsIgnoreCase(b)) list.add("Kaynakla aynı");
         if (b.length() > 1.6*a.length()+4) list.add("Ekrana sığmayabilir");
         if (b.length()*4 < a.length()) list.add("Çeviri çok kısa");
+        if (differs(NUMBER,a,b)) list.add("Sayıları kontrol edin");
+        if (a.indexOf('?')>=0 && b.indexOf('?')<0) list.add("Soru işareti eksik");
+        if (a.chars().filter(c->c=='\n').count()!=b.chars().filter(c->c=='\n').count())
+            list.add("Satır sayısı değişti");
+        if (REPEAT.matcher(b).find() && !REPEAT.matcher(a).find()) list.add("Sözcük tekrarı");
+        if (INFORMAL.matcher(b).find() && FORMAL.matcher(b).find()) list.add("Sen ve siz aynı metinde");
+        if (!a.equalsIgnoreCase(b) && ENGLISH.matcher(a).find() && ENGLISH.matcher(b).find())
+            list.add("İngilizce sözcük kalmış olabilir");
+        Matcher compound=COMPOUND.matcher(a);
+        while(compound.find()) if(b.contains(compound.group())) {
+            list.add("Tireli sözcük çevrilmemiş olabilir");
+            break;
+        }
+        Matcher name=NAME_AT_END.matcher(a);
+        while(name.find()) {
+            String n=name.group(1);
+            if(b.contains(n+"'a ") || b.contains(n+"’a ") || b.contains(n+"'e ") || b.contains(n+"’e ")) {
+                list.add("Hitap edilen kişi ile yönelme ekini kontrol edin");
+                break;
+            }
+        }
         if (differs(CODE,a,b)) list.add("Kod adı değişti");
         if (b.startsWith("\"") && !a.startsWith("\"")) list.add("Tırnak eklendi");
         if (a.contains("{") && a.contains(",")) list.add("İleti biçimini elle denetleyin");

@@ -1,4 +1,4 @@
-# Revanss Studio 1.3
+# Revanss Studio 1.4
 
 Android oyunlarından imzalı Türkçe APK ve çeviri paketi hazırlamak için bağımsız bir Android uygulaması. Android 8.0 ve üstünü destekler. Paket kimliği `tr.revanss` olduğu için eski Revanss ile birlikte kurulabilir. Eski uygulamanın verilerini doğrudan okuyamaz.
 
@@ -23,7 +23,7 @@ Aynı APK’yı yeniden seçerek önceki projeye yeni tarama sonuçlarını ekle
 
 Tarama ve elle çeviri çevrimdışı çalışır. Geçici APK kopyası işlem bitince silinir. Kesintiden kalan kopyalar sonraki açılışta temizlenir. Aynı APK içeriği aynı yerel projeyi açar. Kaydedilen metinler ve sözlük uygulamanın özel alanındadır ve ayrıca şifrelenmez. Android yedeklemesi kapalıdır. Proje silinince ortak bellek kalır. Bellek kayıtları ayrıca silinebilir.
 
-Yapay zekâ isteğe bağlıdır. Kendi HTTPS sağlayıcı adresinizi, model kimliğinizi ve API anahtarınızı ayarlayın. Anahtar Android Keystore ile korunur. Gönderim onayı kaynak metni, dil kodunu ve ilgili sözlük terimlerini kapsar. Her çevrimiçi toplu işlem en fazla 50 Android, React Native JSON veya Hermes metni seçer. Servis ücret alabilir. [Çeviri notları](translation.md) saklama ve iptal davranışını açıklar.
+Yapay zekâ isteğe bağlıdır. Kendi HTTPS sağlayıcı adresinizi, model kimliğinizi ve API anahtarınızı ayarlayın. Anahtar Android Keystore ile korunur. Gönderim onayı kaynak metni, dil kodunu ve ilgili sözlük terimlerini kapsar. İsterseniz sahne notu girebilir, kısa bağlam ekleyebilir ve ikinci kontrolü açabilirsiniz. İkinci kontrolde ilk çeviri aynı servise yeniden gönderilir. Her çevrimiçi toplu işlem en fazla 50 Android, React Native JSON veya Hermes metni seçer. Servis ücret alabilir. [Çeviri notları](translation.md) saklama ve iptal davranışını açıklar.
 
 ## Derleme ve doğrulama
 
