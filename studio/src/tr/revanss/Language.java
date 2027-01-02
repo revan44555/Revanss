@@ -4,9 +4,24 @@ import java.util.Locale;
 
 final class Language {
     static final String[] tags={"und","en","de","fr","es","it","pt","ru","ja","ko","zh","ar","pl"};
-    static final String[] names={"Belirsiz","İngilizce","Almanca","Fransızca","İspanyolca","İtalyanca","Portekizce","Rusça","Japonca","Korece","Çince","Arapça","Lehçe"};
+    static final String[] names={"Otomatik / çok dilli","İngilizce","Almanca","Fransızca","İspanyolca","İtalyanca","Portekizce","Rusça","Japonca","Korece","Çince","Arapça","Lehçe"};
     private static final String[] words={"","play game settings score start quit continue back exit the your new save load cancel level retry","spielen spiel einstellungen zurück beenden speichern das und","jouer partie paramètres retour quitter sauvegarder les une","jugar partida ajustes volver salir guardar los una","gioca partita impostazioni indietro esci salva gli","jogar configurações voltar sair salvar novo"};
     static int guess(Scan s) {
+        // Some games contain parallel dialogue in several scripts. A single
+        // guessed filter would silently omit matching rows from multilingual TMX.
+        int latin=0, other=0;
+        for(Unit u:s.units) {
+            if(!u.hermes() && !u.origin.startsWith("RN:"))continue;
+            for(int i=0;i<u.source.length();i++){
+                char c=u.source.charAt(i);
+                if(!Character.isLetter(c))continue;
+                if(c>='a'&&c<='z'||c>='A'&&c<='Z')latin++;
+                else if(c>='\u0400'&&c<='\u04ff'||c>='\u0600'&&c<='\u06ff'||
+                        c>='\u3040'&&c<='\u9fff'||c>='\uac00'&&c<='\ud7af')other++;
+                break;
+            }
+            if(latin>=8 && other>=8)return 0;
+        }
         int[] votes=new int[tags.length];
         int seen=0;
         for(Unit u:s.units) {

@@ -2,9 +2,9 @@
 
 ## Telefonda
 
-1. Revanss Studio 1.5’i Android 8 veya üstü bir cihaza kurun. İzinli olduğunuz bağımsız oyun APK’sını **Proje → APK seç** ile açın. Kaynak dili doğrulayın.
-2. **Çeviri** ekranında **Android kaynakları** veya **React Native JSON** filtresini seçin. Çevirileri elle girin, belleği kullanın veya isteğe bağlı yapay zekâ ile taslak oluşturun. Kaynakla karşılaştırıp her doğru satır için **Onayla ve belleğe ekle** seçeneğine dokunun.
-3. Son Android metnini onaylayınca APK oluşturma penceresi açılır. Kısmi çeviri için **Paket → İmzalı APK oluştur** seçeneğini kullanın. Onaylı metin sayısını kontrol edip **Oluştur** düğmesine dokunun.
+1. Android 8 veya üstünde Studio 1.6 uygulamasını açın. **Oyun dosyası seç** ile izinli oyunu seçin. Bölünmüş oyunlarda ana APK ve yapılandırma parçaları aynı arşivde olmalı.
+2. Kaynak dili kontrol edin. TMX veya XLIFF aktarın, oyun metinlerini düzenleyin ya da çevrimiçi çeviriye izin verin. **Taslakları denetle ve onayla** ile toplu denetimi çalıştırın. Kalanları **Taslakları incele** ekranında kontrol edin.
+3. **Paket** sekmesinde imzalanacak çeviri sayısını kontrol edin. Çevrilmeyen ve taslak kalan satırlar özgün hâliyle korunur. Uygun arşivlerde hiç çeviri eklemeden de tek APK oluşturabilirsiniz.
 4. Uygulama yeniden açıldıysa özgün APK’yı yeniden seçmeniz istenebilir. SHA-256 özeti farklıysa işlem durur. Çıktı doğrulandıktan sonra Android dosya seçicisinden **yeni bir dosya** kaydedin.
 5. Kurulum dosyasını test cihazında açın. Android'in kurulum ekranında gösterdiği uygulama kimliğini ve izinleri kontrol edin. Türkçe dilinde oyunu çalıştırıp her ekranı kontrol edin. Desteklenen cihazlarda oyun Android'in dil ayarını izlemelidir. Oyunun kendi dil seçimi veya daha özel bir bölge kaynağı farklı metin gösterebilir.
 
@@ -17,9 +17,9 @@ Revanss aynı özgün dosyadan üretilen APK'ları, aynı kurulumda aynı Androi
 ## İşlemin kapsamı
 
 - APK'nın derlenmiş Android kaynak tablosuna genel Türkçe yapılandırması eklenir veya güncellenir. Onaylanmamış satırlar ve varsayılan dil korunur. Destek, düz ve doğrudan tanımlı string girdileriyle sınırlıdır.
-- Desteklenen JSON alanlarında onaylı metinler doğrudan değiştirilir. Yalnızca hedeflenen dize değerleri güncellenir. Bu işlem her dildeki görünümü etkileyebilir. Hermes 98 metinleri yalnızca çeviri paketine aktarılır.
+- Desteklenen JSON alanlarında onaylı metinler doğrudan değiştirilir. Yalnızca hedeflenen dize değerleri güncellenir. Bu işlem her dildeki görünümü etkileyebilir. Hermes 98 dize tablosu da güncellenebilir. Dize kimliği, kaynak metni veya dosya özeti uyuşmazsa yazma durur.
 - Kod yeniden derlenmez. Paketleyici DEX ve hedef dışı oyun içeriğini korur, kaynak tablosunu değiştirir, eski imza verilerini ayırır ve ZIP dizinini yeniden yazar. Sıkıştırılmamış kaynaklar 4 bayta, yerel kitaplıklar 16 KiB'a hizalanır. Android Open Source Project tarafından geliştirilen apksig 8.5.2 ile v2 ve v3 imzaları üretilir ve doğrulanır.
-- Bölünmüş APK setleri ve çok paketli kaynak tabloları desteklenmez. DEX, oyun motoru dosyaları, diziler, çoğullar, biçimlendirilmiş stil metinleri ve diğer adaylar yalnızca çeviri paketine aktarılır. Eksik oyun verisi, cihaz mimarisi, minimum SDK, çevrimiçi servisler ve yayıncı sertifikası gereksinimleri kurulumu veya çalışmayı engelleyebilir. Lisans, bütünlük ve erişim denetimleri değiştirilmez.
+- Aynı paket adına, sürüm koduna ve imza sertifikalarına sahip v2 imzalı ana APK ile kod içermeyen config parçaları desteklenir. Gerekli parça türleri denetlenir. OBB, dinamik modül, birden çok ana APK, çakışan dosyalar ve çok paketli kaynak tabloları desteklenmez. DEX, oyun motoru dosyaları, diziler, çoğullar, biçimlendirilmiş stil metinleri ve diğer adaylar yalnızca çeviri paketine aktarılır. Eksik oyun verisi, cihaz mimarisi, minimum SDK, çevrimiçi servisler ve yayıncı sertifikası gereksinimleri kurulumu veya çalışmayı engelleyebilir. Lisans, bütünlük ve erişim denetimleri değiştirilmez.
 - İmzalama bir güvenlik taraması değildir. Yalnızca güvenilir oyunları kullanın. Kaynak APK ve geçici imzalı ve imzasız dosyalar aynı anda yer kaplayabilir. Yeterli boş alan bırakın.
 
 ## Örnek oyun ve testler

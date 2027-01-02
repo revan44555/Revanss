@@ -7,12 +7,13 @@ export PATH="$BT:$PATH"
 ./build.sh
 work=$(mktemp -d build/test-XXXXXXXX)
 mkdir -p "$work"/{values,values-tr}
-javac -encoding UTF-8 --release 8 -Xlint:-options -cp build/apksig.jar -d "$work/classes" src/tr/revanss/{AndroidData,Scanner,Hermes,ReactText,TextFiles,Scan,Unit,Store,Quality,Translation,MemoryReader,Export,Terminology,Language,Localize,Repack,GameBuild}.java tests/*.java
-run_test() { java -ea -cp "build/apksig.jar:$work/classes" "tr.revanss.$@"; }
+javac -encoding UTF-8 --release 8 -Xlint:-options -cp build/apksig.jar:build/arsclib.jar -d "$work/classes" src/tr/revanss/{AndroidData,Scanner,Hermes,ReactText,TextFiles,Scan,Unit,Store,Quality,Translation,MemoryReader,Export,Terminology,Language,Localize,Repack,GameBuild,LocalFlow,SplitMerge}.java tests/*.java
+run_test() { java -ea -cp "build/apksig.jar:build/arsclib.jar:$work/classes" "tr.revanss.$@"; }
 run_test ScannerTest build/revanss.apk
 run_test TerminologyTest
 run_test TranslationTest
 run_test HermesTest
+run_test HermesWriteTest
 run_test ReactTextTest
 run_test ExportTest "$work/values-tr/check.xml"
 aapt2 compile "$work/values-tr/check.xml" -o "$work"
@@ -39,6 +40,9 @@ echo '{"text":"Open the door","id":42}' > "$work/assets/dialogue.json"
 cp build/game.apk "$work/story.apk"
 (cd "$work" && zip -q story.apk assets/dialogue.json)
 run_test GameTest build/local.p12 "$work/story.apk"
+run_test BuildIntegrationTest build/local.p12 "$work"
+run_test LocalFlowTest
+CORE_CLASSES="$work/classes" bash tests/splits.sh
 zipalign -c -P 16 4 build/game-tr.apk
 apksigner verify -v build/game-tr.apk
 aapt2 dump resources build/game-tr.apk > "$work/game-table"

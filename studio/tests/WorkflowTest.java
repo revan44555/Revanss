@@ -10,6 +10,11 @@ public class WorkflowTest {
         if(Language.guess(probe)!=0)throw new AssertionError();
         probe.units.add(new Unit("new_game","New game","res"));
         if(Language.guess(probe)!=1)throw new AssertionError();
+        for(int i=0;i<8;i++){
+            probe.units.add(new Unit("a"+i,"Play the game","RN:assets/chat.json"));
+            probe.units.add(new Unit("b"+i,"مرحبا","RN:assets/chat.json"));
+        }
+        if(Language.guess(probe)!=0)throw new AssertionError("Mixed scripts");
         File dir=new File(args[0]);
         Scan s=Scanner.scan(new File(dir,"input.apk"));
         s.name="Deneme";

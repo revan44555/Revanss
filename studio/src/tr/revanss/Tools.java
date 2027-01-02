@@ -154,7 +154,7 @@ final class Tools {
     private String encode(String s) { return Base64.getEncoder().encodeToString(s.getBytes(UTF_8)); }
     private String decode(String s) { return new String(Base64.getDecoder().decode(s), UTF_8); }
 
-    private String exact(Unit u) {
+    String exact(Unit u) {
         return decode(history.getString(encode(u.source), ""));
     }
 
@@ -285,26 +285,19 @@ final class Tools {
     }
 
     void batch() {
-        List<Unit> local = new ArrayList<>(), remote = new ArrayList<>();
-        for (Unit u : a.units) {
-            if (u.approved || !u.target.isEmpty()) continue;
-            if (!exact(u).isEmpty()) local.add(u);
-            else if (remote.size()<50 && u.source.length()<=4096 && (u.writable() || u.origin.startsWith("Hermes:"))) remote.add(u);
-        }
-        if (local.isEmpty() && remote.isEmpty()) {
-            a.toast("Bellek eşleşmesi veya boş oyun metni yok");
-            return;
-        }
-        AlertDialog.Builder choice = new AlertDialog.Builder(a).setTitle("Boş taslakları doldur")
-            .setMessage("Bellekte tam eşleşme • "+local.size()+"\nYapay zekâ için oyun metni • "+remote.size()+
-                "\n\nHer turda en fazla 50 kısa Android, JSON veya Hermes metni gönderilebilir. Tüm öneriler inceleme bekler.")
-            .setNegativeButton("Vazgeç",null);
-        if (!local.isEmpty()) choice.setPositiveButton("Bellek",(d,w)->{
-            for (Unit u : local) u.target=exact(u);
-            a.refresh();
+        Scan copy=Store.copy(a.project);
+        a.work("Bellek eşleştiriliyor",true,()->LocalFlow.fill(copy,this::exact),count->{
+            if(count>0) {
+                a.units=a.project.units=copy.units;
+                a.refresh();
+                a.toast(count+" taslak bellekten dolduruldu.");
+            }
+            List<Unit> remote=new ArrayList<>();
+            for(Unit u:a.units)if(!u.approved && u.target.isEmpty() && u.source.length()<=4096 && u.writable())
+                remote.add(u);
+            if(!remote.isEmpty())confirm(remote);
+            else if(count==0)a.toast("Uygun boş metin yok.");
         });
-        if (!remote.isEmpty()) choice.setNeutralButton("Yapay zekâ",(d,w)->confirm(remote));
-        choice.show();
     }
 
     private void confirm(List<Unit> items) {
@@ -313,13 +306,23 @@ final class Tools {
         String model = config.getString("model", DEFAULT_MODEL);
         LinearLayout panel=box();
         TextView info=new TextView(a);
-        info.setText(endpoint+"\n"+model+"\n\n"+items.size()+" metin, dil kodu ve ilgili sözlük terimleri gönderilecek. "+
-            "Ücret oluşabilir. APK gönderilmez. Sonuçlar onaysız taslaktır.");
+        CheckBox all=new CheckBox(a), context=new CheckBox(a), review=new CheckBox(a);
+        Runnable update=()->{
+            int n=all.isChecked()?items.size():Math.min(items.size(),50);
+            info.setText(endpoint+"\n"+model+"\n\n"+n+" metin, dil kodu ve ilgili sözlük terimleri gönderilecek. "+
+                "En çok "+(n*(review.isChecked()?2:1))+" istek yapılır. Ücret oluşabilir. APK gönderilmez. Sonuçlar taslak olarak kaydedilir.");
+        };
         panel.addView(info);
-        CheckBox context=new CheckBox(a), review=new CheckBox(a);
-        context.setText("Bağlam ekle • Aynı JSON konuşmasından kısa kaynak satırları ve aynı kaynaktan ilgili onaylı örnekler de gönderilir.");
+        if(items.size()>50) {
+            all.setText("Tümünü çevir • "+items.size()+" metni sırayla gönder");
+            all.setOnCheckedChangeListener((v,b)->update.run());
+            panel.addView(all);
+        }
+        context.setText("Bağlam ekle • Aynı JSON konuşmasından kısa kaynak satırları ve ilgili onaylı örnekler de gönderilir.");
         review.setChecked(true);
-        review.setText("Yalnızca şüpheli çevirileri yeniden kontrol et • Hata veya uyarı varsa ilk yanıt da gönderilir. En fazla "+(items.size()*2)+" istek yapılır.");
+        review.setText("Sadece şüpheli çevirileri tekrar denetle • Hata veya uyarıda ilk yanıt da gönderilir.");
+        review.setOnCheckedChangeListener((v,b)->update.run());
+        update.run();
         EditText note=field(panel,"Sahne ve üslup notu (isteğe bağlı, bu grupla gönderilir)","",480);
         note.setHint("Ör. İki kardeş tartışıyor. Birbirlerine sen diyorlar.");
         panel.addView(context);
@@ -327,7 +330,8 @@ final class Tools {
         form("Çeviriye izin veriyor musunuz?",panel)
             .setPositiveButton("Gönder",(d,w)->{
                 if (current!=null) return;
-                current = new Job(items, endpoint, model,context.isChecked(),review.isChecked(),note.getText().toString().trim());
+                List<Unit> selected=all.isChecked()?items:items.subList(0,Math.min(50,items.size()));
+                current = new Job(selected, endpoint, model,context.isChecked(),review.isChecked(),note.getText().toString().trim());
                 current.start();
             }).show();
     }
@@ -412,6 +416,11 @@ final class Tools {
                         if (stopped || current!=this) return;
                         if(text==null) rejected++; else drafts.put(u,text);
                         dialog.setMessage((++processed)+" / "+items.size()+" işlendi");
+                        if(items.size()>50 && processed%50==0) {
+                            for(Map.Entry<Unit,String> e:drafts.entrySet())
+                                if(e.getKey().target.isEmpty())e.getKey().target=e.getValue();
+                            a.checkpoint();
+                        }
                     });
                 }
             } catch (SocketTimeoutException e) {

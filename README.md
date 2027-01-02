@@ -1,6 +1,6 @@
 # Revanss
 
-**[Revanss Studio 1.1](studio/README.md)** · [Türkçe APK oluşturma](studio/OYUN.md) · [Testler](studio/TESTLER.md)
+**[Revanss Studio 1.6](studio/README.md)** · [Türkçe APK oluşturma](studio/OYUN.md) · [Testler](studio/TESTLER.md)
 
 Run `cd studio && ./test.sh` to build the standalone Android client and verify the localization pipeline. The signed debug APK is written to `studio/build/revanss.apk`.
 

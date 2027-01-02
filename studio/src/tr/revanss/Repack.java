@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 import java.util.zip.*;
 
 /**
- * Writes a new unsigned, single APK. Resource bytes and reviewed JSON edits are supplied by
+ * Writes a new unsigned, single APK. Resource bytes and reviewed JSON or Hermes edits are supplied by
  * the caller. ZIP entries, including replaced or discarded ones, are checked
  * against their declared sizes and CRCs before the output file is committed.
  */
@@ -123,10 +123,13 @@ final class Repack {
             byte[] xml=isManifest ? new byte[unpacked] : null;
             List<Unit> changes=edits.remove(path);
             if(changes!=null) {
-                check(ReactText.accepts(path) && unpacked<=2*M);
+                boolean hermes=path.equals("assets/index.android.bundle");
+                check(hermes ? unpacked<=32*M : ReactText.accepts(path) && unpacked<=2*M);
+                for(Unit u:changes) check(u.approved && u.origin.equals((hermes?"Hermes:":"RN:")+path));
                 byte[] original=new byte[unpacked];
                 verifyAndCopy(f,null,method,packed,unpacked,crc,false,original);
-                byte[] changed=ReactText.apply(path,original,changes);
+                byte[] changed=hermes ? Hermes.apply(path,original,changes) : ReactText.apply(path,original,changes);
+                check(changed.length<=(hermes?32:2)*M);
                 CRC32 sum=new CRC32();
                 sum.update(changed);
                 header(out,central,name,dir.getInt(base+12),0,(int)sum.getValue(),changed.length,changed.length,4);
@@ -152,7 +155,7 @@ final class Repack {
             if (isManifest) {
                 Scanner scanner=new Scanner();
                 new AndroidData(xml,scanner).xml(true);
-                if (!scanner.split.isEmpty()) throw new IOException("Bölünmüş APK desteklenmiyor.");
+                if (!scanner.split.isEmpty()) throw new IOException("Eksik APK parçaları var. Tüm parçaları içeren arşivi seçin.");
                 manifest=scanner.pkg.matches("[a-zA-Z0-9_.]{1,255}");
             }
             dir.position(next);

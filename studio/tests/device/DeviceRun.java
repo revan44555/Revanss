@@ -40,6 +40,23 @@ public final class DeviceRun extends Instrumentation {
             config.setLocale(Locale.US);
             res.updateConfiguration(config,res.getDisplayMetrics());
             if(!"Star Garden".equals(res.getString(id)))throw new AssertionError(res.getString(id));
+            try(InputStream archive=getContext().getAssets().open("input.xapk");
+                LocalFlow src=LocalFlow.prepare(archive,app.getCacheDir())) {
+                Scan merged=src.scan();
+                if(!src.merged)throw new AssertionError("Split not detected");
+                for(Unit u:merged.units)if(u.key.equals("title"))u.target="Oyuna başla";
+                if(LocalFlow.approveClean(merged)!=1)throw new AssertionError("Automatic approval failed");
+                File single=new File(app.getExternalFilesDir(null),"merged.apk");
+                src.build(single,merged,DeviceKey.get(merged.sha));
+                android.content.pm.ApplicationInfo item=app.getPackageManager()
+                    .getPackageArchiveInfo(single.getAbsolutePath(),0).applicationInfo;
+                item.sourceDir=item.publicSourceDir=single.getAbsolutePath();
+                Resources localized=app.getPackageManager().getResourcesForApplication(item);
+                config.setLocale(new Locale("tr","TR"));
+                localized.updateConfiguration(config,localized.getDisplayMetrics());
+                int title=localized.getIdentifier("title","string","tr.revanss.fixture");
+                if(!"Oyuna başla".equals(localized.getString(title)))throw new AssertionError("Split translation");
+            }
             input.delete();
             result.putString("status","BUILD_OK");
             finish(-1,result);

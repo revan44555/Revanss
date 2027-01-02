@@ -3,6 +3,7 @@ package tr.revanss;
 import com.android.apksig.ApkSigner;
 import com.android.apksig.ApkVerifier;
 import java.io.*;
+import java.nio.file.*;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -24,34 +25,58 @@ final class GameBuild {
         if(input.getCanonicalFile().equals(result.getCanonicalFile()))throw new IOException("Ayrı bir çıktı seçin.");
         Scan source=Scanner.scan(input);
         if(!source.sha.equals(project.sha))throw new IOException("Kaynak APK değişmiş. Projeyi oluşturduğunuz dosyayı seçin.");
+        // An imported project must not be able to turn arbitrary code literals into dialogue.
+        Map<String,String> dialogue=new HashMap<>();
+        for(Unit row:source.units) if(row.hermes()) dialogue.put(row.key,row.source);
         int count=0;
         Map<String,List<Unit>> edits=new HashMap<>();
         for(Unit u:project.units) {
+            Scanner.check();
             if(!u.approved||!u.writable())continue;
             if(!Quality.errors(u).isEmpty())throw new IOException("Hatalı çeviri: "+u.key);
-            if(u.origin.startsWith("RN:"))
-                edits.computeIfAbsent(u.origin.substring(3),k->new ArrayList<>()).add(u);
+            if(u.hermes() && !u.source.equals(dialogue.remove(u.key)))
+                throw new IOException("Hermes metni kaynakla eşleşmiyor: "+u.key);
+            if(u.hermes() || u.origin.startsWith("RN:"))
+                edits.computeIfAbsent(u.origin.substring(u.origin.indexOf(':')+1),k->new ArrayList<>()).add(u);
             else count++;
         }
-        if(count==0 && edits.isEmpty())throw new IOException("Önce bir Android veya JSON metni onaylayın.");
-        File unsigned=File.createTempFile("unsigned-",".apk",result.getParentFile());
+        if(count==0 && edits.isEmpty())throw new IOException("Önce bir Android, Hermes veya JSON metni onaylayın.");
+        packageAndSign(input,result,count==0?null:project,edits,identity);
+    }
+
+    // Explicit merge-only path. Ordinary translation builds still require approved rows.
+    static void signMerged(File input,File result,KeyStore.PrivateKeyEntry identity) throws Exception {
+        if(input.getCanonicalFile().equals(result.getCanonicalFile()))throw new IOException("Ayrı bir çıktı seçin.");
+        Scanner.scan(input);
+        packageAndSign(input,result,null,Collections.emptyMap(),identity);
+    }
+
+    private static void packageAndSign(File input,File result,Scan resources,Map<String,List<Unit>> edits,
+                                       KeyStore.PrivateKeyEntry identity) throws Exception {
+        File dir=result.getAbsoluteFile().getParentFile();
+        File unsigned=File.createTempFile("unsigned-",".apk",dir);
+        File signed=null;
         try {
-            Repack.write(input,unsigned,localized(input,count==0?null:project),edits);
+            Repack.write(input,unsigned,localized(input,resources),edits);
+            signed=File.createTempFile("signed-",".apk",dir);
             Scanner.check();
             X509Certificate cert=(X509Certificate)identity.getCertificate();
             ApkSigner.SignerConfig signer=new ApkSigner.SignerConfig.Builder("REVANSS",
                 identity.getPrivateKey(),Collections.singletonList(cert)).build();
             new ApkSigner.Builder(Collections.singletonList(signer)).setInputApk(unsigned)
-                .setOutputApk(result).setMinSdkVersion(26).setV1SigningEnabled(false)
+                .setOutputApk(signed).setMinSdkVersion(26).setV1SigningEnabled(false)
                 .setV2SigningEnabled(true).setV3SigningEnabled(true).setV4SigningEnabled(false)
                 .setAlignmentPreserved(true).setLibraryPageAlignmentBytes(16384).build().sign();
             Scanner.check();
-            ApkVerifier.Result verified=new ApkVerifier.Builder(result).setMinCheckedPlatformVersion(26).build().verify();
+            ApkVerifier.Result verified=new ApkVerifier.Builder(signed).setMinCheckedPlatformVersion(26).build().verify();
             if(!verified.isVerified()||!verified.isVerifiedUsingV2Scheme()||!verified.isVerifiedUsingV3Scheme()
                 ||!verified.getSignerCertificates().contains(cert))
                 throw new IOException("APK imzası doğrulanamadı.");
-            if(result.length()>LIMIT)throw new IOException("Üretilen APK çok büyük.");
+            if(signed.length()>LIMIT)throw new IOException("Üretilen APK çok büyük.");
+            Scanner.check();
+            Files.move(signed.toPath(),result.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
         } finally {
+            if(signed!=null)signed.delete();
             unsigned.delete();
         }
     }

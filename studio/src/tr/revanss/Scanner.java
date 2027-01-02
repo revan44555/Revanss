@@ -27,6 +27,7 @@ final class Scanner {
     static Scan scan(File file) throws Exception {
         Scanner reader = new Scanner();
         reader.inspect(file);
+        reader.result.incomplete=!reader.split.isEmpty();
         return reader.result;
     }
 
@@ -39,7 +40,7 @@ final class Scanner {
     }
 
     // Bound central-directory allocation before handing the file to ZipFile.
-    private static void preflight(File file) throws IOException {
+    static void preflight(File file) throws IOException {
         long n = file.length();
         require(n >= 22 && n <= 512L*M, "APK boyutu geçersiz (en fazla 512 MiB).");
         try (RandomAccessFile input = new RandomAccessFile(file, "r")) {
@@ -128,7 +129,7 @@ final class Scanner {
                     if (path.equals("resources.arsc")) new AndroidData(data,this).resources();
                     else if (BUNDLE.equals(path)) {
                         addStory(Hermes.read(path,data),true);
-                        engines.add("Hermes 98 (salt okunur)");
+                        engines.add("Hermes 98");
                     } else if (ReactText.accepts(path)) {
                         List<Unit> rows=ReactText.read(path,data);
                         if(rows.isEmpty()) TextFiles.read(data,this);

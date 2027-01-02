@@ -57,7 +57,7 @@ final class Export {
                 else if (!u.approved) status = "Taslak";
                 else {
                     approved.add(u);
-                    if (!u.origin.equals("res")) status = "Elle uygula";
+                    if (!u.origin.equals("res")) status = u.writable() ? "Yerel APK" : "Elle uygula";
                     else if (!KEY.matcher(u.key).matches()) status = "Kaynak adı geçersiz";
                     else if (duplicates.contains(u.key)) status = "Yinelenen anahtar";
                     else if (u.source.startsWith("@") || u.source.startsWith("?")) status = "Olası başvuru";

@@ -39,7 +39,7 @@ public final class Main extends Activity {
         dir = getDir("projects", MODE_PRIVATE);
         File cache=getCacheDir();
         io.execute(()->{
-            File[] orphaned=cache.listFiles((folder,name)->name.startsWith("unsigned-") || name.endsWith(".apk")&&(name.startsWith("scan")||name.startsWith("signed-")));
+            File[] orphaned=cache.listFiles((folder,name)->name.startsWith("part-") || name.startsWith("merge-") || name.startsWith("unsigned-") || name.endsWith(".apk")&&(name.startsWith("scan")||name.startsWith("signed-")));
             if(orphaned!=null)for(File f:orphaned) f.delete();
         });
         root = column();
@@ -163,40 +163,65 @@ public final class Main extends Activity {
         round(card,INK,22);
         pad(card,20,20);
         add(body,card,10);
-        add(card,label("OYUN YERELLEŞTİRME    /    TR",12,SEA,true),0);
-        add(card,label(project==null?"Oyununuzu Türkçeye çevirin":project.name,26,WHITE,true),14);
+        add(card,label("CİHAZDA DERLEME    /    TÜRKÇE",12,SEA,true),0);
         if(project==null) {
-            add(card,label("APK içindeki metinleri bulun, çevirileri gözden geçirin ve Türkçe kaynak paketini hazırlayın.",16,0xffd9e7e2,false),12);
-        } else {
-            int n=approved();
-            ProgressBar bar = new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-            bar.setMax(Math.max(units.size(),1));
-            bar.setProgress(n);
-            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(SEA));
-            add(card,bar,14);
-            add(card,label(n+" / "+units.size()+" metin onaylandı",15,WHITE,false),6);
-            if (!units.isEmpty()) add(card,action("Çeviriye geç   →",SEA,()->go(1)),18);
-            else add(card,label("Desteklenen metin bulunamadı.",15,WHITE,false),12);
+            add(card,label("Oyunu Türkçeleştir",26,WHITE,true),12);
+            add(card,label("Tek APK veya tüm parçaları içeren bir APKS, XAPK ya da ZIP seçin.",16,0xffd9e7e2,false),8);
+            add(card,action("Oyun dosyası seç   +",SEA,this::choose),18);
+            link("Kayıtlı projeleri aç",this::projects);
+            heading("Otomatik işlemler");
+            step("01","Paketi hazırla","Parçaları doğrula, birleştir ve metinleri bul.");
+            step("02","Çevirileri denetle","Belleği eşleştir, şüpheli satırları ayır.");
+            step("03","APK oluştur","Telefonda paketle, imzala ve imzayı doğrula.");
+            add(body,label("Yalnızca izinli oyunları seçin. Kaynak değişmez. Yapay zekâ için ayrıca izin istenir.",14,GRAY,false),16);
+            return;
         }
-        add(project==null?card:body,action(project==null?"APK seç   +":"Başka APK seç",project==null?SEA:PALE,this::choose),14);
+        int ready=0,drafts=0,missing=0;
+        for(Unit u:units)if(u.writable()){
+            if(u.approved)ready++;else if(u.target.isEmpty())missing++;else drafts++;
+        }
+        add(card,label(project.name,22,WHITE,true),12);
+        ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(Math.max(1,ready+drafts+missing));
+        bar.setProgress(ready);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(SEA));
+        add(card,bar,14);
+        add(card,label(ready+" hazır   ·   "+drafts+" taslak   ·   "+missing+" boş",15,WHITE,false),6);
+        if(drafts>0)add(card,action("Taslakları denetle ve onayla",SEA,this::autoApprove),16);
+        else if(missing>0)add(card,action("Boş metinleri çevir",SEA,tools::batch),16);
+        else if(project.incomplete)add(card,action("Tam arşivi seç",SEA,this::choose),16);
+        else if(ready>0||project.merged)add(card,action("APK oluştur   →",SEA,this::confirmGame),16);
+        else add(card,label("APK’ya yazılabilir metin bulunamadı.",15,WHITE,false),12);
+        if(project.incomplete)add(body,label("Bazı parçalar eksik. Çeviri yapabilirsiniz. Kurulum için tüm parçaları içeren arşivi seçin.",15,AMBER,true),12);
+        if(drafts>0)add(body,label("Toplu onay biçim ve uyarıları denetler. Anlam doğruluğunu ayrıca inceleyin.",14,GRAY,false),8);
+        if(drafts>0)link("Taslakları incele",()->{query="";filter=2;go(1);});
+        link("Çeviri dosyası yükle   ·   TMX / XLIFF",()->pick(IMPORT));
+        if(!project.incomplete&&(ready>0||project.merged)&&(missing+drafts>0))
+            add(body,action(ready>0?"Hazır metinlerle APK oluştur":"Tek APK olarak imzala",GREEN,this::confirmGame),8);
+        int lang=Math.max(0,Arrays.asList(Language.tags).indexOf(project.language));
+        link("Kaynak dil · "+Language.names[lang],()->language(project));
+        add(body,action("Başka oyun seç",PALE,this::choose),14);
         link("Kayıtlı projeler",this::projects);
-        if(project!=null) {
-            int lang=Math.max(0,Arrays.asList(Language.tags).indexOf(project.language));
-            link("Kaynak dil · "+Language.names[lang],()->language(project,false));
-            heading("Tarama özeti");
-            TextView report=label(project.summary+"\n\nSHA-256\n"+project.sha,14,GRAY,false);
-            report.setTextIsSelectable(true);
-            add(body,report,10);
-            link("Projeyi sil",this::delete);
-        } else {
-            heading("Nasıl çalışır?");
-            String[] steps={"01    APK’yı cihazda inceleyin","02    Metinleri çevirip onaylayın","03    XML, XLIFF ve TMX alın"};
-            for(String step:steps) {
-                TextView t=label(step,15,INK,true);
-                round(t,WHITE,14); pad(t,14,16); add(body,t,8);
-            }
-            add(body,label("Orijinal APK değişmez. Yapay zekâ kullanımı isteğe bağlıdır.",14,GRAY,false),16);
-        }
+        link("Tarama ayrıntıları",()->new AlertDialog.Builder(this).setTitle(project.name)
+            .setMessage(project.summary+"\n\nSHA-256\n"+project.sha).setPositiveButton("Kapat",null).show());
+        link("Projeyi sil",this::delete);
+    }
+    void step(String n,String title,String detail) {
+        LinearLayout line=row(), info=column();
+        round(line,WHITE,16);pad(line,14,12);
+        line.addView(label(n+"    ",17,GREEN,true));
+        flex(line,info);
+        info.addView(label(title,16,INK,true));
+        info.addView(label(detail,14,GRAY,false));
+        add(body,line,8);
+    }
+    void autoApprove() {
+        Scan copy=Store.copy(project);
+        work("Biçim ve çeviri kontrolü",true,()->LocalFlow.approveClean(copy),count->{
+            project.units=units=copy.units;
+            tab=2;refresh();
+            toast(count+" metin onaylandı. Kalan taslakları elle inceleyin.");
+        });
     }
     void editorList() {
         LinearLayout top=row();
@@ -305,10 +330,8 @@ public final class Main extends Activity {
             List<String> problems=Quality.errors(check);
             if(!problems.isEmpty()){notes.setText(String.join("\n",problems));return;}
             Runnable save=()->{
-                boolean last=!u.approved && u.origin.equals("res");
-                for(Unit other:units)if(other!=u&&other.origin.equals("res")&&!other.approved) last=false;
                 u.target=check.target; u.approved=true; tools.remember(u); d.dismiss(); refresh();
-                if(last)confirmGame();
+
             };
             if(Quality.warnings(check).isEmpty()) save.run();
             else new AlertDialog.Builder(this).setTitle("Uyarıları gözden geçirin").setMessage(issues(check))
@@ -336,31 +359,40 @@ public final class Main extends Activity {
         add(body,label("Projeler, sözlük ve bellek bu cihazda tutulur. Projeyi silmek ortak belleği silmez. Tüm kayıtları kaldırmak için Android ayarlarından uygulama verilerini temizleyin.",15,GRAY,false),8);
     }
     void delivery() {
-        heading("Türkçe oyun");
-        int res=0, missing=0, flagged=0;
-        for(Unit u:units) {
-            if(u.approved && u.writable()) res++;
-            if(u.target.isEmpty()) missing++;
-            else if(!issues(u).isEmpty()) flagged++;
+        heading("Yerel derleme");
+        int ready=0, missing=0, drafts=0;
+        for(Unit u:units) if(u.writable()) {
+            if(u.approved)ready++;else if(u.target.isEmpty())missing++;else drafts++;
         }
-        TextView stats=label(approved()+" onaylı metin\n"+res+" onaylı Android veya JSON metni\n"+missing+" çevrilmemiş metin\n"+flagged+" hata veya uyarı içeren çeviri",17,WHITE,true);
+        TextView stats=label(ready+" metin APK’ya hazır\n"+drafts+" taslak   ·   "+missing+" çevrilmemiş",17,WHITE,true);
         round(stats,INK,18); pad(stats,16,18);
         add(body,stats,16);
-        add(body,action("İmzalı APK oluştur",GREEN,this::confirmGame),12);
-        add(body,label("Android kaynakları eklenir, onaylı JSON metinleri tüm diller için değiştirilir. Hermes yalnızca dışa aktarılır.",14,GRAY,false),10);
+        if(project.incomplete) {
+            add(body,label("Gerekli APK parçaları eksik. Tam arşivi açıp çevirileri TMX ile aktarın.",15,AMBER,true),10);
+            link("Tam arşivi seç",this::choose);
+        } else if(ready>0||project.merged) {
+            add(body,action(ready==0?"Tek APK olarak imzala":"İmzalı APK oluştur",GREEN,this::confirmGame),12);
+            add(body,label("Android kaynakları Türkçe dilinde görünür. JSON ve Hermes 98 değişiklikleri tüm dillerde geçerlidir.",14,GRAY,false),10);
+        }
+        if(drafts>0) {
+            link("Taslakları incele",()->{query="";filter=2;go(1);});
+            link("Sorunsuz taslakları onayla",this::autoApprove);
+        }
+        if(missing>0)link("Boş metinleri çevir",tools::batch);
         heading("Çeviri dosyaları");
-        add(body,label("ZIP içinde kalite raporu, uygulama planı, TMX ve XLIFF bulunur. Yalnızca uygun ve onaylı Android dizeleri values-tr XML dosyasına girer. Diğer metinleri oyun projesine elle uygulayın.",16,GRAY,false),16);
-
-        add(body,action(approved()==0?"Rapor paketini kaydet":"ZIP paketini kaydet",PALE,()->pick(ZIP)),18);
-        if(flagged>0) link("Uyarıları incele",()->{query="";filter=4;go(1);});
+        add(body,label("Kalite raporu, onaylı çeviriler, TMX, XLIFF ve uygun Android kaynaklarını dışa aktarın.",15,GRAY,false),8);
+        add(body,action("ZIP paketini kaydet",PALE,()->pick(ZIP)),14);
     }
-    void refresh() {
+    void checkpoint() {
         if(project==null)return;
         Scan snapshot=Store.copy(project);
         io.execute(()->{
             try { Store.save(dir,snapshot); }
             catch(IOException e) {runOnUiThread(()->error(e));}
         });
+    }
+    void refresh() {
+        checkpoint();
         int position=list==null?0:list.getFirstVisiblePosition();
         draw();
         if(list!=null)list.setSelection(Math.min(position,Math.max(visible.size()-1,0)));
@@ -381,10 +413,15 @@ public final class Main extends Activity {
             try {
                 T result=task.run();
                 runOnUiThread(()->{
-                    if(token!=generation||isFinishing())return;
+                    if(token!=generation||isFinishing()){
+                        if(result instanceof Prepared)((Prepared)result).close();
+                        return;
+                    }
                     dialog.dismiss(); done.accept(result);
                 });
-            } catch(Exception e) {
+            } catch(Exception | LinkageError | OutOfMemoryError | StackOverflowError failure) {
+                Exception e=failure instanceof Exception?(Exception)failure:
+                    new IOException(failure instanceof LinkageError?"Android sürümü uyumsuz.":"Bu paketi işlemek için yeterli bellek yok.",failure);
                 runOnUiThread(()->{
                     if(token!=generation||isFinishing())return;
                     dialog.dismiss(); error(e);
@@ -393,10 +430,10 @@ public final class Main extends Activity {
         });
         if(cancel) dialog.getButton(-2).setOnClickListener(v->{generation++; f.cancel(true);dialog.dismiss();});
     }
-    void language(Scan s,boolean suggest) {
-        int index=suggest?Language.guess(s):Arrays.asList(Language.tags).indexOf(s.language);
+    void language(Scan s) {
+        int index=Arrays.asList(Language.tags).indexOf(s.language);
         AlertDialog dialog=new AlertDialog.Builder(this)
-            .setTitle(suggest?"Kaynak dili doğrulayın":"Kaynak dili seçin")
+            .setTitle("Kaynak dili seçin")
             .setSingleChoiceItems(Language.names,Math.max(0,index),null)
             .setPositiveButton("Kaydet",(d,w)->{
                 s.language=Language.tags[((AlertDialog)d).getListView().getCheckedItemPosition()];
@@ -404,6 +441,7 @@ public final class Main extends Activity {
             }).setNegativeButton("Kapat",null).show();
     }
     void open(Scan s) {
+        if(!s.sha.equals(cacheSha))clearSource();
         project=s; units=s.units;
         getPreferences(0).edit().putString("last",s.sha+".rvs").apply();
         query=""; filter=0; go(0);
@@ -437,59 +475,58 @@ public final class Main extends Activity {
                 return true;
             },ok->{
                 getPreferences(0).edit().remove("last").apply();
-                sources.remove(project.sha); project=null; units=new ArrayList<>(); visible.clear(); go(0);
+                clearSource(); project=null; units=new ArrayList<>(); visible.clear(); go(0);
             })).show();
     }
-    void choose() {
-        new AlertDialog.Builder(this).setTitle("Kullanım izni")
-            .setMessage("Yalnızca size ait veya çeviri izniniz olan bir APK seçin. Geçici APK kopyası tarama sonunda silinir. Bulunan metinler cihazınıza kaydedilir.")
-            .setNegativeButton("Vazgeç",null).setPositiveButton("Yetkim var",(d,w)->pick(APK)).show();
-    }
-    private final Map<String,Uri> sources=new HashMap<>();
+    void choose() { pick(APK); }
+    private LocalFlow cached;
+    private String cacheSha="";
     private File built;
     private Uri inputUri;
-
+    void clearSource(){
+        if(cached!=null)cached.close();
+        cached=null;cacheSha="";inputUri=null;
+    }
     void confirmGame() {
+        if(project.incomplete){toast("Tüm parçaları içeren arşivi seçin.");return;}
         int ready=0,remaining=0;
         for(Unit u:units) if(u.writable()) {
             if(u.approved)ready++; else remaining++;
         }
-        if(ready==0){ toast("Önce bir Android veya JSON metnini onaylayın.");return; }
-        new AlertDialog.Builder(this).setTitle("İmzalı APK oluştur")
-            .setMessage(ready+" Türkçe metin eklenecek. "+remaining+" metin değişmeyecek. Diğer dosyalardaki çeviriler ZIP paketinde kalır.\n\nYalnızca yeniden paketleme izniniz olan oyunlarda kullanın. Bu cihazın yerel anahtarıyla imzalanır. Farklı imzalı mevcut oyunun üzerine kurulamaz. Kayıtlarınızı korumak için ayrı bir test cihazı kullanın.\n\nAndroid dili Türkçe olduğunda uygun kaynaklar gösterilir.")
+        if(ready==0&&!project.merged){toast("Önce bir metni onaylayın.");return;}
+        new AlertDialog.Builder(this).setTitle("Cihaz anahtarıyla imzala")
+            .setMessage(ready+" Türkçe metin eklenecek. "+remaining+" metin değişmeyecek.\n\nFarklı imzalı mevcut oyunun üzerine kurulamaz. Kayıt kaybını önlemek için ayrı bir test cihazı kullanın.")
             .setNegativeButton("Vazgeç",null).setPositiveButton("Oluştur",(d,w)->{
-                Uri source=sources.get(project.sha);
-                if(source==null) {
-                    toast("Bu projeye ait özgün APK’yı yeniden seçin.");
+                if(cached==null||!cached.file.isFile()) {
+                    toast("Projeyi açtığınız APK veya arşivi tekrar seçin.");
                     pick(SOURCE);
-                } else buildGame(source);
+                } else buildGame(null);
             }).show();
+    }
+    LocalFlow prepare(Uri uri)throws Exception {
+        try(InputStream in=getContentResolver().openInputStream(uri)){
+            return LocalFlow.prepare(in,getCacheDir());
+        }
     }
     void buildGame(Uri uri) {
         Scan snapshot=Store.copy(project);
-        sources.remove(snapshot.sha);
-        work("APK hazırlanıyor ve imzalanıyor",true,()->{
-            File input=File.createTempFile("scan",".apk",getCacheDir());
+        LocalFlow original=cached;
+        work("Paketleniyor ve imza doğrulanıyor",true,()->{
             File output=File.createTempFile("signed-",".apk",getCacheDir());
             boolean complete=false;
             try {
-                try(InputStream in=getContentResolver().openInputStream(uri); OutputStream out=new FileOutputStream(input)) {
-                    GameBuild.copy(in,out);
-                }
-                GameBuild.build(input,output,snapshot,DeviceKey.get(snapshot.sha));
+                LocalFlow src=uri==null?original:prepare(uri);
+                try {src.build(output,snapshot,DeviceKey.get(snapshot.sha));}
+                finally {if(uri!=null)src.close();}
                 Scanner.check();
                 complete=true;
                 return output;
             } catch(LinkageError e) {
-                throw new IOException("Android sürümü imzalama bileşenini desteklemiyor.",e);
-            } finally {
-                input.delete();
-                if(!complete) output.delete();
-            }
+                throw new IOException("Android sürümü derleme bileşenini desteklemiyor.",e);
+            } finally {if(!complete) output.delete();}
         },output->{
             built=output;
-            inputUri=uri;
-            sources.put(snapshot.sha,uri);
+            if(uri!=null)inputUri=uri;
             pick(SIGNED);
         });
     }
@@ -504,37 +541,33 @@ public final class Main extends Activity {
                 GameBuild.copy(in,out);
                 return true;
             } finally { apk.delete(); }
-        },ok->new AlertDialog.Builder(this).setTitle("Türkçe APK hazır")
+        },ok->new AlertDialog.Builder(this).setTitle("İmzalı APK hazır")
             .setMessage("İmza doğrulandı. Kurulum için kaydettiğiniz APK’yı dosya yöneticisinden açın.")
             .setPositiveButton("Tamam",null).show());
     }
     void pick(int kind) {
         Intent i=new Intent(kind==ZIP||kind==SIGNED?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType(kind==ZIP?"application/zip":kind==APK||kind==SOURCE||kind==SIGNED?"application/vnd.android.package-archive":"*/*");
+        i.setType(kind==ZIP?"application/zip":kind==SIGNED?"application/vnd.android.package-archive":"*/*");
         if(kind==ZIP)i.putExtra(Intent.EXTRA_TITLE,"revanss-tr-"+project.sha.substring(0,8)+".zip");
         if(kind==SIGNED)i.putExtra(Intent.EXTRA_TITLE,"Oyun-TR-"+project.sha.substring(0,8)+".apk");
         try { startActivityForResult(i,kind); } catch(ActivityNotFoundException e){error(e);}
     }
-    Scan inspect(Uri uri)throws Exception {
+    static final class Prepared implements Closeable {
+        final Scan scan;
+        final LocalFlow src;
+        Prepared(Scan s,LocalFlow f){scan=s;src=f;}
+        public void close(){src.close();}
+    }
+    Prepared inspect(Uri uri)throws Exception {
         ContentResolver resolver=getContentResolver();
         String name="Oyun.apk";
         try(Cursor c=resolver.query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)) {
             if(c!=null&&c.moveToFirst()&&!c.isNull(0)) name=c.getString(0);
         } catch(RuntimeException ignored){}
-        File file=File.createTempFile("scan",".apk",getCacheDir());
+        LocalFlow src=prepare(uri);
         try {
-            try(InputStream in=resolver.openInputStream(uri);OutputStream out=new FileOutputStream(file)) {
-                if(in==null)throw new IOException("Dosya açılamadı.");
-                byte[] data=new byte[65536]; long total=0; int n;
-                while((n=in.read(data))!=-1) {
-                    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-                    total+=n;
-                    if(total>536870912L)throw new IOException("APK en fazla 512 MiB olabilir.");
-                    out.write(data,0,n);
-                }
-            }
-            Scan s=Scanner.scan(file);
+            Scan s=src.scan();
             s.name=name.substring(0,Math.min(name.length(),100));
             File old=new File(dir,s.sha+".rvs");
             if(old.exists()) {
@@ -547,10 +580,14 @@ public final class Main extends Activity {
                         && saved.add(Arrays.asList(u.origin,u.key,u.source))) prior.units.add(u);
                 }
                 prior.summary=s.summary;
-                return prior;
+                prior.incomplete=s.incomplete; prior.merged=s.merged;
+                s=prior;
             }
-            return s;
-        } finally { file.delete(); }
+            if(!old.exists())s.language=Language.tags[Language.guess(s)];
+            LocalFlow.fill(s,tools::exact);
+            Scanner.check();
+            return new Prepared(s,src);
+        } catch(Exception | Error e){src.close();throw e;}
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
@@ -561,22 +598,25 @@ public final class Main extends Activity {
         Uri uri=data.getData();
         if(!"content".equals(uri.getScheme())){toast("Dosya sağlayıcısı desteklenmiyor.");return;}
         if(request==SIGNED)saveGame(uri);
-        else if(request==APK)work("APK inceleniyor",true,()->inspect(uri),s->{sources.put(s.sha,uri);open(s);refresh();if(s.language.equals("und"))language(s,true);});
+        else if(request==APK)work("Paket doğrulanıyor ve metinler aranıyor",true,()->inspect(uri),value->{
+            clearSource();
+            cached=value.src;cacheSha=value.scan.sha;inputUri=uri;
+            open(value.scan);checkpoint();
+        });
         else if(project==null)toast("Projeyi açıp yeniden deneyin.");
         else if(request==SOURCE)buildGame(uri);
-        else if(request==IMPORT) work("Çeviriler okunuyor",true,()->{
-            try(InputStream in=getContentResolver().openInputStream(uri)){return new MemoryReader(project.language).parse(in);}
-        },targets->{
-            int count=0, remaining=4000000;
-            for(Unit u:units) remaining-=u.target.length();
-            for(Unit u:units) if(!u.approved&&u.target.isEmpty()&&targets.containsKey(u.source)) {
-                String target=targets.get(u.source);
-                if(target.length()>remaining){toast("Aktarım sınırına ulaşıldı.");break;}
-                remaining-=target.length();
-                u.target=target; count++;
-            }
-            toast(count+" taslak aktarıldı.");refresh();
-        });
+        else if(request==IMPORT) {
+            Scan copy=Store.copy(project);
+            work("Çeviriler eşleştiriliyor",true,()->{
+                try(InputStream in=getContentResolver().openInputStream(uri)){
+                    Map<String,String> targets=new MemoryReader(copy.language).parse(in);
+                    return LocalFlow.fill(copy,u->targets.get(u.source));
+                }
+            },count->{
+                project.units=units=copy.units;tab=0;refresh();
+                toast(count+" taslak aktarıldı.");
+            });
+        }
         else if(request==ZIP) {
             Scan copy=Store.copy(project);
             work("Paket yazılıyor",false,()->{

@@ -1,0 +1,4 @@
+ARSCLib 1.4.0 by REAndroid
+https://github.com/REAndroid/ARSCLib
+Distributed under Apache License 2.0 (full terms in apksig-LICENSE.txt).
+Platform stubs and bundled framework archives are omitted from this Android build.

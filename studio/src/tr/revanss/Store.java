@@ -11,6 +11,7 @@ final class Store {
         result.language = s.language;
         result.sha = s.sha;
         result.summary = s.summary;
+        result.incomplete=s.incomplete; result.merged=s.merged;
         for (Unit u : s.units) {
             Unit v = new Unit(u.key, u.source, u.origin);
             v.target = u.target;
@@ -47,6 +48,7 @@ final class Store {
                     write(out, u.target);
                     out.writeBoolean(u.approved);
                 }
+                out.writeByte((s.incomplete?1:0)|(s.merged?2:0));
             }
             Files.move(temp.toPath(), new File(dir, s.sha + ".rvs").toPath(),
                 StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -68,6 +70,9 @@ final class Store {
                 u.approved = in.readBoolean();
                 s.units.add(u);
             }
+            int flags=in.read();
+            s.incomplete=flags<0?s.summary.contains("\nBölünmüş paket: "):(flags&1)!=0;
+            s.merged=flags>=0 && (flags&2)!=0;
             return s;
         }
     }
