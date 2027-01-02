@@ -16,7 +16,15 @@ cat >"$tmp/AndroidManifest.xml" <<'XML'
 XML
 aapt2 compile --dir "$tmp/res" -o "$tmp/res.zip"
 aapt2 link --manifest "$tmp/AndroidManifest.xml" -I "${ANDROID_JAR:-$ANDROID_HOME/platforms/android-35/android.jar}" --split "$tmp/de.apk:de" -o "$tmp/base.apk" "$tmp/res.zip"
-for file in base de; do
+mkdir -p "$tmp/feature/assets"
+echo 'asset' > "$tmp/feature/assets/episode.txt"
+cat >"$tmp/feature/AndroidManifest.xml" <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.revanss.installed" android:versionCode="1" split="episode" android:isFeatureSplit="true">
+<application android:hasCode="false"/>
+</manifest>
+XML
+aapt2 link --manifest "$tmp/feature/AndroidManifest.xml" -A "$tmp/feature/assets" -I "${ANDROID_JAR:-$ANDROID_HOME/platforms/android-35/android.jar}" -o "$tmp/episode.apk"
+for file in base de episode; do
   apksigner sign --ks build/debug.jks --ks-pass pass:android "$tmp/$file.apk"
 done
-adb install-multiple -r "$tmp/base.apk" "$tmp/de.apk"
+adb install-multiple -r "$tmp/base.apk" "$tmp/de.apk" "$tmp/episode.apk"

@@ -88,6 +88,17 @@ public final class SplitTest {
             source.build(new File(dir,"merged-tr.apk"),scan,identity);
         }
         check(!cached.exists());
+        File story=new File(dir,"story.apk"),sub=new File(dir,"story.config.tr.apk");
+        File standalone=new File(dir,"feature.apk");
+        SplitMerge.merge(Arrays.asList(sub,abi,story,base),standalone);
+        try(ZipFile z=new ZipFile(standalone)){
+            check(z.getEntry("assets/story.txt")!=null && z.getEntry("assets/subtitle.txt")!=null);
+        }
+        check(!Scanner.scan(standalone).incomplete);
+        GameBuild.signMerged(standalone,new File(dir,"feature-signed.apk"),identity);
+        SplitMerge.merge(Arrays.asList(new File(dir,"config.es.apk"),abi,base),standalone);
+        reject(out,"Eksik üst modül",base,abi,sub);
+        reject(out,"Ek DEX",base,abi,new File(dir,"extra.apk"));
         reject(out,"Ana APK eksik",hdpi,de,abi);
         reject(out,"base__abi",base,de,hdpi);
         reject(out,"yineleniyor",base,de,de,abi);

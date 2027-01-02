@@ -18,7 +18,7 @@ import java.io.*;
 public final class Main extends Activity {
     static final int INK=0xfff3f7f6, GREEN=0xff65f4c3, SEA=GREEN, BG=Color.BLACK,
         PALE=0xff164536, GRAY=0xffa6b5b3, PANEL=0xff15181c, AMBER=0xffffbc79;
-    static final int APK=1, IMPORT=2, ZIP=3, SOURCE=4, SIGNED=5;
+    static final int APK=1, IMPORT=2, ZIP=3, SOURCE=4, SIGNED=5, PARTS=6;
     static final ExecutorService io = Executors.newSingleThreadExecutor();
     final ArrayList<Unit> visible = new ArrayList<>();
     List<Unit> units = new ArrayList<>();
@@ -199,7 +199,9 @@ public final class Main extends Activity {
         else if(project.incomplete)add(card,action("Tam arşivi seç",SEA,this::choose),16);
         else if(ready>0||project.merged)add(card,action("APK oluştur   →",SEA,this::confirmGame),16);
         else add(card,label("APK’ya yazılabilir metin bulunamadı.",15,INK,false),12);
-        if(project.incomplete)add(body,label("Tek APK kuruluma hazır değil. Kurulu oyunu seçin veya eksiksiz arşivi açın. Çeviri yapabilirsiniz.",15,AMBER,true),12);
+        if(project.incomplete)add(body,label("Tek APK oluşturulamadı. Çeviri yapabilirsiniz. Ayrıntılar için işlem günlüğünü açın.",15,AMBER,true),12);
+        if(getPreferences(0).contains("installed."+project.sha))
+            link("Orijinal APK parçalarını kaydet",()->pick(PARTS));
         if(drafts>0)add(body,label("Toplu onay biçim ve uyarıları denetler. Anlam doğruluğunu ayrıca inceleyin.",14,GRAY,false),8);
         if(drafts>0)link("Taslakları incele",()->{query="";filter=2;go(1);});
         link("Çeviri dosyası yükle   ·   TMX / XLIFF",()->pick(IMPORT));
@@ -394,7 +396,7 @@ public final class Main extends Activity {
         hero(stats); pad(stats,16,18);
         add(body,stats,16);
         if(project.incomplete) {
-            add(body,label("Gerekli APK parçaları eksik. Tam arşivi açıp çevirileri TMX ile aktarın.",15,AMBER,true),10);
+            add(body,label("Paket eksik veya bir modül birleştirilemedi. Ayrıntılar için işlem günlüğüne bakın.",15,AMBER,true),10);
             link("Tam arşivi seç",this::choose);
         } else if(ready>0||project.merged) {
             add(body,action(ready==0?"Tek APK olarak imzala":"İmzalı APK oluştur",GREEN,this::confirmGame),12);
@@ -552,6 +554,7 @@ public final class Main extends Activity {
                         log("Birleştirme başarısız · "+value.warning);
                         new AlertDialog.Builder(this).setTitle("Yalnızca ana APK açıldı")
                             .setMessage(value.warning+"\n\nÇeviri ve ZIP aktarımı kullanılabilir. Kurulum paketi oluşturulmadı.")
+                            .setNeutralButton("Parçaları kaydet",(x,w)->pick(PARTS))
                             .setPositiveButton("Tamam",null).show();
                     } else log("Kurulu oyun · "+app.count+" APK okundu");
                     clearSource();cached=value.src;cacheSha=value.scan.sha;
@@ -636,9 +639,10 @@ public final class Main extends Activity {
             .setPositiveButton("Tamam",null).show());
     }
     void pick(int kind) {
-        Intent i=new Intent(kind==ZIP||kind==SIGNED?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+        Intent i=new Intent(kind==ZIP||kind==SIGNED||kind==PARTS?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType(kind==ZIP?"application/zip":kind==SIGNED?"application/vnd.android.package-archive":"*/*");
+        i.setType(kind==ZIP||kind==PARTS?"application/zip":kind==SIGNED?"application/vnd.android.package-archive":"*/*");
+        if(kind==PARTS)i.putExtra(Intent.EXTRA_TITLE,"Orijinal-"+project.sha.substring(0,8)+".zip");
         if(kind==ZIP)i.putExtra(Intent.EXTRA_TITLE,"revanss-tr-"+project.sha.substring(0,8)+".zip");
         if(kind==SIGNED)i.putExtra(Intent.EXTRA_TITLE,"Oyun-TR-"+project.sha.substring(0,8)+".apk");
         try { startActivityForResult(i,kind); } catch(ActivityNotFoundException e){error(e);}
@@ -714,6 +718,15 @@ public final class Main extends Activity {
             open(value.scan);checkpoint();
         });
         else if(project==null)toast("Projeyi açıp yeniden deneyin.");
+        else if(request==PARTS){
+            String id=getPreferences(0).getString("installed."+project.sha,null);
+            if(id==null || uri.equals(inputUri)){toast("Kurulu oyunu yeniden seçin.");return;}
+            work("Orijinal APK parçaları kaydediliyor",false,()->{
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    return Installed.archive(this,id,out);
+                }
+            },n->toast(n+" orijinal APK kaydedildi. Bu ZIP çeviri içermez."));
+        }
         else if(request==SOURCE)buildGame(uri);
         else if(request==IMPORT) {
             Scan copy=Store.copy(project);

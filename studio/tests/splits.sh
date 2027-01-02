@@ -46,7 +46,18 @@ variant other-version tr.revanss.fixture 38 lib/x86/libfixture.so
 variant other-package tr.revanss.another 37 lib/x86/libfixture.so
 variant conflict tr.revanss.fixture 37 assets/language.txt
 variant code tr.revanss.fixture 37 classes.dex
-for part in base de hdpi abi other-version other-package conflict code; do
+echo test > assets/story.txt
+echo subtitle > assets/subtitle.txt
+module() {
+  printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.revanss.fixture" android:versionCode="37" split="%s" %s><application android:hasCode="false"/></manifest>' "$1" "$2" > variant/AndroidManifest.xml
+  aapt2 link --manifest variant/AndroidManifest.xml -I "$ANDROID_JAR" -o "raw-$1.apk"
+  zip -q "raw-$1.apk" "$3"
+}
+module story 'android:isFeatureSplit="true"' assets/story.txt
+module story.config.tr 'configForSplit="story"' assets/subtitle.txt
+module extra 'android:isFeatureSplit="true"' classes.dex
+module config.es 'configForSplit="base"' assets/subtitle.txt
+for part in base de hdpi abi other-version other-package conflict code story story.config.tr extra config.es; do
   apksigner sign --min-sdk-version 26 --ks ../debug.jks --ks-pass pass:android --out "$part.apk" "raw-$part.apk"
 done
 if [[ ! -f other.jks ]]; then

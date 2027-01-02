@@ -19,8 +19,14 @@ public final class DeviceRun extends Instrumentation {
             Context app=getTargetContext();
             boolean found=false;
             for(Installed item:Installed.list(app))if(item.id.equals("tr.revanss.installed"))
-                found=item.game && item.count==2;
+                found=item.game && item.count==3;
             if(!found)throw new AssertionError("Installed game missing");
+            ByteArrayOutputStream archiveBytes=new ByteArrayOutputStream();
+            if(Installed.archive(app,"tr.revanss.installed",archiveBytes)!=3)throw new AssertionError("Export count");
+            try(LocalFlow restored=LocalFlow.prepare(new ByteArrayInputStream(archiveBytes.toByteArray()),app.getCacheDir());
+                java.util.zip.ZipFile z=new java.util.zip.ZipFile(restored.file)){
+                if(z.getEntry("assets/episode.txt")==null)throw new AssertionError("Missing feature asset");
+            }
             File cached;
             try(LocalFlow local=Installed.read(app,"tr.revanss.installed")){
                 cached=local.file;

@@ -14,7 +14,7 @@ import java.util.concurrent.CancellationException;
 import java.util.regex.Pattern;
 import java.util.zip.*;
 
-/** Merge a signed base and its non-executable configuration APKs only. */
+/** Merge a signed base and its compatible code-free feature and configuration APKs. */
 final class SplitMerge {
     private static final int M=1048576;
     private static final String MANIFEST="AndroidManifest.xml", TABLE="resources.arsc";
@@ -22,6 +22,7 @@ final class SplitMerge {
         "(?i)META-INF/(?:MANIFEST\\.MF|[^/]+\\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)|stamp-cert-sha256");
     private final Map<String,File> parts=new TreeMap<>();
     private final Set<String> required=new TreeSet<>(), supplied=new TreeSet<>();
+    private final Set<String> features=new HashSet<>(), parents=new TreeSet<>();
     private final Set<String> files=new HashSet<>();
     private Set<X509Certificate> signers;
     private int count,tableBytes;
@@ -100,6 +101,8 @@ final class SplitMerge {
                 merger.inspect(f);
             }
             require(merger.base!=null,"Ana APK eksik.");
+            merger.parents.removeAll(merger.features);
+            if(!merger.parents.isEmpty())throw new IOException("Eksik üst modül: "+merger.parents.iterator().next());
             merger.required.removeAll(merger.supplied);
             require(merger.required.isEmpty(),"Zorunlu parçalar eksik: "+merger.required);
             File tmp=File.createTempFile("merge-", ".apk",dest.getParentFile());
@@ -131,7 +134,7 @@ final class SplitMerge {
             AndroidManifestBlock m=AndroidManifestBlock.load(new ByteArrayInputStream(read(z,MANIFEST,2*M)));
             ResXmlElement root=m.getManifestElement(), app=m.getApplicationElement();
             require(root!=null && app!=null && root.getElementsCount("application")==1 &&
-                root.getElementsCount("uses-split")==0, "Eksik bildirim veya modül bağımlılığı var.");
+                root.getElementsCount("uses-split")==0, "Modül bağımlılığı veya eksik bildirim: "+m.getSplit());
             require(m.getVersionCode()!=null && m.getPackageName()!=null,"Paket adı veya sürüm kodu eksik.");
             ResXmlAttribute major=root.searchAttributeByName("versionCodeMajor");
             long v=((major==null?0L:major.getData())<<32)|(m.getVersionCode()&0xffffffffL);
@@ -140,8 +143,19 @@ final class SplitMerge {
             String split=m.getSplit();
             if (split==null) split="";
             require(parts.put(split,f)==null,"Ana APK veya parça adı yineleniyor.");
-            require(!truth(root,"isFeatureSplit") && attr(root,"configForSplit").isEmpty(),
-                "Dinamik özellik modülü desteklenmiyor.");
+            boolean feature=truth(root,"isFeatureSplit");
+            String parent=attr(root,"configForSplit");
+            if(parent.equals("base"))parent="";
+            if(split.isEmpty()){
+                require(!feature && parent.isEmpty(),"Ana APK modül olarak işaretlenmiş.");
+            } else if(feature){
+                require(parent.isEmpty() && split.matches("[a-zA-Z0-9_.-]{1,120}") && !split.equals("base"),
+                        "Geçersiz özellik modülü: "+split);
+                features.add(split);
+            } else if(!parent.isEmpty()){
+                require(parent.matches("[a-zA-Z0-9_.-]{1,120}"),"Geçersiz üst modül: "+split);
+                parents.add(parent);
+            }
             for (ResXmlElement e:Arrays.asList(root,app)) {
                 collect(required,attr(e,"requiredSplitTypes"));
                 collect(supplied,attr(e,"splitTypes"));
@@ -150,7 +164,10 @@ final class SplitMerge {
                 base=m;
                 require(z.getEntry(TABLE)!=null,"Ana kaynak tablosu eksik.");
             } else {
-                require(split.matches("config\\.[a-zA-Z0-9_.-]{1,240}"),"Yapılandırma dışı modül: "+split);
+                String suffix=!parent.isEmpty() && split.startsWith(parent+".") ? split.substring(parent.length()+1):split;
+                require(feature || suffix.matches("config\\.[a-zA-Z0-9_.-]{1,240}"),"Yapılandırma dışı modül: "+split);
+                require(!app.hasAttribute("name") && !app.hasAttribute("appComponentFactory") &&
+                        !app.hasAttribute("classLoader"),"Özel uygulama sınıfı: "+split);
                 require(!truth(app,"hasCode"),"Kod içeren modül: "+split);
                 Iterator<ResXmlElement> declarations=app.getElements();
                 while(declarations.hasNext()){
@@ -163,7 +180,7 @@ final class SplitMerge {
                 Iterator<ResXmlElement> children=root.getElements();
                 while (children.hasNext()) {
                     String tag=children.next().getName();
-                    require(tag.equals("application") || tag.equals("uses-sdk"),"Parça ek bildirimler içeriyor.");
+                    require(tag.equals("application") || tag.equals("uses-sdk"),"Ek bildirim: "+split+" / "+tag);
                 }
             }
             boolean content=false;
@@ -182,7 +199,7 @@ final class SplitMerge {
                 }
                 if (!path.startsWith("META-INF/")) content=true;
             }
-            require(content,"Boş bileşen: "+split);
+            require(content || feature,"Boş bileşen: "+split);
         }
     }
 
